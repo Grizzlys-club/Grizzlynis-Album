@@ -1,9 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1796586961';
-import { rpc, signOut } from './sb.js?v=1796586961';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796586961';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796586961';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796586961';
-import { spreadUrl, fill } from './images.js?v=1796586961';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1796587851';
+import { rpc, signOut } from './sb.js?v=1796587851';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796587851';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796587851';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS } from './data.js?v=1796587851';
+import { spreadUrl, fill } from './images.js?v=1796587851';
+import { marketPanel } from './extras.js?v=1796587851';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -33,16 +34,19 @@ export function stickersScreen(nav) {
   function groups(ids) {
     const set = new Set(ids);
     const parts = SECTIONS.map((sec, idx) => ({ title: sec.title, idx, range: sec.range, ids: ids.filter((i) => i >= sec.range[0] && i <= sec.range[1]) }));
-    parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, ids: ids.filter((i) => i > TOTAL) });
+    parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, all: SPECIAL_IDS, kicker: 'Gold · Fizzy Bros', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
+    parts.push({ title: 'Holo-Teamfotos', idx: -2, range: null, all: HOLO_IDS, kicker: 'Über das echte Teamfoto kleben', ids: ids.filter((i) => HOLO_IDS.includes(i)) });
+    parts.push({ title: 'Legenden & 1 von 1', idx: -3, range: null, all: [...LEGEND_IDS, ONE_OF_ONE], kicker: 'Mega selten', ids: ids.filter((i) => LEGEND_IDS.includes(i) || i === ONE_OF_ONE) });
+    parts.push({ title: 'Event-Sticker', idx: -4, range: null, all: ALL_EVENT_IDS, kicker: 'Nur während Events', ids: ids.filter((i) => ALL_EVENT_IDS.includes(i)) });
     return h('div.sgroups', {}, parts.filter((p) => p.ids.length).map((p) => {
-      const all = p.range ? p.range[1] - p.range[0] + 1 : SPECIAL_IDS.length;
-      const have = p.range ? Array.from({ length: all }, (_, k) => p.range[0] + k).filter(isPasted).length : SPECIAL_IDS.filter(isPasted).length;
+      const all = p.range ? p.range[1] - p.range[0] + 1 : p.all.length;
+      const have = p.range ? Array.from({ length: all }, (_, k) => p.range[0] + k).filter(isPasted).length : p.all.filter(isPasted).length;
       const sp = SPREADS.find((x) => x.section === p.idx && x.kind === 'spread');
       const banner = h('div.sgroup-head' + (p.idx < 0 ? '.special' : ''), {},
         sp ? fill(h('img.sg-bg', { alt: '' }), spreadUrl(sp.image)) : null,
         h('div.sg-shade'),
         h('div.sg-txt', {},
-          h('div.sg-kicker', {}, p.idx < 0 ? 'Gold · Fizzy Bros' : p.idx === 0 ? 'Logos & Club' : `Nr. ${p.range[0]}–${p.range[1]}`),
+          h('div.sg-kicker', {}, p.idx < 0 ? p.kicker : p.idx === 0 ? 'Logos & Club' : `Nr. ${p.range[0]}–${p.range[1]}`),
           h('div.sg-title.display', {}, p.title)),
         h('div.sg-prog', {},
           h('div.sg-num.display', {}, `${have}/${all}`),
@@ -101,7 +105,13 @@ export function tradeScreen(nav) {
   function renderLeft() {
     clear(leftP);
     if (!sel) {
-      leftP.append(h('div.label', {}, 'Mit wem tauschen?'), h('div.list.scroll', { style: { marginTop: '10px', flex: 1 } },
+      leftP.append(h('div.list.scroll', { style: { flex: 1 } },
+        h('div.label', { style: { color: 'var(--lime)' } }, '⚡ LIVE-TAUSCHBÖRSE · passt sofort'),
+        marketPanel(async (to, g, w) => {
+          try { trades = await rpc('create_trade', { p_to: to, p_give: g, p_want: w }); toast(`Angebot gesendet: #${g} ⇄ #${w}`); sfx('pop'); renderRight(); }
+          catch (e) { toast(errText(e)); }
+        }),
+        h('div.label', { style: { marginTop: '14px' } }, 'Alle Mitglieder'),
         partners.length ? partners.map((p) => h('button.row', { onclick: () => pick(p) },
           h('div.grow', {}, h('div.ellip', { style: { fontWeight: 800 } }, p.name || 'Mitglied'), h('div.small.muted', {}, p.team || '')), '›'))
           : h('div.muted', {}, 'Noch keine anderen freigegebenen Mitglieder.')));
@@ -426,7 +436,7 @@ export function certScreen(nav) {
         h('div', {}, 'Das Grizzlys-Stickeralbum 2026/27 von'),
         h('div.display', { style: { fontSize: '40px', margin: '10px 0' } }, name),
         h('div', { style: { fontSize: '18px' } }, `${pastedCount()} von ${TOTAL} Stickern eingeklebt (${pct}%)`),
-        h('div', { style: { marginTop: '6px' } }, `Level ${level()} · ${levelTitle()} · ${SPECIAL_IDS.filter(isPasted).length} Spezial-Sticker`),
+        h('div', { style: { marginTop: '6px' } }, `Level ${level()} · ${levelTitle()} · ${BONUS_IDS.filter(isPasted).length} Spezial-Sticker`),
         h('div', { style: { marginTop: '22px', fontSize: '12px' } }, new Date().toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }), ' · Hopp Grizzlys!'))));
   return root;
 }
@@ -471,6 +481,9 @@ export function moreScreen(nav) {
       item('⭐', 'Traumteam', '6 Spieler aufs Feld stellen', () => nav('dream')),
       item('🏆', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')),
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
+      item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
+      item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1796587851').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

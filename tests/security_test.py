@@ -169,10 +169,40 @@ o = run(f"select is_admin||'/'||status from public.profiles where id='{eve}';")[
 print("     eve nach E-Mail-Wechsel:", o, "(soll false/pending)")
 assert o == "false/pending"
 
+print("\n== Extras: 1-von-1, Spezial-Paeckli, Skill, Tauschboerse ==")
+o = run(f"select private.try_one_of_one('{carol}', 1.0);")[1]
+print("     carol zieht 1-von-1:", o, "(soll 176)")
+assert o == "176", o
+o = run(f"select coalesce(private.try_one_of_one('{admin}', 1.0)::text, 'null');")[1]
+print("     admin danach:", o, "(soll null, es gibt sie nur einmal)")
+assert o == "null", o
+o = run("select count(*) from public.one_of_one;")[1]
+assert o == "1", o
+expect("one_of_one direkt lesen gesperrt", False, "select count(*) from public.one_of_one;", role="authenticated", sub=carol)
+expect("feed direkt lesen gesperrt", False, "select count(*) from public.feed;", role="authenticated", sub=carol)
+expect("anon liest keine Events", False, "select count(*) from public.events;", role="anon")
+expect("Freigegebene lesen Events", True, "select count(*) from public.events;", role="authenticated", sub=carol)
+expect("Spezial-Paeckli ohne Guthaben", False, "select public.open_special_pack();", role="authenticated", sub=carol)
+run("select public.get_state();", role="authenticated", sub=carol)
+run(f"update public.user_state set special_packs = 1 where user_id = '{carol}';")
+expect("Spezial-Paeckli mit Guthaben", True, "select jsonb_array_length(public.open_special_pack()->'cards') = 5;", role="authenticated", sub=carol)
+o = run(f"select count(*) from public.user_stickers u join public.stickers k on k.id = u.sticker_id where u.user_id = '{carol}' and k.kind in ('gold','fizzy','holo','oneofone','legend');")[1]
+print("     carol Spezial-Sticker:", o, "(soll >= 1)")
+assert int(o) >= 1
+expect("Skill heute", True, "select (public.skill_claim(1)->>'skillDone')::boolean;", role="authenticated", sub=carol)
+expect("Skill zweimal am Tag", False, "select public.skill_claim(1);", role="authenticated", sub=carol)
+expect("Tauschboerse fuer Freigegebene", True, "select jsonb_typeof(public.trade_market()) = 'array';", role="authenticated", sub=carol)
+expect("gesperrte alice: keine Tauschboerse", False, "select public.trade_market();", role="authenticated", sub=alice)
+expect("anon: keine News", False, "select public.club_news();", role="anon")
+expect("News fuer Freigegebene", True, "select jsonb_array_length(public.club_news()) >= 1;", role="authenticated", sub=carol)
+o = run("select count(*) from generate_series(1,2000) g where private.random_special() between 165 and 175;")[1]
+print("     Holo-Anteil im Spezial-Pool (von 2000):", o)
+assert 200 < int(o) < 800, o
+
 print("\n== Spezial-Sticker und Zuruecksetzen ==")
 o = run("select count(distinct private.random_special()) from generate_series(1,3000);")[1]
-print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 13)")
-assert o == "13", o
+print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 33)")
+assert o == "33", o
 expect("Kind darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=carol, aal="aal2")
 expect("Admin ohne 2FA darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=admin)
 expect("Admin mit falschem Wort", False, "select public.admin_reset_all('ja');", role="authenticated", sub=admin, aal="aal2")
@@ -181,6 +211,9 @@ expect("Admin setzt alles zurueck", True, "select public.admin_reset_all('ALLES 
 o = run("select (select count(*) from public.user_stickers)||'/'||(select count(*) from public.user_state)||'/'||(select count(*) from public.trades)||'/'||(select count(*) from public.profiles where status='approved');")[1]
 print("     Sticker/State/Tausch/freigegebene Konten:", o, "(soll 0/0/0/>0)")
 assert o.startswith("0/0/0/") and not o.endswith("/0"), o
+o = run("select (select count(*) from public.one_of_one)||'/'||(select count(*) from public.feed);")[1]
+print("     1-von-1/News nach Zuruecksetzen:", o, "(soll 0/0)")
+assert o == "0/0", o
 expect("carol startet neu", True, "select (public.get_state()->>'packs')::int > 0;", role="authenticated", sub=carol)
 
 print("\n== Funktionen, die anon/authenticated nicht aufrufen duerfen ==")

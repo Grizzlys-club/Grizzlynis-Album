@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".albumcard", timeout=15000)
     uid = q("select id from public.profiles where email='barutti52@outlook.com';")
     q(f"""insert into public.user_stickers(user_id, sticker_id, count, pasted)
-          select '{uid}', i, 1, i in (152,154,156,159,160,161) from generate_series(1,164) i where i % 3 = 0 or i > 151
+          select '{uid}', i, 1, i in (152,154,156,159,160,161) from generate_series(1,198) i where i % 3 = 0 or i > 151
           on conflict (user_id, sticker_id) do update set count = 1, pasted = excluded.pasted;""")
     pg.reload(); pg.wait_for_timeout(500)
     if pg.locator(".intro").count(): pg.locator(".intro").click()
@@ -40,7 +40,7 @@ with sync_playwright() as p:
       const box = document.createElement('div'); box.id = 'spx';
       box.style.cssText = 'position:fixed;inset:0;z-index:999;background:#222;display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-content:flex-start';
       document.body.append(box);
-      for (const id of [152,153,154,155,160,161,162,163,164,156,157,158,159]) {
+      for (const id of [152,160,165,175,176,180,181,182,185,186,187,188,156,159]) {
         const u = await im.stickerUrl(id, st.meta(id));
         const i = new Image(); i.src = u; i.style.height = id === 159 ? '190px' : '262px'; box.append(i);
       }

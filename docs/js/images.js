@@ -1,7 +1,7 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1796586961';
-import { SPECIAL_IDS } from './data.js?v=1796586961';
+import { downloadImage } from './sb.js?v=1796587851';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf } from './data.js?v=1796587851';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -36,7 +36,7 @@ export function clearImages() {
 export const pad3 = (n) => String(n).padStart(3, '0');
 
 export function stickerUrl(id, meta) {
-  if (SPECIAL_IDS.includes(id)) return specialUrl(id, meta);
+  if (BONUS_IDS.includes(id)) return specialUrl(id, meta);
   if (meta && meta.has_image === false) return Promise.resolve(null);
   return imageUrl(`stickers/${pad3(id)}.jpg`);
 }
@@ -111,7 +111,21 @@ const SPECIAL_SRC = {
   162: { kind: 'gold', src: 'stickers/074.jpg' },
   163: { kind: 'gold', src: 'stickers/117.jpg' },
   164: { kind: 'gold', src: 'stickers/120.jpg' },
+  176: { kind: 'oneofone', src: 'stickers/022.jpg', crop: [84 / 471, 40 / 341, 136 / 471, 188 / 341] },
+  190: { kind: 'legend', src: 'specials/legend_kim.jpg' },
+  191: { kind: 'legend', src: 'specials/legend_sandro.jpg' },
+  192: { kind: 'legend', src: 'specials/legend_severin.jpg' },
+  193: { kind: 'legend', src: 'specials/legend_philippe.jpg' },
+  194: { kind: 'legend', src: 'specials/legend_leonard.jpg' },
+  195: { kind: 'legend', src: 'specials/legend_louis.jpg' },
+  196: { kind: 'legend', src: 'specials/legend_nicola.jpg' },
+  197: { kind: 'legend', src: 'specials/legend_joel.jpg' },
+  198: { kind: 'legend', src: 'specials/legend_paul.jpg' },
+  180: { kind: 'event', ev: 'weihnachten', n: 0 }, 181: { kind: 'event', ev: 'weihnachten', n: 1, team: 151 }, 182: { kind: 'event', ev: 'weihnachten', n: 2 },
+  183: { kind: 'event', ev: 'ostern', n: 0 }, 184: { kind: 'event', ev: 'ostern', n: 1, team: 150 }, 185: { kind: 'event', ev: 'ostern', n: 2 },
+  186: { kind: 'event', ev: 'finale', n: 0 }, 187: { kind: 'event', ev: 'finale', n: 1, team: 151 }, 188: { kind: 'event', ev: 'finale', n: 2 },
 };
+for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo', src: `stickers/${String(b).padStart(3, '0')}.jpg`, base: b };
 const FIZZY_FILES = ['jarin', 'levin', 'joris'];
 
 async function loadPath(path) {
@@ -132,6 +146,20 @@ function specialUrl(id, meta) {
         const base = await loadPath(def.src);
         if (!base) return null;
         c = drawGold(base, def, name);
+      } else if (def.kind === 'holo') {
+        const base = await loadPath(def.src);
+        if (!base) return null;
+        c = drawHolo(base, def);
+      } else if (def.kind === 'legend') {
+        const base = await loadPath(def.src);
+        if (!base) return null;
+        c = drawLegend(base, id, name);
+      } else if (def.kind === 'oneofone') {
+        const base = await loadPath(def.src);
+        if (!base) return null;
+        c = drawOneOfOne(base, def, name);
+      } else if (def.kind === 'event') {
+        c = await drawEvent(def, (meta && meta.caption) || '');
       } else if (def.kind === 'trio') {
         c = await drawTrio();
       } else {
@@ -624,4 +652,425 @@ export function drawSpecialEmpty(ctx, kind, caption, X, Y, SW, SH, u) {
   while (px > 4 && ctx.measureText(caption).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ui-rounded, ${SYS}`; }
   ctx.fillText(caption, X + SW / 2, Y + SH / 2 + 9 * u);
   ctx.restore();
+}
+
+// =====================================================================
+//  Extras: Holo, Legende, 1 von 1, Events
+// =====================================================================
+function rand(seed) { return lcg(seed * 7919 + 17); }
+const sleep0 = () => Promise.resolve();
+
+function star4(ctx, x, y, r, color) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = color; ctx.beginPath();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr2 = k % 2 ? r * 0.2 : r; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// ---------------- Holo-Teamfoto (quer): Regenbogenfolie ueber dem echten Teamfoto
+function drawHolo(base, def) {
+  const w = 471, h = 341;
+  const [c, ctx] = canvas(w, h);
+  const F = 12;
+  ctx.fillStyle = '#0b0d12'; ctx.fillRect(0, 0, w, h);
+  ctx.save(); rr(ctx, F, F, w - 2 * F, h - 2 * F, 10); ctx.clip();
+  cover(ctx, base, F, F, w - 2 * F, h - 2 * F);
+  // Regenbogen-Folie
+  ctx.globalCompositeOperation = 'overlay';
+  let g = ctx.createLinearGradient(0, 0, w, h);
+  ['#ff3cac', '#ffcc33', '#4dffb8', '#33ccff', '#9b5cff', '#ff3cac', '#ffcc33'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.globalAlpha = 0.75; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'color-dodge'; ctx.globalAlpha = 0.25;
+  for (let k = -4; k < 10; k++) {
+    const x = k * 60;
+    const lg = ctx.createLinearGradient(x, 0, x + 60, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, k % 2 ? '#7df9ff' : '#ff9cf0'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x + 60 + h * 0.5, h); ctx.lineTo(x + h * 0.5, h); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'screen';
+  const r = rand(def.base);
+  for (let i = 0; i < 40; i++) star4(ctx, r() * w, r() * h, 2 + r() * 6, `rgba(255,255,255,${0.35 + r() * 0.6})`);
+  ctx.globalCompositeOperation = 'source-over';
+  g = ctx.createLinearGradient(0, h - 90, 0, h);
+  g.addColorStop(0, 'rgba(10,12,20,0)'); g.addColorStop(1, 'rgba(10,12,20,.85)');
+  ctx.fillStyle = g; ctx.fillRect(0, h - 90, w, 90);
+  ctx.restore();
+  // Chrom-Rahmen mit Regenbogenkante
+  ctx.save(); rr(ctx, 0, 0, w, h, 16); rr(ctx, F, F, w - 2 * F, h - 2 * F, 10, false); ctx.clip('evenodd');
+  g = ctx.createLinearGradient(0, 0, w, h);
+  ['#e8ecf5', '#9aa3b5', '#ffffff', '#7d8597', '#f2f5ff', '#a7b0c4'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.8;
+  g = ctx.createLinearGradient(0, h, w, 0);
+  ['#ff3cac', '#ffcc33', '#4dffb8', '#33ccff', '#9b5cff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+  rr(ctx, F - 1, F - 1, w - 2 * F + 2, h - 2 * F + 2, 11); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
+  // Abzeichen und Titel
+  ctx.save();
+  g = ctx.createLinearGradient(24, 24, 110, 24);
+  ['#ff3cac', '#ffcc33', '#4dffb8', '#33ccff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  rr(ctx, 24, 24, 78, 24, 12); ctx.fillStyle = g; ctx.fill();
+  ctx.font = `900 13px ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+  ctx.fillText('HOLO', 64, 37);
+  ctx.restore();
+  const sec = SECTIONS[sectionOf(def.base)];
+  const title = def.base === 150 ? 'TEAM U18' : def.base === 151 ? 'TEAM HERREN' : (sec ? sec.title.toUpperCase() : 'TEAMFOTO');
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `800 9px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(`HOLO · ${title} · GRIZZLYS 26/27`, w / 2, h - 22);
+  ctx.restore();
+  return c;
+}
+
+// ---------------- Legende: dunkles Metall, Orange-Plasma, Neonrand, grosser LEGENDE-Schriftzug
+function drawLegend(base, id, name) {
+  const [c, ctx] = canvas(W, H);
+  const F = 14;
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#16100c'); g.addColorStop(1, '#030303');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); rr(ctx, F, F, W - 2 * F, H - 2 * F, 10); ctx.clip();
+  // Plasma
+  g = ctx.createRadialGradient(W * 0.55, H * 0.32, 10, W * 0.55, H * 0.35, H * 0.55);
+  g.addColorStop(0, 'rgba(255,140,30,.95)'); g.addColorStop(0.35, 'rgba(255,70,0,.55)'); g.addColorStop(1, 'rgba(30,8,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Speed-Lines
+  ctx.save(); ctx.translate(W / 2, H * 0.35); ctx.rotate(-0.28);
+  const r = rand(id);
+  for (let i = 0; i < 26; i++) {
+    const y = (r() - 0.5) * H * 1.3, len = 80 + r() * 260, x = (r() - 0.5) * W * 1.4;
+    ctx.fillStyle = `rgba(255,${150 + r() * 80 | 0},60,${0.08 + r() * 0.18})`; ctx.fillRect(x, y, len, 1 + r() * 3);
+  }
+  ctx.restore();
+  // Foto: freigestellter Eindruck durch weiche Maske + Orange-Kante
+  const pw = W - 2 * F, ph = 360;
+  const tmp = document.createElement('canvas'); tmp.width = pw * 2; tmp.height = ph * 2;
+  const t = tmp.getContext('2d'); t.scale(2, 2);
+  cover(t, base, 0, 0, pw, ph);
+  t.globalCompositeOperation = 'saturation'; t.fillStyle = 'rgba(0,0,0,.25)'; t.fillRect(0, 0, pw, ph);
+  t.globalCompositeOperation = 'soft-light'; t.fillStyle = 'rgba(255,120,40,.35)'; t.fillRect(0, 0, pw, ph);
+  t.globalCompositeOperation = 'destination-in';
+  const m = t.createRadialGradient(pw / 2, ph * 0.42, pw * 0.25, pw / 2, ph * 0.5, pw * 0.7);
+  m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.75, 'rgba(0,0,0,.85)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  t.fillStyle = m; t.fillRect(0, 0, pw, ph);
+  ctx.drawImage(tmp, F, F + 26, pw, ph);
+  // LEGENDE senkrecht
+  ctx.save(); ctx.translate(F + 22, H * 0.47); ctx.rotate(-Math.PI / 2);
+  ctx.font = `italic 900 54px "Arial Narrow", ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
+  ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,170,90,.8)'; ctx.strokeText('LEGENDE', 0, 0);
+  ctx.fillStyle = 'rgba(255,120,30,.12)'; ctx.fillText('LEGENDE', 0, 0);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+  // unten dunkel
+  g = ctx.createLinearGradient(0, H - 170, 0, H);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,.85)'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, H - 170, W, 170);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 30; i++) { ctx.fillStyle = `rgba(255,${120 + r() * 100 | 0},40,${0.3 + r() * 0.6})`; ctx.beginPath(); ctx.arc(F + r() * pw, F + r() * (H - 2 * F), 0.6 + r() * 1.8, 0, 7); ctx.fill(); }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+  // Name
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let px = 32; const nf = (p) => `italic 900 ${p}px "Arial Narrow", ${SYS}`;
+  ctx.font = nf(px); while (px > 14 && ctx.measureText(name).width > W - 60) { px--; ctx.font = nf(px); }
+  ctx.shadowColor = 'rgba(255,100,0,.9)'; ctx.shadowBlur = 18;
+  ctx.fillStyle = '#fff'; ctx.fillText(name, W / 2, H - 78);
+  ctx.shadowColor = 'transparent';
+  g = ctx.createLinearGradient(W / 2 - 90, 0, W / 2 + 90, 0);
+  g.addColorStop(0, 'rgba(255,107,0,0)'); g.addColorStop(0.5, '#ff6b00'); g.addColorStop(1, 'rgba(255,107,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(W / 2 - 100, H - 58, 200, 3);
+  ctx.font = `800 10px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+  ctx.fillStyle = '#ffb36b'; ctx.fillText('GRIZZLYS LEGENDE', W / 2 + 2, H - 40);
+  ctx.restore();
+  // Rahmen: Gunmetal + Neonlinie + Ecken
+  ctx.save(); rr(ctx, 0, 0, W, H, 18); rr(ctx, F, F, W - 2 * F, H - 2 * F, 10, false); ctx.clip('evenodd');
+  g = ctx.createLinearGradient(0, 0, W, H);
+  ['#3a3d44', '#15171b', '#5a5e66', '#121316', '#44474e'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.save(); rr(ctx, F - 1, F - 1, W - 2 * F + 2, H - 2 * F + 2, 11);
+  ctx.shadowColor = '#ff6b00'; ctx.shadowBlur = 12; ctx.lineWidth = 2; ctx.strokeStyle = '#ff7a1a'; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 3;
+  for (const [x, y, dx, dy] of [[F + 6, F + 6, 1, 1], [W - F - 6, F + 6, -1, 1], [F + 6, H - F - 6, 1, -1], [W - F - 6, H - F - 6, -1, -1]]) {
+    ctx.beginPath(); ctx.moveTo(x, y + dy * 22); ctx.lineTo(x, y); ctx.lineTo(x + dx * 22, y); ctx.stroke();
+  }
+  ctx.restore();
+  // Abzeichen oben rechts: Flamme
+  ctx.save(); const bx = W - F - 34, by = F + 34;
+  ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(bx + Math.cos(a) * 22, by + Math.sin(a) * 22); } ctx.closePath();
+  g = ctx.createLinearGradient(bx, by - 22, bx, by + 22); g.addColorStop(0, '#ff9e2e'); g.addColorStop(1, '#b83d00');
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd9b0'; ctx.stroke();
+  ctx.font = `900 20px ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('★', bx, by + 1);
+  ctx.restore();
+  return c;
+}
+
+// ---------------- 1 von 1: Obsidian, Diamant-Rahmen, Scheinwerfer, riesiges 1/1
+function drawOneOfOne(base, def, name) {
+  const [c, ctx] = canvas(W, H);
+  const F = 15;
+  ctx.fillStyle = '#020204'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); rr(ctx, F, F, W - 2 * F, H - 2 * F, 10); ctx.clip();
+  // Sternenfeld + Prismen
+  const r = rand(1);
+  for (let i = 0; i < 140; i++) { ctx.fillStyle = `rgba(255,255,255,${r() * 0.7})`; ctx.fillRect(r() * W, r() * H, 1, 1); }
+  for (const [x, col] of [[60, 'rgba(120,220,255,.25)'], [200, 'rgba(255,120,220,.22)'], [290, 'rgba(255,230,140,.2)']]) {
+    const g = ctx.createLinearGradient(x, 0, x + 120, H);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 30, 0); ctx.lineTo(x + 150, H); ctx.lineTo(x + 70, H); ctx.closePath(); ctx.fill();
+  }
+  // Scheinwerfer
+  let g = ctx.createRadialGradient(W / 2, H * 0.36, 10, W / 2, H * 0.4, H * 0.48);
+  g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Foto in Schwarzweiss mit hohem Kontrast
+  const pw = W - 2 * F, ph = 340;
+  const tmp = document.createElement('canvas'); tmp.width = pw * 2; tmp.height = ph * 2;
+  const t = tmp.getContext('2d'); t.scale(2, 2);
+  const [cx, cy, cw, ch] = def.crop;
+  const sx = cx * base.width, sy = cy * base.height, sw = cw * base.width, sh = ch * base.height;
+  const sc = Math.max(pw / sw, ph / sh);
+  t.drawImage(base, sx, sy, sw, sh, (pw - sw * sc) / 2, (ph - sh * sc) * 0.2, sw * sc, sh * sc);
+  const img = t.getImageData(0, 0, tmp.width, tmp.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    l = Math.max(0, Math.min(255, (l - 128) * 1.35 + 128));
+    d[i] = l * 1.02; d[i + 1] = l; d[i + 2] = l * 1.06;
+  }
+  t.putImageData(img, 0, 0);
+  t.globalCompositeOperation = 'destination-in';
+  const m = t.createRadialGradient(pw / 2, ph * 0.42, pw * 0.25, pw / 2, ph * 0.5, pw * 0.72);
+  m.addColorStop(0, '#000'); m.addColorStop(0.7, 'rgba(0,0,0,.9)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  t.fillStyle = m; t.fillRect(0, 0, pw, ph);
+  ctx.drawImage(tmp, F, F + 20, pw, ph);
+  g = ctx.createLinearGradient(0, H - 190, 0, H);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.9)'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, H - 190, W, 190);
+  ctx.restore();
+  // riesiges 1/1 in Chrom
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `italic 900 88px "Arial Narrow", ${SYS}`;
+  g = ctx.createLinearGradient(0, H - 160, 0, H - 80);
+  ['#ffffff', '#9fb4c8', '#ffffff', '#6d7f92', '#e8f6ff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.shadowColor = 'rgba(140,220,255,.8)'; ctx.shadowBlur = 24;
+  ctx.fillStyle = g; ctx.fillText('1/1', W / 2, H - 84);
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText('1/1', W / 2, H - 84);
+  let px = 24; const nf = (p) => `900 ${p}px ${SYS}`;
+  ctx.font = nf(px); while (px > 12 && ctx.measureText(name).width > W - 60) { px--; ctx.font = nf(px); }
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
+  ctx.fillStyle = '#fff'; ctx.fillText(name, W / 2, H - 56);
+  ctx.font = `800 9px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+  g = ctx.createLinearGradient(W / 2 - 100, 0, W / 2 + 100, 0);
+  ['#7df9ff', '#ff9cf0', '#ffe08a', '#7df9ff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillText('DER CHEF DER GRIZZLYS · №001/001', W / 2 + 2, H - 36);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
+  // Diamant-Rahmen (irisierend)
+  ctx.save(); rr(ctx, 0, 0, W, H, 18); rr(ctx, F, F, W - 2 * F, H - 2 * F, 10, false); ctx.clip('evenodd');
+  g = ctx.createLinearGradient(0, 0, W, H);
+  ['#ffffff', '#b8e9ff', '#ffc8f2', '#fff3c2', '#c9f7ff', '#ffffff', '#d9c8ff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(80,90,120,.35)'; ctx.lineWidth = 1;
+  for (let k = -H; k < W + H; k += 12) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k - H, H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + H, H); ctx.stroke(); }
+  ctx.restore();
+  rr(ctx, F - 1, F - 1, W - 2 * F + 2, H - 2 * F + 2, 11); ctx.lineWidth = 2; ctx.strokeStyle = '#1a1d26'; ctx.stroke();
+  rr(ctx, 1, 1, W - 2, H - 2, 17); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
+  // Krone
+  ctx.save(); ctx.translate(W / 2, F + 34);
+  ctx.beginPath(); ctx.moveTo(-26, 12); ctx.lineTo(-30, -12); ctx.lineTo(-14, 0); ctx.lineTo(0, -18); ctx.lineTo(14, 0); ctx.lineTo(30, -12); ctx.lineTo(26, 12); ctx.closePath();
+  g = ctx.createLinearGradient(0, -18, 0, 12); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#9fb4c8');
+  ctx.fillStyle = g; ctx.shadowColor = 'rgba(140,220,255,.9)'; ctx.shadowBlur = 16; ctx.fill();
+  ctx.restore();
+  for (const [x, y, rr3] of [[40, 70, 8], [W - 46, 110, 6], [W - 60, 300, 7], [52, 320, 5]]) star4(ctx, x, y, rr3, 'rgba(255,255,255,.95)');
+  return c;
+}
+
+// ---------------- Event-Sticker
+let logoP = null;
+function clubLogo() {
+  if (!logoP) logoP = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'icons/icon-512.png'; });
+  return logoP;
+}
+const EVT = {
+  weihnachten: { bg: ['#06122b', '#0d2a5c'], accent: '#e8f3ff', glow: 'rgba(160,210,255,.9)', title: 'WEIHNACHTEN', label: 'WEIHNACHTS-EDITION' },
+  ostern: { bg: ['#c9f2d6', '#fff4c2'], accent: '#2f7a45', glow: 'rgba(255,220,120,.9)', title: 'OSTERN', label: 'OSTER-EDITION' },
+  finale: { bg: ['#0a0a0a', '#2a1d05'], accent: '#ffd970', glow: 'rgba(255,210,110,.95)', title: 'SAISONFINALE', label: 'FINAL-EDITION' },
+};
+async function drawEvent(def, caption) {
+  const e = EVT[def.ev];
+  const [c, ctx] = canvas(W, H);
+  const F = 13;
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, e.bg[0]); g.addColorStop(1, e.bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); rr(ctx, F, F, W - 2 * F, H - 2 * F, 10); ctx.clip();
+  const r = rand(def.n + def.ev.length * 7);
+  // Deko im Hintergrund
+  if (def.ev === 'weihnachten') {
+    for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.7})`; ctx.beginPath(); ctx.arc(r() * W, r() * H, 0.6 + r() * 2.6, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.moveTo(0, H - 80);
+    for (let x = 0; x <= W; x += 20) ctx.quadraticCurveTo(x + 10, H - 92 - r() * 10, x + 20, H - 80);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  } else if (def.ev === 'ostern') {
+    const cols = ['#ff8fb1', '#7fd1ff', '#ffd166', '#9be37f', '#c59bff'];
+    for (let i = 0; i < 14; i++) { ctx.save(); ctx.translate(r() * W, r() * H); ctx.rotate((r() - 0.5) * 0.8); ctx.fillStyle = cols[i % 5]; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(0, 0, 10, 14, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = '#7fcf8f'; ctx.fillRect(0, H - 70, W, 70);
+  } else {
+    const cols = ['#ffd970', '#ff6b00', '#ffffff', '#ffb347'];
+    for (let i = 0; i < 120; i++) { ctx.save(); ctx.translate(r() * W, r() * H); ctx.rotate(r() * 6); ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 0.5 + r() * 0.5; ctx.fillRect(-3, -1.5, 6, 3); ctx.restore(); }
+    g = ctx.createRadialGradient(W / 2, H * 0.4, 5, W / 2, H * 0.4, H * 0.5);
+    g.addColorStop(0, 'rgba(255,200,90,.45)'); g.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // Motiv
+  if (def.team) {
+    const team = await loadPath(`stickers/${def.team}.jpg`);
+    if (team) {
+      ctx.save(); const x = 34, y = 70, w = W - 68, h = 210;
+      ctx.translate(W / 2, y + h / 2); ctx.rotate(-0.04); ctx.translate(-W / 2, -(y + h / 2));
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 16; ctx.fillStyle = '#fff'; ctx.fillRect(x - 8, y - 8, w + 16, h + 34);
+      ctx.shadowColor = 'transparent'; cover(ctx, team, x, y, w, h);
+      ctx.restore();
+    }
+  } else if (def.n === 0) {
+    const logo = await clubLogo();
+    if (logo) {
+      ctx.save(); ctx.shadowColor = e.glow; ctx.shadowBlur = 40;
+      rr(ctx, W / 2 - 95, 80, 190, 190, 42); ctx.clip(); ctx.drawImage(logo, W / 2 - 95, 80, 190, 190); ctx.restore();
+    }
+    if (def.ev === 'weihnachten') {   // Weihnachtsmuetze
+      ctx.save(); ctx.translate(W / 2 + 40, 92); ctx.rotate(0.35);
+      ctx.fillStyle = '#d6202c'; ctx.beginPath(); ctx.moveTo(-50, 20); ctx.quadraticCurveTo(-10, -60, 50, -40); ctx.quadraticCurveTo(30, -10, 40, 20); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(ctx, -56, 12, 104, 20, 10); ctx.fill(); ctx.beginPath(); ctx.arc(52, -40, 11, 0, 7); ctx.fill();
+      ctx.restore();
+    } else if (def.ev === 'ostern') {    // Hasenohren
+      ctx.save(); ctx.fillStyle = '#fff';
+      for (const s2 of [-1, 1]) { ctx.save(); ctx.translate(W / 2 + s2 * 38, 92); ctx.rotate(s2 * 0.25); ctx.beginPath(); ctx.ellipse(0, -40, 18, 50, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffb3c8'; ctx.beginPath(); ctx.ellipse(0, -40, 9, 36, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.restore();
+    } else {                              // Lorbeer-Sterne
+      for (let k = 0; k < 7; k++) star4(ctx, W / 2 - 90 + k * 30, 70, 9, '#ffd970');
+    }
+  } else {
+    // Spezial-Motiv: Kugel / goldenes Ei / Pokal
+    ctx.save(); ctx.translate(W / 2, 185);
+    ctx.shadowColor = e.glow; ctx.shadowBlur = 40;
+    if (def.ev === 'weihnachten') {
+      g = ctx.createRadialGradient(-25, -30, 5, 0, 0, 90); g.addColorStop(0, '#ff9aa2'); g.addColorStop(0.5, '#d6202c'); g.addColorStop(1, '#5a0710');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 85, 0, 7); ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.fillStyle = '#ffd970'; ctx.fillRect(-18, -100, 36, 20);
+      ctx.strokeStyle = 'rgba(255,215,120,.8)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 0, 85, 22, 0, 0, 7); ctx.stroke();
+    } else if (def.ev === 'ostern') {
+      g = ctx.createLinearGradient(-60, -90, 60, 90); ['#fff6c8', '#ffcc33', '#b8860b', '#ffe57a'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 68, 92, 0, 0, 7); ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3;
+      for (const yy of [-30, 0, 30]) { ctx.beginPath(); ctx.moveTo(-60, yy); for (let x = -60; x <= 60; x += 12) ctx.lineTo(x, yy + ((x / 12) % 2 ? -6 : 6)); ctx.stroke(); }
+    } else {
+      g = ctx.createLinearGradient(-60, -90, 60, 90); ['#fff6c8', '#ffcc33', '#a8700f', '#ffe57a'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(-60, -80); ctx.lineTo(60, -80); ctx.quadraticCurveTo(60, 10, 10, 30); ctx.lineTo(10, 60); ctx.lineTo(40, 80); ctx.lineTo(-40, 80); ctx.lineTo(-10, 60); ctx.lineTo(-10, 30); ctx.quadraticCurveTo(-60, 10, -60, -80); ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = g;
+      for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.arc(s2 * 62, -45, 24, s2 > 0 ? -1.6 : 1.6 + Math.PI, s2 > 0 ? 1.6 : -1.6 + Math.PI, s2 < 0); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  // Titelband
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  g = ctx.createLinearGradient(0, H - 110, 0, H - F);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,.75)');
+  ctx.fillStyle = g; ctx.fillRect(F, H - 110, W - 2 * F, 110 - F);
+  ctx.font = `italic 900 30px "Arial Narrow", ${SYS}`; ctx.fillStyle = '#fff';
+  ctx.shadowColor = e.glow; ctx.shadowBlur = 14;
+  let px = 30; while (px > 14 && ctx.measureText(caption.toUpperCase()).width > W - 50) { px--; ctx.font = `italic 900 ${px}px "Arial Narrow", ${SYS}`; }
+  ctx.fillText(caption.toUpperCase(), W / 2, H - 62);
+  ctx.shadowColor = 'transparent';
+  ctx.font = `800 9px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+  ctx.fillStyle = def.ev === 'ostern' ? '#fff' : e.accent; ctx.fillText(`${e.label} · GRIZZLYS 26/27`, W / 2 + 1.5, H - 36);
+  ctx.restore();
+  // Rahmen
+  ctx.save(); rr(ctx, 0, 0, W, H, 18); rr(ctx, F, F, W - 2 * F, H - 2 * F, 10, false); ctx.clip('evenodd');
+  const fc = { weihnachten: ['#d6202c', '#ffffff', '#1f8a4c', '#ffffff', '#d6202c'], ostern: ['#ff8fb1', '#ffd166', '#7fd1ff', '#9be37f', '#c59bff'], finale: ['#fff3c2', '#ffcc33', '#a8700f', '#ffe57a', '#fff3c2'] }[def.ev];
+  g = ctx.createLinearGradient(0, 0, W, H); fc.forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+  rr(ctx, F - 1, F - 1, W - 2 * F + 2, H - 2 * F + 2, 11); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+  // Event-Abzeichen
+  ctx.save(); rr(ctx, 24, 24, 96, 22, 11); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill();
+  ctx.font = `900 10px ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2px'; ctx.fillText('EVENT', 72, 36); ctx.restore();
+  return c;
+}
+
+// ---------------- Albumseiten fuer Legenden und Events
+export function drawLegendsPage(ctx, Wd, Hd) {
+  const u = Hd / 340, half = Wd / 2;
+  let g = ctx.createLinearGradient(0, 0, 0, Hd);
+  g.addColorStop(0, '#1c0f06'); g.addColorStop(1, '#040302');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
+  g = ctx.createRadialGradient(half / 2, Hd * 0.5, 5, half / 2, Hd * 0.5, half * 0.8);
+  g.addColorStop(0, 'rgba(255,107,0,.35)'); g.addColorStop(1, 'rgba(255,107,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`;
+  g = ctx.createLinearGradient(0, 14 * u, 0, 42 * u); g.addColorStop(0, '#fff'); g.addColorStop(1, '#ff9e2e');
+  ctx.fillStyle = g; ctx.fillText('LEGENDEN', half / 2, 14 * u);
+  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Trainer und Ehemalige, die die Grizzlys gross gemacht haben', half / 2, 44 * u);
+  // rechts: 1 von 1
+  ctx.fillStyle = '#020204'; ctx.fillRect(half, 0, half, Hd);
+  const r = rand(5);
+  for (let i = 0; i < 260; i++) { ctx.fillStyle = `rgba(255,255,255,${r() * 0.8})`; ctx.fillRect(half + r() * half, r() * Hd, 1.2 * u, 1.2 * u); }
+  g = ctx.createRadialGradient(half * 1.5, Hd * 0.48, 5, half * 1.5, Hd * 0.5, half * 0.7);
+  g.addColorStop(0, 'rgba(160,220,255,.28)'); g.addColorStop(1, 'rgba(160,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(half, 0, half, Hd);
+  ctx.font = `italic 900 ${Math.round(26 * u)}px "Arial Narrow", ${SYS}`;
+  g = ctx.createLinearGradient(half, 0, Wd, 0); ['#b8e9ff', '#ffc8f2', '#fff3c2', '#c9f7ff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
+  ctx.fillStyle = g; ctx.fillText('1 VON 1', half * 1.5, 12 * u);
+  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillText('Es gibt sie nur EINMAL im ganzen Club', half * 1.5, 42 * u);
+}
+
+export function drawEventsPage(ctx, Wd, Hd) {
+  const u = Hd / 340, half = Wd / 2;
+  let g = ctx.createLinearGradient(0, 0, 0, Hd);
+  g.addColorStop(0, '#06122b'); g.addColorStop(1, '#0d2a5c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
+  const r = rand(9);
+  for (let i = 0; i < 160; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.6})`; ctx.beginPath(); ctx.arc(r() * half, r() * Hd, (0.6 + r() * 2) * u, 0, 7); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`; ctx.fillStyle = '#e8f3ff';
+  ctx.fillText('WEIHNACHTEN', half / 2, 30 * u);
+  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.fillText('Nur im Dezember in den Päckli', half / 2, 60 * u);
+  g = ctx.createLinearGradient(half, 0, half, Hd * 0.5);
+  g.addColorStop(0, '#c9f2d6'); g.addColorStop(1, '#fff4c2'); ctx.fillStyle = g; ctx.fillRect(half, 0, half, Hd * 0.5);
+  g = ctx.createLinearGradient(half, Hd * 0.5, half, Hd);
+  g.addColorStop(0, '#2a1d05'); g.addColorStop(1, '#0a0a0a'); ctx.fillStyle = g; ctx.fillRect(half, Hd * 0.5, half, Hd * 0.5);
+  ctx.font = `italic 900 ${Math.round(16 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.fillStyle = '#2f7a45'; ctx.fillText('OSTERN', half * 1.5, 8 * u);
+  ctx.fillStyle = '#ffd970'; ctx.fillText('SAISONFINALE', half * 1.5, Hd * 0.5 + 12 * u);
+}
+
+/** Leeres Feld auf den Extra-Seiten */
+export function drawExtraEmpty(ctx, kind, caption, X, Y, SW, SH, u) {
+  const col = kind === 'legend' ? 'rgb(255,140,40)' : kind === 'oneofone' ? 'rgb(190,235,255)' : kind === 'event' ? 'rgb(255,255,255)' : 'rgb(255,204,77)';
+  ctx.save();
+  rr(ctx, X, Y, SW, SH, 6 * u); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill();
+  ctx.setLineDash([5 * u, 3 * u]); ctx.lineWidth = 1.5 * u; ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `900 ${Math.round((kind === 'oneofone' ? 30 : 14) * u)}px ${SYS}`;
+  ctx.fillText(kind === 'oneofone' ? '1/1' : kind === 'legend' ? '★' : '❄', X + SW / 2, Y + SH / 2 - 6 * u);
+  let px = 8 * u; ctx.font = `900 ${px}px ${SYS}`;
+  while (px > 4 && ctx.measureText(caption).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ${SYS}`; }
+  ctx.fillText(caption, X + SW / 2, Y + SH / 2 + (kind === 'oneofone' ? 26 : 9) * u);
+  ctx.restore();
+}
+
+/** Hintergrund einer gezeichneten Albumseite (Spezial, Legenden, Events). */
+export function drawPageBg(kind, ctx, Wd, Hd) {
+  if (kind === 'legends') drawLegendsPage(ctx, Wd, Hd);
+  else if (kind === 'events') drawEventsPage(ctx, Wd, Hd);
+  else drawSpecialPage(ctx, Wd, Hd);
+}
+/** Leeres Feld auf einer gezeichneten Albumseite. */
+export function drawPageEmpty(pageKind, m, X, Y, SW, SH, u) {
+  return (ctx) => (pageKind === 'special' ? drawSpecialEmpty(ctx, m.kind, m.caption, X, Y, SW, SH, u) : drawExtraEmpty(ctx, m.kind, m.caption, X, Y, SW, SH, u));
 }

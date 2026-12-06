@@ -1,16 +1,18 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1796586961';
-import { GOOGLE_LOGIN } from './config.js?v=1796586961';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796586961';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796586961';
-import { TOTAL, CHALLENGES } from './data.js?v=1796586961';
-import { spreadUrl, fill, clearImages } from './images.js?v=1796586961';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796586961';
-import { albumScreen, openAt } from './album.js?v=1796586961';
-import { packsScreen } from './packs.js?v=1796586961';
-import { playIntro } from './intro.js?v=1796586961';
-import * as screens from './screens.js?v=1796586961';
-import { adminScreen } from './admin.js?v=1796586961';
+import * as sb from './sb.js?v=1796587851';
+import { GOOGLE_LOGIN } from './config.js?v=1796587851';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796587851';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796587851';
+import { TOTAL, CHALLENGES } from './data.js?v=1796587851';
+import { spreadUrl, fill, clearImages } from './images.js?v=1796587851';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796587851';
+import { albumScreen, openAt } from './album.js?v=1796587851';
+import { packsScreen } from './packs.js?v=1796587851';
+import { playIntro } from './intro.js?v=1796587851';
+import * as screens from './screens.js?v=1796587851';
+import { adminScreen } from './admin.js?v=1796587851';
+import { dailyReward, badgesScreen, skillScreen, badgeCount, BADGES } from './extras.js?v=1796587851';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1796587851';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -52,7 +54,8 @@ async function route() {
   try { introShown = sessionStorage.getItem('grz.intro') === '1'; sessionStorage.setItem('grz.intro', '1'); } catch { /* */ }
   if (!introShown) await playIntro();
   nav('home');
-  if (first && first.message) setTimeout(() => toast(first.message, 4500), 400);
+  if (first && first.message) setTimeout(() => dailyReward(nav), 700);
+  startWatching();
 }
 
 function splash(text) {
@@ -267,7 +270,7 @@ function nav(name, opts = {}) {
   const map = {
     home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: screens.tradeScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
-    leader: screens.leaderScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
+    leader: screens.leaderScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
     admin: adminScreen,
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
@@ -301,7 +304,11 @@ function homeScreen(nav, opts = {}) {
   const hint = tray ? `${tray} neue Sticker warten aufs Einkleben`
     : S.state.packs > 0 ? `${S.state.packs} Päckli bereit zum Öffnen`
       : !S.state.wheelDone ? 'Glücksrad dreht heute noch gratis' : 'Hol dir Päckli mit Quiz und Challenges';
-  const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null, 'Quiz bringt +1 Päckli',
+  const oo = (S.state.oneOfOne || [])[0];
+  const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null,
+    S.state.event ? `Event ${S.state.event.title}: Event-Sticker in den Päckli!` : null,
+    oo ? (oo.mine ? 'DU hast die 1-von-1-Karte!' : `Die 1-von-1-Karte hat ${oo.owner}!`) : 'Die 1-von-1-Karte ist noch zu haben …',
+    `${badgeCount()}/${BADGES.length} Abzeichen`, 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli',
     'Fizzy Bros Trio: der seltenste Sticker im Album', 'Neu: 9 Gold-Sticker in der Gold-Kollektion', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
     .filter(Boolean).join('     ●     ');
 
@@ -310,7 +317,9 @@ function homeScreen(nav, opts = {}) {
       h('div', {}, h('div.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, 'STICKERALBUM'), h('div.label', { style: { fontSize: '11px' } }, 'SAISON 26/27'))),
     tvTicker(ticker),
     S.state.streak > 1 ? h('span.chip.hot', {}, '🔥 ', String(S.state.streak)) : null,
+    S.state.event ? h('span.chip.event', {}, S.state.event.id === 'weihnachten' ? '🎄 ' : S.state.event.id === 'ostern' ? '🐣 ' : '🏆 ', S.state.event.title.toUpperCase()) : null,
     h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
+    bell(),
     h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
 
   const cover = h('div.cv', {}, h('div.bk', {}, fill(h('img', { alt: '' }), spreadUrl('cover'))));
@@ -334,8 +343,9 @@ function homeScreen(nav, opts = {}) {
     p.append(packArt());
     return p;
   })));
-  const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs') },
+  const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs', { special: S.state.specialPacks > 0 && !S.state.packs }) },
     h('div.hd', {}, h('div.label', { style: { fontSize: '11px' } }, 'PÄCKLI'), S.state.packs ? liveDot('LIVE') : null),
+    S.state.specialPacks > 0 ? h('div.sp-badge', {}, '★ ', String(S.state.specialPacks), ' SPEZIAL') : null,
     fan,
     h('div.display.num', { style: { fontSize: '40px' } }, String(S.state.packs)),
     S.state.packs ? h('span.btn.small', {}, 'Öffnen ⚡')
@@ -347,7 +357,7 @@ function homeScreen(nav, opts = {}) {
   const tiles = h('div.tiles', {},
     tile('Glücksrad', S.state.wheelDone ? 'Morgen wieder' : '1× gratis drehen', S.state.wheelDone, 'var(--gold)', '🎡', () => nav('wheel')),
     tile('Quiz', S.state.quizDone ? 'Erledigt' : '+1 Päckli', S.state.quizDone, 'var(--cyan)', '❓', () => nav('quiz')),
-    tile('Skill', 'Nur in der App', true, 'var(--lime)', '🏑', () => toast('Die Skill-Aufgabe gibt es nur in der iPhone-App (Kamera-Prüfung).')),
+    tile('Skill', S.state.skillDone ? 'Morgen wieder' : '+1 Päckli', S.state.skillDone, 'var(--lime)', '🏑', () => nav('skill')),
     tile('Tauschen', `${duplicateTotal()} doppelt` + (S.state.incoming ? ` · ${S.state.incoming} Angebot` : ''), false, 'var(--orange)', '⇄', () => nav('trade')));
 
   const claimable = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id) && screens.challengeReady(c)).length;
@@ -355,7 +365,7 @@ function homeScreen(nav, opts = {}) {
     h('i.i', {}, icon), h('span', {}, title), dot ? h('i.tdot') : null);
   const tabs = h('div.hometabs', {},
     tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Rangliste', '≡', 'leader'),
-    tab('Traumteam', '★', 'dream'), tab('Mein Team', '👥', 'myteam'), tab('Sticker', '▦', 'stickers'));
+    tab('Traumteam', '★', 'dream'), tab('Abzeichen', '🏅', 'badges'), tab('Mein Team', '👥', 'myteam'), tab('Sticker', '▦', 'stickers'));
 
   root.append(tvBackground({ photo: true, embers: true }), top, h('div.home-cols', {}, albumCard, packCard, tiles), tabs);
   // Einflug wie nach dem Intro
@@ -387,7 +397,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) toast(st.message, 4500);
+    if (st.message) import('./extras.js?v=1796587851').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -406,5 +416,6 @@ onChange(() => {
 });
 
 setNav(nav);
+setNotifyNav(nav);
 if (location.hostname === '127.0.0.1') window.__nav = nav;   // nur fuer lokale Tests
 boot().catch((e) => errorScreen(errText(e)));

@@ -1,8 +1,8 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny } from './data.js?v=1796586961';
-import { meta, isPasted, count } from './store.js?v=1796586961';
-import { spreadUrl, stickerUrl, drawSpecialPage, drawSpecialEmpty } from './images.js?v=1796586961';
+import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1796587851';
+import { meta, isPasted, count } from './store.js?v=1796587851';
+import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty } from './images.js?v=1796587851';
 
 const cache = new Map();   // Schluessel -> Promise<objectURL>
 const STRIPS = 12;
@@ -46,8 +46,8 @@ export function spreadBitmap(i, width) {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    if (sp.kind === 'special') {
-      drawSpecialPage(ctx, W, H);
+    if (isDrawnPage(sp.kind)) {
+      drawPageBg(sp.kind, ctx, W, H);
     } else {
       const bg = await loadImg(await spreadUrl(sp.image));
       ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, W, H);
@@ -74,14 +74,14 @@ export function spreadBitmap(i, width) {
       } else if (count(id) > 0) {
         ctx.save(); ctx.strokeStyle = '#ff6b00'; ctx.lineWidth = Math.max(2, W / 400);
         ctx.fillStyle = 'rgba(255,107,0,.18)'; rr(ctx, X, Y, SW, SH, 4); ctx.fill(); ctx.stroke(); ctx.restore();
-      } else if (sp.kind === 'special') {
-        drawSpecialEmpty(ctx, meta(id).kind, meta(id).caption, X, Y, SW, SH, H / 340);
+      } else if (isDrawnPage(sp.kind)) {
+        drawPageEmpty(sp.kind, meta(id), X, Y, SW, SH, H / 340)(ctx);
       }
     }
     // Heftmitte
     const g = ctx.createLinearGradient(W * 0.475, 0, W * 0.525, 0);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    if (sp.kind === 'spread' || sp.kind === 'special') { ctx.fillStyle = g; ctx.fillRect(W * 0.475, 0, W * 0.05, H); }
+    if (sp.kind === 'spread' || isDrawnPage(sp.kind)) { ctx.fillStyle = g; ctx.fillRect(W * 0.475, 0, W * 0.05, H); }
     return new Promise((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), 'image/jpeg', 0.86));
   })();
   cache.set(key, p);

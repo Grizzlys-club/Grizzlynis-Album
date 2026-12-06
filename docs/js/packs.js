@@ -1,12 +1,12 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796586961';
-import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796586961';
-import { rpc } from './sb.js?v=1796586961';
-import { stickerUrl, fill } from './images.js?v=1796586961';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1796586961';
-import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796586961';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796587851';
+import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796587851';
+import { rpc } from './sb.js?v=1796587851';
+import { stickerUrl, fill } from './images.js?v=1796587851';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1796587851';
+import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796587851';
 
-export function packsScreen(nav) {
+export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
   const stage = h('div', { style: { position: 'absolute', inset: 0 } });
   root.append(tvBackground({ embers: true }), stage);
@@ -35,19 +35,23 @@ export function packsScreen(nav) {
           h('div', { style: { color: 'rgba(255,255,255,.8)', fontSize: '16px' } },
             n ? 'Jedes Päckli hat 5 Sticker. Mit Glück steckt ein Spezial-Sticker drin.' : 'Neue Gratis-Päckli gibt es in ', n ? null : h('b', { style: { color: 'var(--orange-hot)' } }, countdown)),
           n ? h('button.btn', { style: { fontSize: '17px', padding: '14px 34px' }, onclick: () => open(mid, art) }, 'Päckli öffnen ⚡') : null,
+          S.state.specialPacks > 0 ? h('button.btn.gold.special-pack-btn', { onclick: () => open(mid, art, true) },
+            `★ Spezial-Päckli öffnen (${S.state.specialPacks})`) : null,
           h('div.label', { style: { fontSize: '11px', color: 'var(--text2)', marginTop: '6px' } }, 'MEHR PÄCKLI HOLEN'),
           h('div.getmore', {},
             more('❓', 'Quiz', S.state.quizDone ? 'Erledigt' : '+1', 'var(--cyan)', () => nav('quiz')),
             more('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen' : 'Gratis', 'var(--gold)', () => nav('wheel')),
             more('🏆', 'Challenges', 'Belohnungen', 'var(--gold)', () => nav('challenges'))))));
     mid.addEventListener('click', () => S.state.packs > 0 && open(mid, art));
+    if (opts && opts.special && S.state.specialPacks > 0) setTimeout(() => open(mid, art, true), 400);
   }
 
-  async function open(mid, art) {
+  async function open(mid, art, special = false) {
     if (mid.dataset.busy) return;
     mid.dataset.busy = '1';
     let res;
-    try { res = await rpc('open_pack'); }
+    if (special) { mid.classList.add('special-pk'); }
+    try { res = await rpc(special ? 'open_special_pack' : 'open_pack'); }
     catch (e) { toast(errText(e)); mid.dataset.busy = ''; return; }
     apply(res.state);
     stage.querySelectorAll('.pk.l, .pk.r').forEach((p) => p.animate([{ opacity: 0.75 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 300, fill: 'forwards' }));
@@ -151,7 +155,7 @@ export function packsScreen(nav) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1796586961').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1796587851').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((pastedCount() / TOTAL) * 100);
@@ -176,17 +180,24 @@ export function packsScreen(nav) {
 /** Spezial-Enthuellung wie in der App (SpecialRevealView): Lichtstrahlen, Drehung, Funken, Titel. */
 export function walkout(id, m) {
   return new Promise((done) => {
+    const K = {
+      gold: ['#ffcc4d', 'GOLD-STICKER!', 'Spezial-Sticker · nur ganz selten im Päckli'],
+      fizzy: ['#3dc7ff', id === 159 ? 'FIZZY TRIO!' : 'FIZZY BROS!', id === 159 ? 'Ultra selten · der seltenste Fizzy-Sticker' : 'Spezial-Sticker · nur ganz selten im Päckli'],
+      holo: ['#7df9ff', 'HOLO-TEAMFOTO!', 'Kleb es über das echte Teamfoto im Album'],
+      legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
+      oneofone: ['#e8f6ff', '1 VON 1 !!!', 'Es gibt sie nur EINMAL im ganzen Club – und jetzt gehört sie DIR'],
+      event: ['#ffffff', 'EVENT-STICKER!', 'Gibt es nur während des Events'],
+    }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];
+    const [color, head, subline] = K;
     const gold = m.kind === 'gold';
-    const trio = id === 159;
-    const color = gold ? '#ffcc4d' : '#3dc7ff';
     const img = fill(h('img', { alt: '' }), stickerUrl(id, m));
     const card = h('div.wo-card' + (m.landscape ? '.land' : ''), { style: { '--c': color } }, img, h('div.wo-foil'));
     const txt = h('div.wo-txt', {},
-      h('div.wo-title', { style: { color, textShadow: `0 0 24px ${color}` } }, gold ? 'GOLD-STICKER!' : trio ? 'FIZZY TRIO!' : 'FIZZY BROS!'),
+      h('div.wo-title', { style: { color, textShadow: `0 0 24px ${color}` } }, head),
       h('div.wo-name', {}, m.full_name || m.caption),
-      h('div.wo-sub', {}, trio ? 'Ultra selten · der seltenste Sticker im Album' : 'Spezial-Sticker · nur ganz selten im Päckli'),
+      h('div.wo-sub', {}, subline),
       h('div.wo-tap', {}, 'Tippen zum Weitermachen'));
-    const ov = h('div.walkout', { style: { '--c': color } }, h('div.wo-rays'), h('div.wo-row', {}, card, txt));
+    const ov = h('div.walkout' + (m.kind === 'oneofone' ? '.ultra' : ''), { style: { '--c': color } }, h('div.wo-rays'), h('div.wo-row', {}, card, txt));
     document.body.append(ov);
     sfx('legend');
     for (let n = 0; n < 6; n++) setTimeout(() => buzz(15 + n * 8), n * 220);

@@ -1,13 +1,13 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1796586961';
-import { TOTAL, SPECIAL_IDS, SECTIONS } from './data.js?v=1796586961';
+import { rpc, select } from './sb.js?v=1796587851';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1796587851';
 
 export const S = {
   profile: null,
   meta: new Map(),     // id -> { kind, caption, landscape, has_image }
   counts: new Map(),   // id -> { c, p }
-  state: { packs: 0, streak: 0, opened: 0, team: 0, quizDone: false, wheelDone: false, bonusXP: 0, dreamTeam: [0, 0, 0, 0, 0, 0], claimed: [], incoming: 0 },
+  state: { packs: 0, streak: 0, opened: 0, team: 0, quizDone: false, wheelDone: false, bonusXP: 0, dreamTeam: [0, 0, 0, 0, 0, 0], claimed: [], incoming: 0, specialPacks: 0, skillDone: false, event: null, oneOfOne: null },
 };
 
 const listeners = new Set();
@@ -20,7 +20,7 @@ export function apply(st) {
   if (s.stickers) {
     S.counts = new Map(s.stickers.map(([id, c, p]) => [id, { c, p }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne']) {
     if (k in s) S.state[k] = s[k];
   }
   emit();
@@ -47,7 +47,7 @@ export function progress() { return pastedCount() / TOTAL; }
 export function ownedIn(section) { const [a, b] = SECTIONS[section].range; let n = 0; for (let i = a; i <= b; i++) if (isPasted(i)) n++; return n; }
 
 export function xp() {
-  const specials = SPECIAL_IDS.filter(isPasted).length;
+  const specials = BONUS_IDS.filter(isPasted).length;
   return pastedCount() * 10 + specials * 100 + S.state.opened * 5 + S.state.claimed.length * 25 + S.state.streak * 10 + S.state.bonusXP;
 }
 export const level = () => Math.min(50, 1 + Math.floor(Math.sqrt(xp() / 40)));
@@ -66,6 +66,18 @@ export function levelTitle() {
 export function markPasted(ids) {
   for (const id of ids) { const v = S.counts.get(id); if (v && v.c > 0) v.p = true; }
   emit();
+}
+
+/** Nur beim Server einkleben; das Ergebnis wird erst mit commit() angezeigt (fuer «Alle einkleben»). */
+export function pasteDeferred(ids) {
+  const p = rpc('paste_stickers', { p_ids: ids });
+  p.catch(() => {});
+  return {
+    async commit() {
+      markPasted(ids);
+      try { apply(await p); } catch (e) { apply(await rpc('get_state')); throw e; }
+    },
+  };
 }
 
 export async function paste(ids) {
@@ -90,6 +102,8 @@ const MSG = {
   kein_admin_oder_2fa_fehlt: 'Nur für den Admin mit Zwei-Faktor-Anmeldung.',
   bestaetigung_falsch: 'Bestätigungswort stimmt nicht.',
   sticker_nicht_eingeklebt: 'Nur eingeklebte Spieler können ins Traumteam.',
+  keine_spezial_paeckli: 'Du hast kein Spezial-Päckli. Komm 7 Tage in Folge!',
+  heute_schon_skill: 'Die Skill-Aufgabe hast du heute schon geschafft. Morgen wieder!',
   name_ungueltig: 'Bitte gib deinen Namen ein (mindestens 2 Zeichen).',
   nicht_dich_selbst: 'Das geht nicht mit deinem eigenen Konto.',
   code_ungueltig: 'Code: 4–30 Zeichen, nur A–Z, 0–9 und Bindestrich.',

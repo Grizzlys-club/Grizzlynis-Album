@@ -20,6 +20,16 @@ export const SECTIONS = [
 
 export const SPECIAL_IDS = [152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164];
 export const GOLD_IDS = [152, 153, 154, 155, 160, 161, 162, 163, 164];
+// Extras: Holo-Teamfotos (ueberkleben das echte Teamfoto), Legenden, 1 von 1, Event-Sticker
+export const HOLO_BASE = { 165: 7, 166: 21, 167: 35, 168: 48, 169: 64, 170: 79, 171: 93, 172: 110, 173: 125, 174: 150, 175: 151 };
+export const HOLO_IDS = Object.keys(HOLO_BASE).map(Number);
+export const LEGEND_IDS = [190, 191, 192, 193, 194, 195, 196, 197, 198];
+export const ONE_OF_ONE = 176;
+export const EVENT_IDS = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], finale: [186, 187, 188] };
+export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
+export const EXTRA_IDS = [...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE, ...ALL_EVENT_IDS];
+/** Alle Sticker, die nicht im normalen Album (1-151) sind. */
+export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS];
 
 // Slots: [Nummer, x, y, Breite, Hoehe] als Anteile der Doppelseite
 export const SPREADS = [
@@ -38,6 +48,8 @@ export const SPREADS = [
   { image: 'spread11', title: 'Grossfeld', section: 10, kind: 'spread', slots: [[150,0.1614,0.72,0.1765,0.1808],[151,0.6796,0.008,0.1765,0.1808]] },
   { image: 'spread12', title: 'Trainingscamp', section: -1, kind: 'spread', slots: [] },
   { image: 'special', title: 'Spezial', section: -1, kind: 'special', slots: [[152,0.088,0.215,0.088,0.1718],[153,0.206,0.215,0.088,0.1718],[154,0.324,0.215,0.088,0.1718],[155,0.088,0.425,0.088,0.1718],[160,0.206,0.425,0.088,0.1718],[161,0.324,0.425,0.088,0.1718],[162,0.088,0.635,0.088,0.1718],[163,0.206,0.635,0.088,0.1718],[164,0.324,0.635,0.088,0.1718],[156,0.548,0.55,0.128,0.2499],[157,0.686,0.55,0.128,0.2499],[158,0.824,0.55,0.128,0.2499],[159,0.62,0.205,0.26,0.2661]] },
+  { image: 'legends', title: 'Legenden', section: -1, kind: 'legends', slots: [[190,0.088,0.215,0.088,0.1718],[191,0.206,0.215,0.088,0.1718],[192,0.324,0.215,0.088,0.1718],[193,0.088,0.425,0.088,0.1718],[194,0.206,0.425,0.088,0.1718],[195,0.324,0.425,0.088,0.1718],[196,0.088,0.635,0.088,0.1718],[197,0.206,0.635,0.088,0.1718],[198,0.324,0.635,0.088,0.1718],[176,0.64,0.24,0.22,0.4296]] },
+  { image: 'events', title: 'Events', section: -1, kind: 'events', slots: [[180,0.065,0.36,0.1,0.1953],[181,0.2,0.36,0.1,0.1953],[182,0.335,0.36,0.1,0.1953],[183,0.6,0.17,0.08,0.1562],[184,0.71,0.17,0.08,0.1562],[185,0.82,0.17,0.08,0.1562],[186,0.6,0.6,0.08,0.1562],[187,0.71,0.6,0.08,0.1562],[188,0.82,0.6,0.08,0.1562]] },
   { image: 'back', title: 'Rückseite', section: -1, kind: 'back', slots: [] }
 ];
 
@@ -77,5 +89,15 @@ export const WHEEL = [
 export const DREAM_POSITIONS = ['Torhüter', 'Verteidiger', 'Verteidiger', 'Stürmer', 'Stürmer', 'Stürmer'];
 
 export function isShiny(kind) {
-  return kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy';
+  return kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy'
+    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event';
 }
+
+// Holo-Felder liegen genau ueber dem echten Teamfoto (gleiche Position, danach gezeichnet -> obendrauf)
+for (const [holo, base] of Object.entries(HOLO_BASE)) {
+  const sp = SPREADS.find((x) => x.slots.some((t) => t[0] === base));
+  if (sp) { const b = sp.slots.find((t) => t[0] === base); sp.slots.push([+holo, b[1], b[2], b[3], b[4]]); }
+}
+export const isHolo = (id) => id in HOLO_BASE;
+/** Sondersticker-Seiten haben eigene Hintergruende (keine gedruckte Seite). */
+export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || kind === 'events';

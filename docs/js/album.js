@@ -1,11 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796586961';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796586961';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796586961';
-import { spreadUrl, stickerUrl, fill, drawSpecialPage, drawSpecialEmpty } from './images.js?v=1796586961';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796586961';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1796586961';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796587851';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL } from './data.js?v=1796587851';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1796587851';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1796587851';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796587851';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1796587851';
 
 let cur = 0;
 let lastDrag = 0;
@@ -14,7 +14,7 @@ export function openAt(i) { cur = Math.max(0, Math.min(SPREADS.length - 1, i)); 
 function buildSpread(i) {
   const sp = SPREADS[i];
   const el = h('div.spread' + (sp.kind === 'cover' ? '.cover-only' : sp.kind === 'back' ? '.back-only' : ''));
-  if (sp.kind === 'special') {
+  if (isDrawnPage(sp.kind)) {
     el.append(specialBg(sp));
   } else {
     el.append(fill(h('img.bg', { alt: '' }), spreadUrl(sp.image)));
@@ -24,6 +24,7 @@ function buildSpread(i) {
     const slot = h('div.slot', { 'data-id': id, style: { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: hh * 100 + '%' } });
     if (isPasted(id)) {
       const m = meta(id);
+      if (isHolo(id)) slot.classList.add('holo-over');
       if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
       else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
       if (isShiny(m.kind)) slot.classList.add('shiny');
@@ -43,11 +44,10 @@ function specialBg(sp) {
   const c = h('canvas.bg', { width: Wd, height: Hd });
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
   const ctx = c.getContext('2d');
-  drawSpecialPage(ctx, Wd, Hd);
+  drawPageBg(sp.kind, ctx, Wd, Hd);
   const u = Hd / 340;
   for (const [id, x, y, w, hh] of sp.slots) {
-    const m = meta(id);
-    drawSpecialEmpty(ctx, m.kind, m.caption, x * Wd, y * Hd, w * Wd, hh * Hd, u);
+    drawPageEmpty(sp.kind, meta(id), x * Wd, y * Hd, w * Wd, hh * Hd, u)(ctx);
   }
   return c;
 }
@@ -100,7 +100,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1796586961').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1796587851').then(({ modal }) => modal((box, close) => {
       box.append(h('h2.display.title', {}, 'Springe zu'), h('div.list', { style: { marginTop: '12px' } },
         SPREADS.map((sp, i) => h('button.row', { onclick: () => { close(); jump(i); } },
           h('div.grow', {}, sp.title), h('span.muted.small', {}, sp.slots.length ? `${sp.slots.filter((s) => isPasted(s[0])).length}/${sp.slots.length}` : '')))));
@@ -162,10 +162,10 @@ export function albumScreen(nav) {
     prefetch();
   }
 
-  async function jump(target) {
+  async function jump(target, quick = false) {
     if (target === cur || busy) return;
     const dir = target > cur ? 1 : -1;
-    if (Math.abs(target - cur) === 1) return flip(dir);
+    if (!quick && Math.abs(target - cur) === 1) return flip(dir);
     busy = true;
     sfx('flip', 0.5);
     base.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.then(() => {});
@@ -256,15 +256,14 @@ export function albumScreen(nav) {
     img.remove();
   }
 
-  function landInSlot(id, slot) {
+  function landInSlot(id, slot, sound = true) {
     const m = meta(id);
     slot.classList.remove('pending');
     if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
     else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
     if (isShiny(m.kind)) slot.classList.add('shiny');
     slot.classList.add('hit');
-    sfx('paste', 0.7);
-    buzz(15);
+    if (sound) { sfx('paste', 0.7); buzz(15); }
   }
 
   async function stickOne(id, fromEl) {
@@ -286,22 +285,35 @@ export function albumScreen(nav) {
     renderSides();
   }
 
+  // Alle einkleben: pro Doppelseite nur EIN schneller Seitenwechsel, dann fliegen alle Sticker
+  // dieser Seite gleichzeitig (leicht versetzt) rein. Kein Ruckeln, auch bei vielen Stickern.
   async function pasteAll() {
     const ids = trayIds();
     if (!ids.length || busy) return;
     hideTray();
-    const stackEl = right.querySelector('.stack');
-    for (const id of ids) {
-      const slot = await goTo(id);
-      if (!slot) continue;
+    const stackEl = right.querySelector('.stack') || right;
+    const groups = new Map();
+    for (const id of ids) { const sp = spreadOf(id); if (sp < 0) continue; if (!groups.has(sp)) groups.set(sp, []); groups.get(sp).push(id); }
+    const order = [...groups.keys()].sort((a, b) => a - b);
+    const save = pasteDeferred(ids);   // Server laeuft parallel zur Animation
+    const many = ids.length > 40;
+    for (const sp of order) {
+      if (sp !== cur) await jump(sp, true);
       busy = true;
-      await fly(id, stackEl, slot, 300);
-      landInSlot(id, slot);
+      const list = groups.get(sp);
+      await Promise.all(list.map(async (id, k) => {
+        await sleep(k * (many ? 25 : 70));
+        const slot = book.querySelector(`.slot[data-id="${id}"]`);
+        if (!slot) return;
+        if (!many) await fly(id, stackEl, slot, 340);
+        landInSlot(id, slot, k % 3 === 0);
+      }));
       busy = false;
-      await sleep(60);
+      await sleep(many ? 120 : 260);
     }
-    try { await paste(ids); } catch (e) { toast(errText(e)); }
+    try { await save.commit(); } catch (e) { toast(errText(e)); }
     renderSides();
+    sfx('win', 0.6);
     toast(`${ids.length} Sticker eingeklebt!`);
   }
 
