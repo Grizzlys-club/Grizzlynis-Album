@@ -1,9 +1,9 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, sfx } from './ui.js?v=1796570244';
-import { rpc, uploadImage, listImages } from './sb.js?v=1796570244';
-import { errText } from './store.js?v=1796570244';
-import { header } from './components.js?v=1796570244';
-import { clearImages } from './images.js?v=1796570244';
+import { h, clear, toast, confirmBox, sfx } from './ui.js?v=1796570964';
+import { rpc, uploadImage, listImages } from './sb.js?v=1796570964';
+import { errText } from './store.js?v=1796570964';
+import { header } from './components.js?v=1796570964';
+import { clearImages } from './images.js?v=1796570964';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -22,15 +22,17 @@ export function adminScreen(nav) {
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));
   }
 
+  let seq = 0;
   async function render() {
+    const my = ++seq, t = tab;
     renderTabs();
     clear(body).append(h('div.muted', {}, 'Lade …'));
     try {
-      if (tab === 'requests' || tab === 'members') { users = await rpc('admin_users'); renderTabs(); renderUsers(); }
-      else if (tab === 'codes') renderCodes(await rpc('admin_codes'));
-      else if (tab === 'images') renderImages();
-      else renderLog(await rpc('admin_log'));
-    } catch (e) { clear(body).append(h('div.error', {}, errText(e))); }
+      if (t === 'requests' || t === 'members') { const u = await rpc('admin_users'); if (my !== seq) return; users = u; renderTabs(); renderUsers(); }
+      else if (t === 'codes') { const c = await rpc('admin_codes'); if (my === seq) renderCodes(c); }
+      else if (t === 'images') renderImages();
+      else { const l = await rpc('admin_log'); if (my === seq) renderLog(l); }
+    } catch (e) { if (my === seq) clear(body).append(h('div.error', {}, errText(e))); }
   }
 
   async function setStatus(u, status) {

@@ -131,12 +131,12 @@ h2.title { margin: 0; font-size: 30px; }
 .level .in small { display: block; font-size: 7px; letter-spacing: .1em; }
 
 /* ---------- Startseite ---------- */
-.home-grid { flex: 1 1 auto; display: grid; grid-template-columns: 1.35fr 1fr .9fr; gap: 14px; padding: 6px calc(16px + var(--safe-r)) 10px calc(16px + var(--safe-l)); min-height: 0;
+.home-grid { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .9fr); gap: 14px; padding: 6px calc(16px + var(--safe-r)) 10px calc(16px + var(--safe-l)); min-height: 0;
   width: 100%; max-width: 1180px; max-height: 470px; margin: auto; }
 .card { padding: 16px 18px; display: flex; flex-direction: column; min-height: 0; text-align: left; }
 .card:active { transform: scale(.985); }
 .album-card { flex-direction: row; gap: 16px; align-items: stretch; }
-.album-card .cover { height: 100%; aspect-ratio: 827/1170; max-height: 100%; border-radius: 4px 10px 10px 4px; overflow: hidden; flex: none;
+.album-card .cover { height: 100%; aspect-ratio: 827/1170; max-height: 100%; max-width: 48%; border-radius: 4px 10px 10px 4px; overflow: hidden; flex: none;
   box-shadow: -6px 0 0 #1b0b00 inset, 0 12px 30px rgba(0,0,0,.6), 0 0 40px rgba(255,107,0,.25); background: #1b0b00; }
 .album-card .cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
 .album-card .cover img.ready { opacity: 1; }
@@ -400,7 +400,7 @@ h2.title { margin: 0; font-size: 30px; }
 
 .hero-logo { width: 110px; height: 110px; border-radius: 22px; box-shadow: 0 16px 40px rgba(0,0,0,.6), 0 0 50px rgba(255,107,0,.35); margin-bottom: 14px; display: block; }
 @media (max-width: 760px) { .hero-logo { margin: 0 auto 12px; width: 84px; height: 84px; } }
-@media (max-width: 640px) and (orientation: portrait) {
+@media (max-width: 760px) and (orientation: portrait) {
   .home-grid { grid-template-columns: 1fr; overflow-y: auto; max-height: none; }
   .album-card .cover { height: 200px; }
   .cols, .quiz { grid-template-columns: 1fr; }
