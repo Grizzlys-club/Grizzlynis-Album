@@ -367,7 +367,7 @@ export function dreamScreen(nav) {
           stickerThumb(id, { onClick: async () => { close(); try { apply(await rpc('set_dream_team', { p_pos: k, p_sticker: id })); sfx('paste'); render(); } catch (e) { toast(errText(e)); } } }),
           h('div.small', { style: { textAlign: 'center', marginTop: '4px' } }, meta(id).caption))))
           : h('p.muted', {}, 'Klebe zuerst Spieler ins Album ein.'),
-        S.state.dreamTeam[k] ? h('button.btn.ghost', { style: { marginTop: '14px' }, onclick: async () => { close(); apply(await rpc('set_dream_team', { p_pos: k, p_sticker: 0 })); render(); } }, 'Position leeren') : null);
+        S.state.dreamTeam[k] ? h('button.btn.ghost', { style: { marginTop: '14px' }, onclick: async () => { close(); apply(await rpc('set_dream_team', { p_pos: k, p_sticker: 0 })); render(); } }, 'Position leeren') : h('span'));
     });
   }
   root.append(header('Traumteam', { back: () => nav('more') }), h('div.page', {}, court));

@@ -22,7 +22,11 @@ export function h(tag, attrs = {}, ...children) {
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
-export function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+/** Leert ein Element. .append() danach ignoriert null/false (praktisch fuer bedingte Inhalte). */
+export function clear(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+  return { append: (...c) => { el.append(...c.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false)); return el; } };
+}
 
 export function toast(msg, ms = 2800) {
   const t = h('div.toast.panel', {}, msg);
