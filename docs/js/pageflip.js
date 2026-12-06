@@ -1,8 +1,8 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny } from './data.js?v=1796582588';
-import { meta, isPasted, count } from './store.js?v=1796582588';
-import { spreadUrl, stickerUrl } from './images.js?v=1796582588';
+import { SPREADS, SPREAD_ASPECT, isShiny } from './data.js?v=1796584093';
+import { meta, isPasted, count } from './store.js?v=1796584093';
+import { spreadUrl, stickerUrl } from './images.js?v=1796584093';
 
 const cache = new Map();   // Schluessel -> Promise<objectURL>
 const STRIPS = 12;

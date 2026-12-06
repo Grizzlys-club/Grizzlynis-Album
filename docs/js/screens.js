@@ -1,39 +1,38 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled } from './ui.js?v=1796582588';
-import { rpc, signOut } from './sb.js?v=1796582588';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796582588';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796582588';
-import { SECTIONS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796582588';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled } from './ui.js?v=1796584093';
+import { rpc, signOut } from './sb.js?v=1796584093';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796584093';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796584093';
+import { SECTIONS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796584093';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
-  const root = h('div.screen.with-tabs');
-  let tab = 'missing';
-  const body = h('div.page.scroll');
-  const seg = h('div.segmented');
-  const tabs = [['missing', 'Fehlende'], ['doubles', 'Doppelte'], ['tray', 'Zum Einkleben'], ['all', 'Alle']];
+  const root = h('div.screen');
+  let tab = trayIds().length ? 'tray' : 'missing';
+  const body = h('div.page.scroll', { style: { padding: '14px calc(60px + var(--safe-r)) 20px calc(60px + var(--safe-l))' } });
+  const seg = h('div.ios-seg');
   function render() {
+    const tabs = [['tray', `Neu (${trayIds().length})`], ['doubles', `Tauschen (${duplicates().length})`], ['missing', `Fehlen (${missing().length})`], ['all', `Alle (${[...S.counts.keys()].length})`]];
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l)));
-    clear(body);
     let ids;
     if (tab === 'missing') ids = missing();
     else if (tab === 'doubles') ids = duplicates().map((d) => d.id);
     else if (tab === 'tray') ids = trayIds();
-    else ids = [...Array(TOTAL).keys()].map((i) => i + 1).concat(SPECIAL_IDS);
+    else ids = [...S.counts.keys()].sort((a, b) => a - b);
     const copy = tab === 'missing' || tab === 'doubles';
-    body.append(
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', margin: '4px 0 12px' } },
-        h('div.muted', {}, `${ids.length} Sticker`),
+    const empty = { tray: 'Nichts zum Einkleben. Öffne ein Päckli!', doubles: 'Noch keine doppelten Sticker.', missing: 'Dir fehlt nichts mehr. Album komplett! 🏆', all: 'Noch keine Sticker. Öffne ein Päckli!' }[tab];
+    clear(body).append(seg,
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', margin: '14px 0 12px' } },
+        ids.length ? h('div.muted', {}, `${ids.length} Sticker`) : h('div.muted', { style: { fontSize: '17px' } }, empty),
         h('div.spacer'),
         copy && ids.length ? h('button.btn.ghost.small', { onclick: () => copyList(ids) }, 'Liste kopieren') : null,
         tab === 'tray' && ids.length ? h('button.btn.small', { onclick: () => nav('album', { pasteAll: true }) }, 'Alle einkleben') : null),
-      ids.length ? h('div.grid', {}, ids.map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) })))
-        : h('div.muted', { style: { padding: '30px', textAlign: 'center' } }, tab === 'missing' ? 'Dir fehlt nichts mehr. Album komplett! 🏆' : 'Hier ist gerade nichts.'));
+      ids.length ? h('div.grid', {}, ids.map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) }))) : null);
   }
   function copyList(ids) {
     const txt = (tab === 'missing' ? 'Mir fehlen: ' : 'Ich habe doppelt: ') + ids.join(', ');
     navigator.clipboard.writeText(txt).then(() => toast('Liste kopiert'), () => toast(txt, 6000));
   }
-  root.append(header('Meine Sticker', { right: seg }), body);
+  root.append(header('Meine Sticker'), body);
   render();
   return root;
 }
@@ -57,7 +56,7 @@ export function myTeamScreen(nav) {
         h('div.muted', {}, owned === ids.length ? 'Komplett! Hol dir das Abzeichen unter Challenges.' : `Dir fehlen noch ${ids.length - owned} Sticker.`)),
       h('div.grid', {}, ids.map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) }))));
   }
-  root.append(header('Mein Team', { back: () => nav('more') }), body);
+  root.append(header('Mein Team'), body);
   render();
   return root;
 }
@@ -153,27 +152,29 @@ export function tradeScreen(nav) {
   return root;
 }
 
+export function challengeReady(c) {
+  if (S.state.claimed.includes(c.id)) return false;
+  const n = pastedCount();
+  switch (c.id) {
+    case 'first-pack': return S.state.opened >= 1;
+    case 'paste-10': return n >= 10;
+    case 'half': return n >= 76;
+    case 'complete': return n >= 151;
+    case 'streak-7': return S.state.streak >= 7;
+    case 'dream-team': return S.state.dreamTeam.every((x) => x);
+    case 'team-complete': return SECTIONS.some((s, i) => i >= 1 && i <= 9 && ownedIn(i) === s.range[1] - s.range[0] + 1);
+    default: {
+      const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
+      return i >= 0 && ownedIn(i) === SECTIONS[i].range[1] - SECTIONS[i].range[0] + 1;
+    }
+}
+  }
+
 // ================================================================ Challenges
 export function challengesScreen(nav) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.scroll');
-  function ready(c) {
-    if (S.state.claimed.includes(c.id)) return false;
-    const n = pastedCount();
-    switch (c.id) {
-      case 'first-pack': return S.state.opened >= 1;
-      case 'paste-10': return n >= 10;
-      case 'half': return n >= 76;
-      case 'complete': return n >= 151;
-      case 'streak-7': return S.state.streak >= 7;
-      case 'dream-team': return S.state.dreamTeam.every((x) => x);
-      case 'team-complete': return SECTIONS.some((s, i) => i >= 1 && i <= 9 && ownedIn(i) === s.range[1] - s.range[0] + 1);
-      default: {
-        const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
-        return i >= 0 && ownedIn(i) === SECTIONS[i].range[1] - SECTIONS[i].range[0] + 1;
-      }
-    }
-  }
+  const ready = challengeReady;
   function prog(c) {
     const n = pastedCount();
     const m = { 'first-pack': [Math.min(1, S.state.opened), 1], 'paste-10': [Math.min(10, n), 10], half: [Math.min(76, n), 76], complete: [n, 151], 'streak-7': [Math.min(7, S.state.streak), 7], 'dream-team': [S.state.dreamTeam.filter((x) => x).length, 6] };
@@ -195,35 +196,42 @@ export function challengesScreen(nav) {
   }
   function render() {
     const readyCount = CHALLENGES.filter(ready).length;
+    const big = (ic, title, sub, reward, accent, done, onclick) => h('button.panel.bigtask' + (done ? '.done' : ''), { onclick, style: { '--accent': accent } },
+      h('div.ring54', {}, ic), h('div', {}, h('div.tt', {}, title), h('div.sub', {}, sub)),
+      h('div.rw', {}, h('div.display', {}, reward), h('div.label', { style: { fontSize: '8px', color: 'var(--text2)' } }, 'PÄCKLI')));
+    const ring = (v, ic, col) => {
+      const el = h('div.gring');
+      const r = 20, c = 2 * Math.PI * r;
+      el.innerHTML = `<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle cx="23" cy="23" r="${r}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - v)}"/></svg>`;
+      el.append(h('span', {}, ic));
+      return el;
+    };
     clear(body).append(
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '14px' } },
-        dailyTile('❓', 'Grizzlys-Quiz', S.state.quizDone ? 'Heute erledigt' : '5 Fragen, ab 4 richtig', '+1', S.state.quizDone, () => nav('quiz')),
-        dailyTile('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen wieder' : 'Einmal pro Tag drehen', '★', S.state.wheelDone, () => nav('wheel')),
-        dailyTile('🏑', 'Skill-Aufgabe', 'Nur in der iPhone-App (Kamera)', '+2', true, () => toast('Die Skill-Aufgabe braucht die Kamera-Prüfung der iPhone-App.'))),
-      readyCount ? h('div.chip.gold', { style: { marginBottom: '12px' } }, `${readyCount} BEREIT ZUM ABHOLEN`) : null,
-      h('div.ch-grid', {}, CHALLENGES.map((c, k) => {
+      h('div.chhead', {}, h('div.display', {}, 'Challenges'),
+        readyCount ? h('span.chip.gold', {}, `${readyCount} BEREIT ZUM ABHOLEN`) : null, h('div.spacer'),
+        h('div.label', { style: { fontSize: '10px', color: 'var(--text2)' } }, `${S.state.claimed.length} / ${CHALLENGES.length} ERLEDIGT`)),
+      h('div.label', { style: { fontSize: '11px' } }, 'HEUTE'),
+      h('div.today2', {},
+        big('❓', 'Grizzlys-Quiz', S.state.quizDone ? 'Heute erledigt – morgen neue Fragen' : '5 Fragen · ab 4 richtig gibt es ein Päckli', '+1', 'var(--cyan)', S.state.quizDone, () => nav('quiz')),
+        big('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen wieder' : 'Einmal pro Tag gratis drehen', '★', 'var(--gold)', S.state.wheelDone, () => nav('wheel'))),
+      h('div.label', { style: { fontSize: '11px' } }, 'ZIELE UND ABZEICHEN'),
+      h('div.goals', {}, CHALLENGES.map((c, k) => {
         const [a, b] = prog(c);
         const done = S.state.claimed.includes(c.id);
         const rdy = ready(c);
-        const el = h('div.ch.panel' + (rdy ? '.ready' : '') + (done ? '.claimed' : ''), { style: { animationDelay: k * 30 + 'ms' } },
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-            h('div', { style: { fontSize: '22px' } }, c.badge ? '🏅' : '🎯'),
-            h('div', { style: { fontWeight: 900, flex: 1 } }, c.title),
-            h('div.label', {}, `+${c.reward}`)),
-          h('div.small.muted', {}, c.detail),
-          h('div.bar', {}, h('i', { style: { width: Math.min(100, (a / b) * 100) + '%' } })),
-          h('div', { style: { display: 'flex', alignItems: 'center' } },
-            h('div.small.muted', {}, `${a}/${b}`), h('div.spacer'),
-            done ? h('span.small', {}, '✓ abgeholt') : rdy ? h('button.btn.gold.small', { onclick: (e) => claim(c, e.currentTarget) }, `+${c.reward} Päckli`) : null));
-        return el;
+        const accent = c.badge ? 'var(--gold)' : 'var(--orange)';
+        return h('div.panel.small-cut.goal' + (done ? '.claimed' : ''), { style: { '--accent': accent, animation: `up .4s ${k * 25}ms backwards` } },
+          h('div.gh', {}, ring(Math.min(1, a / b), c.badge ? '🏅' : '🚩', done ? '#c7f254' : c.badge ? '#ffcc4d' : '#ff6b00'),
+            h('div', {}, h('div.tt', {}, c.title), h('div.sub', {}, c.detail))),
+          h('div.ft', {},
+            h('span', { style: { font: '800 12px system-ui', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' } }, `${a} / ${b}`),
+            done ? h('span.label', { style: { fontSize: '9px', color: 'var(--lime)' } }, 'ABGEHOLT')
+              : rdy ? h('button.btn.gold.small', { onclick: (e) => claim(c, e.currentTarget) }, `+${c.reward} Päckli`)
+                : h('span.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, `+${c.reward} PÄCKLI`)));
       })));
   }
-  function dailyTile(ico, title, detail, reward, done, onclick) {
-    return h('button.tile.panel' + (done ? '.done' : ''), { onclick },
-      h('div.ico', {}, ico), h('div', {}, h('div', { style: { fontWeight: 900 } }, title), h('div.small.muted', {}, detail)),
-      h('div.reward.display', { style: { color: done ? 'var(--text2)' : 'var(--cyan)' } }, reward));
-  }
-  root.append(header('Challenges'), body);
+  body.classList.add('chpage');
+  root.append(header(''), body);
   render();
   return root;
 }
@@ -232,7 +240,7 @@ export function challengesScreen(nav) {
 export function quizScreen(nav) {
   const root = h('div.screen');
   const body = h('div.page');
-  root.append(header('Grizzlys-Quiz', { back: () => nav('challenges') }), body);
+  root.append(header('Grizzlys-Quiz'), body);
   let q = null, idx = 0, lock = false;
 
   async function load() {
@@ -284,46 +292,53 @@ export function quizScreen(nav) {
 export function wheelScreen(nav) {
   const root = h('div.screen');
   const n = WHEEL.length, seg = 360 / n;
-  const colors = ['#ff6b00', '#1a1b22', '#ff9e2e', '#2a2b36', '#b83d00', '#1a1b22', '#ffcc4d', '#2a2b36'];
-  let svg = `<svg viewBox="-110 -110 220 220"><circle r="108" fill="#000" stroke="#f5dba8" stroke-width="3"/>`;
+  const fills = ['url(#wo)', '#3b2a21', 'url(#wo)', '#3f6fd6', 'url(#wo)', '#3b2a21', 'url(#wo)', '#e6b450'];
+  const ink = ['#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#1a1000'];
+  const icons = ['📦', '⚡', '📦', '✨', '📦', '⚡', '📦', '👑'];
+  let svg = `<svg viewBox="-112 -112 224 224"><defs>
+    <linearGradient id="wo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1e"/><stop offset="1" stop-color="#e85d00"/></linearGradient>
+    <linearGradient id="wr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffcc4d"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <radialGradient id="wc"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#f0d9a0"/></radialGradient></defs>`;
   WHEEL.forEach((w, i) => {
-    const a0 = (i * seg - 90 - seg / 2) * Math.PI / 180, a1 = ((i + 1) * seg - 90 - seg / 2) * Math.PI / 180;
-    svg += `<path d="M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 0 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z" fill="${colors[i]}" stroke="rgba(255,255,255,.25)"/>`;
-    const am = (i * seg - 90) * Math.PI / 180;
-    svg += `<g transform="translate(${66 * Math.cos(am)} ${66 * Math.sin(am)}) rotate(${i * seg})"><text text-anchor="middle" y="-4" font-size="16">${w.icon}</text><text text-anchor="middle" y="12" font-size="9" font-weight="900" fill="#fff">${w.label}</text></g>`;
+    const a0 = (i * seg - 90) * Math.PI / 180, a1 = ((i + 1) * seg - 90) * Math.PI / 180;
+    svg += `<path d="M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 0 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z" fill="${fills[i]}" stroke="rgba(255,255,255,.18)" stroke-width=".6"/>`;
+    const mid = i * seg + seg / 2;
+    svg += `<g transform="rotate(${mid}) translate(0 -62)"><text text-anchor="middle" y="-6" font-size="15">${icons[i]}</text>
+      <text text-anchor="middle" y="11" font-size="9" font-weight="900" font-style="italic" fill="${ink[i]}" font-family="Arial Narrow, system-ui">${w.label.toUpperCase()}</text></g>`;
   });
-  svg += `<circle r="16" fill="#ff6b00" stroke="#fff" stroke-width="3"/></svg>`;
+  svg += `<circle r="104" fill="none" stroke="url(#wr)" stroke-width="8"/>`;
+  for (let i = 0; i < 16; i++) { const a = (i * 22.5) * Math.PI / 180; svg += `<circle cx="${104 * Math.cos(a)}" cy="${104 * Math.sin(a)}" r="2.6" fill="#fff"/>`; }
+  svg += `<circle r="22" fill="url(#wc)" stroke="#ffcc4d" stroke-width="2"/><text text-anchor="middle" y="7" font-size="20">🐾</text></svg>`;
   const wheel = h('div.wheel-wrap');
   wheel.innerHTML = svg;
   wheel.prepend(h('div.pin'));
-  const info = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '300px' } });
+  const info = h('div.txt');
   let rot = 0;
   function renderInfo(msg) {
-    clear(info).append(h('div.label', {}, 'Täglicher Bonus'), h('div.display', { style: { fontSize: '44px' } }, 'Glücksrad'),
-      h('div.muted', {}, msg || (S.state.wheelDone ? 'Du hast heute schon gedreht. Morgen wieder!' : 'Einmal pro Tag drehen: Päckli, Punkte, Glanz-Sticker oder sogar ein Spezial-Sticker!')),
-      S.state.wheelDone ? h('button.btn.ghost', { onclick: () => nav('home') }, 'Zur Halle') : h('button.btn.gold', { onclick: spin }, 'Jetzt drehen'));
+    clear(info).append(h('div.label', { style: { fontSize: '12px' } }, 'TÄGLICHER BONUS'), h('div.display', {}, 'Glücksrad'),
+      h('p', {}, msg || (S.state.wheelDone ? 'Heute schon gedreht. Morgen gibt es einen neuen Dreh!' : 'Einmal pro Tag drehen und gewinnen: Päckli, Punkte, Glanz-Sticker oder mit viel Glück einen Spezial-Sticker!')),
+      S.state.wheelDone ? h('button.btn.ghost', { onclick: () => nav('home') }, 'Zur Halle') : h('button.btn', { style: { padding: '14px 34px', fontSize: '17px' }, onclick: spin }, 'Jetzt drehen ↻'));
   }
   async function spin() {
     info.querySelector('button').disabled = true;
     let r;
     try { r = await rpc('spin_wheel'); } catch (e) { toast(errText(e)); renderInfo(); return; }
-    const target = 360 * 6 + (360 - r.index * seg) + (Math.random() - 0.5) * seg * 0.6;
+    const target = 360 * 6 + (360 - (r.index * seg + seg / 2)) + (Math.random() - 0.5) * seg * 0.6;
     rot = rot - (rot % 360) + target;
-    const s = wheel.querySelector('svg');
-    s.style.transform = `rotate(${rot}deg)`;
+    wheel.querySelector('svg').style.transform = `rotate(${rot}deg)`;
     let ticks = 0;
     const tk = setInterval(() => { if (ticks++ < 22) sfx('tick', 0.35); else clearInterval(tk); }, 160);
-    await sleep(5100);
+    await sleep(5300);
     clearInterval(tk);
     apply(r);
     sfx(r.index === 7 ? 'legend' : 'win'); buzz([40, 30, 80]);
-    sparks(innerWidth / 3, innerHeight / 2, { count: r.index === 7 ? 140 : 70 });
+    const wr = wheel.getBoundingClientRect();
+    sparks(wr.left + wr.width / 2, wr.top + wr.height / 2, { count: r.index === 7 ? 140 : 80 });
     const w = WHEEL[r.index];
-    renderInfo(`Gewonnen: ${w.label}!` + (r.sticker ? ' Der Sticker liegt zum Einkleben bereit.' : ''));
+    renderInfo(`Gewonnen: ${w.label}!` + (r.sticker ? ' Liegt im Album zum Einkleben bereit.' : ''));
     if (r.sticker) setTimeout(() => showSticker(r.sticker), 600);
   }
-  root.append(header('Glücksrad', { back: () => nav('challenges') }),
-    h('div.page', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6vw' } }, wheel, info));
+  root.append(header('Glücksrad'), h('div.wheel2', {}, wheel, info));
   renderInfo();
   return root;
 }
@@ -332,7 +347,7 @@ export function wheelScreen(nav) {
 export function leaderScreen(nav) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.scroll');
-  root.append(header('Rangliste', { back: () => nav('more') }), body);
+  root.append(header('Rangliste'), body);
   rpc('leaderboard').then((rows) => {
     clear(body).append(h('div.list', {}, rows.map((r, i) => h('div.row' + (r.me ? '.sel' : ''), {},
       h('div.display', { style: { fontSize: '28px', width: '46px', color: i < 3 ? 'var(--gold)' : '#fff' } }, String(i + 1)),
@@ -370,7 +385,7 @@ export function dreamScreen(nav) {
         S.state.dreamTeam[k] ? h('button.btn.ghost', { style: { marginTop: '14px' }, onclick: async () => { close(); apply(await rpc('set_dream_team', { p_pos: k, p_sticker: 0 })); render(); } }, 'Position leeren') : h('span'));
     });
   }
-  root.append(header('Traumteam', { back: () => nav('more') }), h('div.page', {}, court));
+  root.append(header('Traumteam'), h('div.page', {}, court));
   render();
   return root;
 }

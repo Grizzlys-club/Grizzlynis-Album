@@ -1,16 +1,16 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1796582588';
-import { GOOGLE_LOGIN } from './config.js?v=1796582588';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796582588';
-import { S, loadAll, apply, onChange, pastedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796582588';
-import { TOTAL, CHALLENGES } from './data.js?v=1796582588';
-import { spreadUrl, fill, clearImages } from './images.js?v=1796582588';
-import { levelRing } from './components.js?v=1796582588';
-import { albumScreen, openAt } from './album.js?v=1796582588';
-import { packsScreen } from './packs.js?v=1796582588';
-import { playIntro } from './intro.js?v=1796582588';
-import * as screens from './screens.js?v=1796582588';
-import { adminScreen } from './admin.js?v=1796582588';
+import * as sb from './sb.js?v=1796584093';
+import { GOOGLE_LOGIN } from './config.js?v=1796584093';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796584093';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796584093';
+import { TOTAL, CHALLENGES } from './data.js?v=1796584093';
+import { spreadUrl, fill, clearImages } from './images.js?v=1796584093';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796584093';
+import { albumScreen, openAt } from './album.js?v=1796584093';
+import { packsScreen } from './packs.js?v=1796584093';
+import { playIntro } from './intro.js?v=1796584093';
+import * as screens from './screens.js?v=1796584093';
+import { adminScreen } from './admin.js?v=1796584093';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -272,8 +272,8 @@ function nav(name, opts = {}) {
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
   current = (map[name] || homeScreen)(nav, opts);
+  if (!current.querySelector('.tvbg') && name !== 'album') current.prepend(tvBackground({ embers: name !== 'packs' }));
   clear(app).append(current);
-  if (!NO_TABS.has(name)) app.append(renderTabbar(name));
   if (name === 'album' && opts.pasteAll && current.api) setTimeout(() => current.api.pasteAll(), 400);
 }
 
@@ -288,61 +288,84 @@ function renderTabbar(active) {
   return tabbar;
 }
 
-// ================================================================ Halle (Startseite)
-function homeScreen(nav) {
-  const root = h('div.screen.with-tabs');
-  const hall = fill(h('img.hall', { alt: '' }), spreadUrl('hall'));
+// ================================================================ Halle (Startseite) – 1:1 wie HomeView.swift
+function homeScreen(nav, opts = {}) {
+  const opts_quiet = !!opts.quiet;
+  const root = h('div.screen.home');
   const pct = Math.round((pastedCount() / TOTAL) * 100);
   const tray = trayIds().length;
-  const readyCh = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id)).length;
+  const missingN = TOTAL - collectedCount();
   const countdown = h('span', {}, fmtCountdown(msToZurichMidnight()));
   const t = setInterval(() => { countdown.textContent = fmtCountdown(msToZurichMidnight()); }, 1000);
 
-  const cover = h('div.cover', {}, fill(h('img', { alt: '' }), spreadUrl('cover')));
-  const albumCard = h('button.card.panel.album-card', { onclick: () => nav('album') },
+  const hint = tray ? `${tray} neue Sticker warten aufs Einkleben`
+    : S.state.packs > 0 ? `${S.state.packs} Päckli bereit zum Öffnen`
+      : !S.state.wheelDone ? 'Glücksrad dreht heute noch gratis' : 'Hol dir Päckli mit Quiz und Challenges';
+  const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null, 'Quiz bringt +1 Päckli',
+    'Fizzy Bros Trio: der seltenste Sticker im Album', 'Gold-Sticker von Ayron, Elia, Levin und Jarin', 'Doppelte mit Kollegen tauschen']
+    .filter(Boolean).join('     ●     ');
+
+  const top = h('div.topbar', {},
+    h('div.brand', {}, h('div.display', {}, 'GRIZZLYS'), h('i.slash'),
+      h('div', {}, h('div.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, 'STICKERALBUM'), h('div.label', { style: { fontSize: '11px' } }, 'SAISON 26/27'))),
+    tvTicker(ticker),
+    S.state.streak > 1 ? h('span.chip.hot', {}, '🔥 ', String(S.state.streak)) : null,
+    h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
+    h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
+
+  const cover = h('div.cv', {}, h('div.bk', {}, fill(h('img', { alt: '' }), spreadUrl('cover'))));
+  const albumCard = h('button.card.panel.albumcard', { onclick: () => nav('album') },
     cover,
-    h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: 0 } },
-      h('div.label', {}, 'Mein Album'),
-      h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '2px' } }, h('div.display.big-num.num', {}, String(pct)), h('div.display', { style: { fontSize: '28px', color: 'var(--orange)' } }, '%')),
-      h('div.small.muted', {}, `${pastedCount()} von ${TOTAL} eingeklebt`),
-      h('div.bar', {}, h('i', { style: { width: pct + '%' } })),
-      h('div.small.muted', {}, `${duplicateTotal()} doppelt zum Tauschen`),
-      tray ? h('div.tray-badge', {}, h('b', {}, String(tray)), 'ZUM EINKLEBEN') : h('div.small', { style: { marginTop: 'auto', color: 'var(--champagne)' } }, 'Album öffnen ›')));
+    h('div.info', {},
+      h('div.label', { style: { fontSize: '11px' } }, 'MEIN ALBUM'),
+      h('div.pct', {}, h('div.display.num', {}, String(pct)), h('div.display', {}, '%')),
+      h('div', { style: { font: '600 12px system-ui', color: 'var(--text2)' } }, `${pastedCount()} von ${TOTAL} eingeklebt`),
+      h('div.bar', { style: { margin: '4px 0' } }, h('i', { style: { width: pct + '%' } })),
+      h('div.stats', {}, h('div.stat', {}, h('small', {}, 'FEHLEN'), h('b', {}, String(missingN))), h('div.stat', {}, h('small', {}, 'DOPPELT'), h('b', {}, String(duplicateTotal())))),
+      h('div', { style: { flex: '1' } }),
+      h('span.btn.small', { style: { alignSelf: 'flex-start' } }, tray ? 'Einkleben' : 'Zum Album',
+        tray ? h('b', { style: { background: '#000', color: 'var(--orange-hot)', borderRadius: '9px', padding: '1px 6px', fontStyle: 'normal' } }, String(tray)) : null, '→')),
+    tray ? h('div', { style: { position: 'absolute', top: '12px', right: '12px' } }, liveDot('NEU')) : null);
 
-  const packCard = h('button.card.panel.pack-card', { onclick: () => nav('packs') },
-    h('div.label', {}, 'Päckli'),
-    h('div.display.num', { style: { fontSize: '58px' } }, String(S.state.packs)),
-    h('div.btn.small', {}, S.state.packs ? 'Öffnen ⚡' : 'Mehr holen'),
-    h('div', {}, h('div.label.dim', { style: { fontSize: '8px' } }, 'Neue in'), h('div', { style: { fontWeight: 900, fontVariantNumeric: 'tabular-nums' } }, countdown)));
+  const n = Math.min(3, Math.max(S.state.packs, 1));
+  const fan = h('div.fan', {}, h('div.bobber', {}, ...Array.from({ length: n }, (_, i) => {
+    const k = i - (n - 1) / 2;
+    const p = h('div.pk', { style: { transform: `translate(${k * 16}px, ${Math.abs(k) * 4}px) rotate(${k * 10}deg)`, opacity: S.state.packs ? 1 : 0.35 } });
+    p.append(packArt());
+    return p;
+  })));
+  const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs') },
+    h('div.hd', {}, h('div.label', { style: { fontSize: '11px' } }, 'PÄCKLI'), S.state.packs ? liveDot('LIVE') : null),
+    fan,
+    h('div.display.num', { style: { fontSize: '40px' } }, String(S.state.packs)),
+    S.state.packs ? h('span.btn.small', {}, 'Öffnen ⚡')
+      : h('div', {}, h('div.label', { style: { fontSize: '8px', color: 'var(--text2)' } }, 'NEUE IN'), h('div', { style: { font: '900 16px system-ui', color: 'var(--orange-hot)', fontVariantNumeric: 'tabular-nums' } }, countdown)));
 
-  const tile = (ico, title, sub, reward, done, color, onclick) => h('button.tile.panel' + (done ? '.done' : ''), { onclick },
-    h('div.ico', {}, ico), h('div', { style: { minWidth: 0 } }, h('div', { style: { fontWeight: 900, fontSize: '13px' } }, title), h('div.small.muted', {}, sub)),
-    h('div.reward.display', { style: { color: done ? 'var(--text2)' : color } }, reward));
+  const tile = (title, sub, done, accent, icon, onclick) => h('button.panel.small-cut.tile2' + (done ? '.done' : ''), { onclick, style: { '--accent': accent } },
+    h('div.top', {}, h('div.ic', {}, icon), done ? h('span.ok', {}, '✔︎') : h('span.dot')),
+    h('div.t', {}, title), h('div.s', {}, sub));
+  const tiles = h('div.tiles', {},
+    tile('Glücksrad', S.state.wheelDone ? 'Morgen wieder' : '1× gratis drehen', S.state.wheelDone, 'var(--gold)', '🎡', () => nav('wheel')),
+    tile('Quiz', S.state.quizDone ? 'Erledigt' : '+1 Päckli', S.state.quizDone, 'var(--cyan)', '❓', () => nav('quiz')),
+    tile('Skill', 'Nur in der App', true, 'var(--lime)', '🏑', () => toast('Die Skill-Aufgabe gibt es nur in der iPhone-App (Kamera-Prüfung).')),
+    tile('Tauschen', `${duplicateTotal()} doppelt` + (S.state.incoming ? ` · ${S.state.incoming} Angebot` : ''), false, 'var(--orange)', '⇄', () => nav('trade')));
 
-  const daily = h('div.daily', {},
-    tile('❓', 'QUIZ', S.state.quizDone ? 'Erledigt' : 'Heute neu', '+1', S.state.quizDone, 'var(--cyan)', () => nav('quiz')),
-    tile('🎡', 'GLÜCKSRAD', S.state.wheelDone ? 'Morgen wieder' : 'Jetzt drehen', '★', S.state.wheelDone, 'var(--gold)', () => nav('wheel')),
-    tile('🎯', 'CHALLENGES', `${S.state.claimed.length}/${CHALLENGES.length} geschafft`, '›', false, 'var(--lime)', () => nav('challenges')));
+  const claimable = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id) && screens.challengeReady(c)).length;
+  const tab = (title, icon, route, dot) => h('button.htab', { onclick: () => { sfx('tick', 0.2); nav(route); } },
+    h('i.i', {}, icon), h('span', {}, title), dot ? h('i.tdot') : null);
+  const tabs = h('div.hometabs', {},
+    tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Rangliste', '≡', 'leader'),
+    tab('Traumteam', '★', 'dream'), tab('Mein Team', '👥', 'myteam'), tab('Sticker', '▦', 'stickers'));
 
-  const ticker = h('div.ticker', {}, h('span', {}, [
-    'GRIZZLYS STICKERALBUM 2026/27', `${TOTAL} STICKER + 8 SPEZIAL`, 'JEDEN TAG 3 GRATIS-PÄCKLI', 'GOLD-KOLLEKTION & FIZZY BROS',
-    'TAUSCHE DEINE DOPPELTEN', 'HOPP GRIZZLYS!', `DEIN STAND: ${pct}%`].join('   +++   ')));
-
-  root.append(
-    h('div.backdrop', {}, hall),
-    h('div.topbar', {},
-      h('div.brand', {}, h('div.display', {}, 'Grizzlys'), h('div.sub', {}, h('div.label.dim', { style: { fontSize: '9px' } }, 'Stickeralbum'), h('div.label', {}, 'Saison 26/27'))),
-      h('div.spacer'),
-      h('span.chip', { title: 'Tage in Folge' }, '🔥 ', String(S.state.streak)),
-      h('button.chip', { onclick: screens.redeemDialog }, '🎟️ CODE'),
-      levelRing(level(), levelProgress())),
-    h('div.home-grid', {}, albumCard, packCard, daily),
-    ticker);
+  root.append(tvBackground({ photo: true, embers: true }), top, h('div.home-cols', {}, albumCard, packCard, tiles), tabs);
+  // Einflug wie nach dem Intro
+  if (!opts_quiet) [[top, 0, -30, 0], [albumCard, -60, 0, 50], [packCard, 0, 40, 120], [tiles, 60, 0, 180], [tabs, 0, 40, 250]].forEach(([el, x, y, d]) =>
+    el.animate([{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 550, delay: d, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' }));
 
   let pending = 0;
   const off = onChange(() => {
     if (pending) return;
-    pending = requestAnimationFrame(() => { pending = 0; if (current === root && !document.querySelector('.modal')) nav('home'); });
+    pending = requestAnimationFrame(() => { pending = 0; if (current === root && !document.querySelector('.modal')) nav('home', { quiet: true }); });
   });
   root.cleanup = () => { clearInterval(t); off(); cancelAnimationFrame(pending); };
   return root;
@@ -375,4 +398,5 @@ onChange(() => {
   lastLevel = l;
 });
 
+setNav(nav);
 boot().catch((e) => errorScreen(errText(e)));

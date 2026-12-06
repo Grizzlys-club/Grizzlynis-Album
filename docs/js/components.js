@@ -1,7 +1,7 @@
-import { h, modal } from './ui.js?v=1796582588';
-import { S, meta, count } from './store.js?v=1796582588';
-import { stickerUrl, fill, pad3 } from './images.js?v=1796582588';
-import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js?v=1796582588';
+import { h, modal } from './ui.js?v=1796584093';
+import { S, meta, count } from './store.js?v=1796584093';
+import { stickerUrl, fill, pad3 } from './images.js?v=1796584093';
+import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js?v=1796584093';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -59,10 +59,140 @@ export function levelRing(level, progress) {
   return el;
 }
 
+let NAV = null;
+export function setNav(fn) { NAV = fn; }
 export function header(title, { back, right } = {}) {
-  return h('div.topbar', {},
-    back ? h('button.iconbtn', { onclick: back, 'aria-label': 'Zurück' }, '‹') : null,
-    h('h2.display.title', {}, title),
-    h('div.spacer'),
-    right || null);
+  return navbar(title, back || (() => NAV && NAV('home')), right);
+}
+
+// ================================================================ TV-Design wie in der App
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1796584093';
+
+/** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
+export function tvBackground({ photo = false, embers = true } = {}) {
+  const el = h('div.tvbg');
+  if (photo) el.append(_fill(h('img.photo', { alt: '' }), _spreadUrl('hall')));
+  el.append(h('div.lights'));
+  [['o', 'a', 18], ['c', 'b', 40], ['o', 'a', 62], ['c', 'b', 84]].forEach(([c, d, y]) =>
+    el.append(h(`i.ln.${c}.${d}`, { style: { top: y + '%' } })));
+  if (embers && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.append(emberCanvas());
+  el.append(h('div.vig'));
+  return el;
+}
+
+function emberCanvas() {
+  const c = h('canvas.embers');
+  const ctx = c.getContext('2d');
+  let raf = 0, last = 0;
+  const fract = (v) => v - Math.floor(v);
+  function frame(now) {
+    if (!c.isConnected) { cancelAnimationFrame(raf); return; }
+    raf = requestAnimationFrame(frame);
+    if (now - last < 50) return;   // 20 Bilder pro Sekunde reichen
+    last = now;
+    const w = c.clientWidth, hh = c.clientHeight;
+    if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; }
+    ctx.clearRect(0, 0, w, hh);
+    const t = now / 1000;
+    for (let i = 0; i < 18; i++) {
+      const seed = i * 12.9898;
+      const speed = 0.02 + (Math.sin(seed) * 0.5 + 0.5) * 0.04;
+      const phase = fract(t * speed + fract(seed * 0.618));
+      const x = fract(seed * 0.377) * w + Math.sin(t * 0.5 + seed) * 18;
+      const y = hh * (1.05 - phase * 1.15);
+      const r = 0.9 + fract(seed * 0.91) * 1.8;
+      const a = Math.sin(phase * Math.PI) * 0.7;
+      const col = i % 3 === 0 ? '245,219,168' : '255,158,46';
+      ctx.fillStyle = `rgba(${col},${a * 0.15})`;
+      ctx.beginPath(); ctx.arc(x, y, r * 3.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = `rgba(${col},${a})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    }
+  }
+  raf = requestAnimationFrame(frame);
+  return c;
+}
+
+/** Navigationsleiste wie in der App: «‹ Zurück», Titel in der Mitte. */
+export function navbar(title, back, right) {
+  return h('div.navbar', {},
+    h('button.back', { onclick: back }, h('b', {}, '‹'), 'Zurück'),
+    h('div.ttl', {}, title || ''),
+    h('div.right', {}, right || ''));
+}
+
+/** Laufschrift mit «NEWS» wie im Sport-TV. */
+export function tvTicker(text) {
+  return h('div.tvticker', {}, h('span.news', {}, 'NEWS'), h('div.run', {}, h('span', {}, text)));
+}
+
+export function liveDot(text) { return h('span.live', {}, h('b'), text); }
+
+/** Paeckli-Grafik (PackArt.swift) als SVG. */
+export function packArt({ torn = false } = {}) {
+  const W = 220, H = 320, c = 9;
+  const teeth = Math.max(6, Math.floor(W / (c * 1.4))), step = W / teeth;
+  let d = `M0 ${c}`;
+  for (let i = 0; i < teeth; i++) d += ` L${i * step + step / 2} 0 L${(i + 1) * step} ${c}`;
+  d += ` L${W} ${H - c}`;
+  for (let i = 0; i < teeth; i++) d += ` L${W - i * step - step / 2} ${H} L${W - (i + 1) * step} ${H - c}`;
+  d += ' Z';
+  const tearH = H * 0.12;
+  let td = `M0 ${c}`;
+  for (let i = 0; i < teeth; i++) td += ` L${i * step + step / 2} 0 L${(i + 1) * step} ${c}`;
+  td += ` L${W} ${tearH} L0 ${tearH} Z`;
+  let ribs = '';
+  for (let i = 0; i < 40; i++) ribs += `<rect x="${i * 5.5}" y="0" width="1.5" height="${tearH}" fill="rgba(255,255,255,.07)"/>`;
+  const id = 'p' + Math.random().toString(36).slice(2, 8);
+  const svg = `<svg class="packart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#212129"/><stop offset="1" stop-color="#0a0a0f"/></linearGradient>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9e2e"/><stop offset=".5" stop-color="#ff6b00"/><stop offset="1" stop-color="#bf4000"/></linearGradient>
+    <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
+    <linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40404d"/><stop offset="1" stop-color="#1f1f26"/></linearGradient>
+    <clipPath id="${id}k"><path d="${d}"/></clipPath>
+    <clipPath id="${id}l"><circle cx="110" cy="${H * 0.36}" r="38"/></clipPath>
+  </defs>
+  <g class="pbody" style="transition: transform .4s .35s ease-in, opacity .4s .35s; ${torn ? 'opacity:0;transform:translateY(30px) scale(.92)' : ''}">
+    <path d="${d}" fill="url(#${id}a)"/>
+    <g clip-path="url(#${id}k)">
+      <path d="M0 ${H * 0.5} L${W} ${H * 0.3} L${W} ${H * 0.62} L0 ${H * 0.82} Z" fill="url(#${id}b)"/>
+      ${[0, 1, 2].map((i) => `<line x1="0" y1="${H * 0.88 + i * H * 0.035}" x2="${W}" y2="${H * 0.68 + i * H * 0.035}" stroke="${i === 1 ? 'rgba(199,242,84,.8)' : 'rgba(255,107,0,.6)'}" stroke-width="1.4"/>`).join('')}
+    </g>
+    <text x="110" y="62" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="8.5" letter-spacing="1.5" fill="rgba(255,255,255,.65)">OFFIZIELLES STICKERALBUM</text>
+    <circle cx="110" cy="${H * 0.36}" r="42" fill="#fff" style="filter: drop-shadow(0 0 12px rgba(255,107,0,.8))"/>
+    <image href="icons/icon-512.png" x="72" y="${H * 0.36 - 38}" width="76" height="76" clip-path="url(#${id}l)" preserveAspectRatio="xMidYMid slice"/>
+    <circle cx="110" cy="${H * 0.36}" r="42" fill="none" stroke="#ff6b00" stroke-width="3"/>
+    <text x="110" y="${H * 0.36 + 82}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="40" fill="#fff" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,.5))">GRIZZLYS</text>
+    <text x="110" y="${H * 0.36 + 100}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="13" letter-spacing="2" fill="#000">SAISON 26/27</text>
+    <path d="M${110 - 44} ${H - 50} L${110 + 49} ${H - 50} L${110 + 44} ${H - 28} L${110 - 49} ${H - 28} Z" fill="#c7f254"/>
+    <text x="110" y="${H - 34}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="12" letter-spacing="1" fill="#000">5 STICKER</text>
+    <path d="${d}" fill="url(#${id}c)"/>
+    <path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  </g>
+  <g class="ptear" style="transform-origin: 0 0; transition: transform .6s ease-out, opacity .6s; ${torn ? 'opacity:0;transform:translate(90px,-110px) rotate(32deg)' : ''}">
+    <path d="${td}" fill="url(#${id}d)"/>
+    ${ribs}
+    <line x1="8" y1="${tearH}" x2="${W - 8}" y2="${tearH}" stroke="#ff6b00" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="110" y="${tearH - 6}" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="7" letter-spacing="1.5" fill="rgba(255,255,255,.55)">HIER AUFREISSEN</text>
+  </g>
+</svg>`;
+  const wrap = h('div.packart-wrap');
+  wrap.innerHTML = svg;   // nur feste Werte, keine Daten
+  wrap.tear = () => {
+    const b = wrap.querySelector('.pbody'), t = wrap.querySelector('.ptear');
+    t.style.opacity = '0'; t.style.transform = 'translate(90px,-110px) rotate(32deg)';
+    b.style.opacity = '0'; b.style.transform = 'translateY(30px) scale(.92)';
+  };
+  return wrap;
+}
+
+/** Fortschrittsring (Album-Seitenleiste). */
+export function progressRing(value, size = 62, stroke = 5, label) {
+  const r = size / 2 - stroke, c = 2 * Math.PI * r;
+  const el = h('div.ring', { style: { width: size + 'px', height: size + 'px' } });
+  el.innerHTML = `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${stroke}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#ff6b00" stroke-linecap="round" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.max(0, Math.min(1, value)))}"/></svg>`;
+  el.append(h('span', {}, label));
+  return el;
 }

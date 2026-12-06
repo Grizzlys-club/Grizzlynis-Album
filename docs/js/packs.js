@@ -1,66 +1,66 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796582588';
-import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796582588';
-import { rpc } from './sb.js?v=1796582588';
-import { stickerUrl, fill } from './images.js?v=1796582588';
-import { stickerThumb } from './components.js?v=1796582588';
-import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796582588';
-
-function packEl() {
-  const logo = h('div.logo');
-  logo.append(fill(h('img', { alt: '' }), stickerUrl(1, meta(1))));
-  return h('div.foilpack.wiggle', {},
-    h('div.body', {}, h('div.crimp.bottom'), logo, h('div.ptxt.display', {}, 'GRIZZLYS')),
-    h('div.tear', {}, h('div.crimp.top', { style: { height: '44%' } }), h('div', { style: { height: '100%', background: 'linear-gradient(135deg,#ff9e2e,#ff6b00)' } })));
-}
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796584093';
+import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796584093';
+import { rpc } from './sb.js?v=1796584093';
+import { stickerUrl, fill } from './images.js?v=1796584093';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1796584093';
+import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796584093';
 
 export function packsScreen(nav) {
   const root = h('div.screen.packs-screen');
   const stage = h('div', { style: { position: 'absolute', inset: 0 } });
-  root.append(stage);
+  root.append(tvBackground({ embers: true }), stage);
   let timer = null;
 
   function idle() {
     clear(stage);
-    const pack = packEl();
+    const n = S.state.packs;
+    const mid = h('div.pk.m');
+    const art = packArt();
+    mid.append(art);
+    const fan = h('div.fan3', {}, h('div.glow'),
+      n > 1 ? h('div.pk.l', {}, packArt()) : null, n > 2 ? h('div.pk.r', {}, packArt()) : null, mid);
+    if (!n) fan.style.opacity = '.4';
+    else fan.animate([{ transform: 'translateY(4px)' }, { transform: 'translateY(-8px)' }], { duration: 1800, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
     const countdown = h('span', {}, fmtCountdown(msToZurichMidnight()));
     timer = setInterval(() => { countdown.textContent = fmtCountdown(msToZurichMidnight()); }, 1000);
+    const more = (ic, t, sub, c, go) => h('button', { onclick: go, style: { '--c': c } }, h('span.ic', {}, ic), h('div', {}, h('b', {}, t), h('small', {}, sub)));
     stage.append(
-      h('div.topbar', { style: { position: 'absolute', left: 0, right: 0, top: 0 } },
-        h('button.iconbtn', { onclick: () => nav('home') }, '‹'),
-        h('h2.display.title', {}, 'Päckli'), h('div.spacer'),
-        h('span.chip', {}, 'NEUE IN ', countdown)),
-      h('div', { style: { position: 'absolute', inset: '60px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8vw' } },
-        h('div', { style: { position: 'relative' } }, pack),
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'flex-start' } },
-          h('div.label', {}, 'Bereit zum Öffnen'),
-          h('div.display.num', { style: { fontSize: '90px' } }, String(S.state.packs)),
-          S.state.packs > 0
-            ? h('button.btn', { onclick: () => open(pack) }, 'Aufreissen ⚡')
-            : h('div.muted', {}, 'Keine Päckli mehr. Hol dir mehr mit Quiz, Glücksrad, Challenges oder einem Code!'),
-          h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-            h('button.btn.ghost.small', { onclick: () => nav('quiz') }, 'Quiz +1'),
-            h('button.btn.ghost.small', { onclick: () => nav('wheel') }, 'Glücksrad'),
-            h('button.btn.ghost.small', { onclick: () => nav('challenges') }, 'Challenges')))));
-    pack.addEventListener('click', () => S.state.packs > 0 && open(pack));
+      header(''),
+      h('div.packs2', { style: { top: '50px' } },
+        fan,
+        h('div.side', {},
+          h('div.label', { style: { fontSize: '12px' } }, 'DEINE PÄCKLI'),
+          h('div.cnt', {}, h('div.display', {}, String(n)), h('div.display', {}, n ? 'BEREIT' : 'LEER')),
+          h('div', { style: { color: 'rgba(255,255,255,.8)', fontSize: '16px' } },
+            n ? 'Jedes Päckli hat 5 Sticker. Mit Glück steckt ein Spezial-Sticker drin.' : 'Neue Gratis-Päckli gibt es in ', n ? null : h('b', { style: { color: 'var(--orange-hot)' } }, countdown)),
+          n ? h('button.btn', { style: { fontSize: '17px', padding: '14px 34px' }, onclick: () => open(mid, art) }, 'Päckli öffnen ⚡') : null,
+          h('div.label', { style: { fontSize: '11px', color: 'var(--text2)', marginTop: '6px' } }, 'MEHR PÄCKLI HOLEN'),
+          h('div.getmore', {},
+            more('❓', 'Quiz', S.state.quizDone ? 'Erledigt' : '+1', 'var(--cyan)', () => nav('quiz')),
+            more('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen' : 'Gratis', 'var(--gold)', () => nav('wheel')),
+            more('🏆', 'Challenges', 'Belohnungen', 'var(--gold)', () => nav('challenges'))))));
+    mid.addEventListener('click', () => S.state.packs > 0 && open(mid, art));
   }
 
-  async function open(pack) {
-    if (pack.dataset.busy) return;
-    pack.dataset.busy = '1';
+  async function open(mid, art) {
+    if (mid.dataset.busy) return;
+    mid.dataset.busy = '1';
     let res;
     try { res = await rpc('open_pack'); }
-    catch (e) { toast(errText(e)); pack.dataset.busy = ''; return; }
+    catch (e) { toast(errText(e)); mid.dataset.busy = ''; return; }
     apply(res.state);
-    pack.classList.remove('wiggle');
-    pack.classList.add('ripping');
+    stage.querySelectorAll('.pk.l, .pk.r').forEach((p) => p.animate([{ opacity: 0.75 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 300, fill: 'forwards' }));
+    mid.animate([{ transform: 'none' }, { transform: 'scale(1.06) rotate(-2deg)' }, { transform: 'scale(1.06) rotate(2deg)' }, { transform: 'scale(1.08)' }], { duration: 380, fill: 'forwards' });
+    await sleep(300);
+    art.tear();
     sfx('rip');
     buzz([30, 40, 60]);
     await sleep(380);
     flash();
     root.classList.add('shake');
-    const r = pack.getBoundingClientRect();
-    sparks(r.left + r.width / 2, r.top + r.height * 0.1, { count: 70 });
+    const r = mid.getBoundingClientRect();
+    sparks(r.left + r.width / 2, r.top + r.height * 0.1, { count: 80 });
     await sleep(450);
     root.classList.remove('shake');
     reveal(res.cards);
@@ -90,7 +90,7 @@ export function packsScreen(nav) {
       who.textContent = '';
       sub.textContent = '';
       const back = h('div.side.cardback', {},
-        h('div.cb-logo', {}, fill(h('img', { alt: '' }), stickerUrl(1, meta(1)))),
+        h('div.cb-logo', {}, h('img', { alt: '', src: 'icons/icon-512.png' })),
         h('div.cb-txt.display', {}, 'GRIZZLYS'));
       const front = h('div.side.front' + (isShiny(m.kind) ? '.shiny' : ''));
       if (m.has_image === false) front.append(h('div.missing-img', {}, 'Bild folgt'));
@@ -146,7 +146,7 @@ export function packsScreen(nav) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1796582588').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1796584093').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((pastedCount() / TOTAL) * 100);

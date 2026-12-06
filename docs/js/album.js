@@ -1,11 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796582588';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796582588';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796582588';
-import { spreadUrl, stickerUrl, fill } from './images.js?v=1796582588';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796582588';
-import { stickerThumb, showSticker } from './components.js?v=1796582588';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796584093';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796584093';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796584093';
+import { spreadUrl, stickerUrl, fill } from './images.js?v=1796584093';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796584093';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1796584093';
 
 let cur = 0;
 let lastDrag = 0;
@@ -72,25 +72,24 @@ export function albumScreen(nav) {
 
   function renderSides() {
     const sp = SPREADS[cur];
-    const pct = Math.round((pastedCount() / TOTAL) * 100);
+    const pct = pastedCount() / TOTAL;
     const tray = trayIds();
     clear(left).append(
-      h('button.iconbtn', { onclick: () => nav('home'), 'aria-label': 'Zurück' }, '‹'),
-      h('div', { style: { textAlign: 'center' } },
-        h('div.display.pct.num', {}, pct + '%'),
-        h('div.small.muted', {}, `${pastedCount()}/${TOTAL}`)),
-      h('div.tname', {}, sp.title, h('div.muted', { style: { marginTop: '4px' } }, `${cur + 1}/${SPREADS.length}`)),
-      h('button.arrow', { onclick: () => flip(-1), disabled: cur === 0, 'aria-label': 'Zurückblättern' }, '‹'));
+      h('button.circle-btn', { onclick: () => nav('home'), 'aria-label': 'Zurück' }, '‹'),
+      h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center' } },
+        progressRing(pct, 62, 5, Math.round(pct * 100) + '%'),
+        h('div.cnt', {}, `${pastedCount()}/${TOTAL}`)),
+      h('div', {}, h('div.tname', {}, sp.title.toUpperCase()), h('div.pg', {}, `${cur + 1} / ${SPREADS.length}`)),
+      h('button.circle-btn', { onclick: () => flip(-1), disabled: cur === 0, 'aria-label': 'Zurückblättern' }, '‹'));
     clear(right).append(
-      h('button.btn.ghost.small', { onclick: chooseSection }, 'TEAMS'),
-      h('button.stack' + (tray.length ? '' : '.empty'), { onclick: toggleTray },
-        h('b', {}, String(tray.length)), 'ZUM', h('br'), 'EINKLEBEN'),
-      tray.length ? h('button.btn.small', { onclick: pasteAll }, 'ALLE') : h('div'),
-      h('button.arrow', { onclick: () => flip(1), disabled: cur === SPREADS.length - 1, 'aria-label': 'Weiterblättern' }, '›'));
+      h('button.chip', { onclick: chooseSection, style: { fontSize: '11px' } }, 'TEAMS'),
+      tray.length ? h('button.stack', { onclick: toggleTray }, h('b', {}, String(tray.length)), 'ZUM', h('br'), 'EINKLEBEN') : h('div'),
+      tray.length ? h('button.btn.small', { onclick: pasteAll }, 'Alle') : h('div'),
+      h('button.circle-btn', { onclick: () => flip(1), disabled: cur === SPREADS.length - 1, 'aria-label': 'Weiterblättern' }, '›'));
   }
 
   function chooseSection() {
-    import('./ui.js?v=1796582588').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1796584093').then(({ modal }) => modal((box, close) => {
       box.append(h('h2.display.title', {}, 'Springe zu'), h('div.list', { style: { marginTop: '12px' } },
         SPREADS.map((sp, i) => h('button.row', { onclick: () => { close(); jump(i); } },
           h('div.grow', {}, sp.title), h('span.muted.small', {}, sp.slots.length ? `${sp.slots.filter((s) => isPasted(s[0])).length}/${sp.slots.length}` : '')))));
