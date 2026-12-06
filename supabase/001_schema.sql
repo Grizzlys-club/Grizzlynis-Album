@@ -342,7 +342,7 @@ begin
   s := private.daily(uid);
   if s.packs < 1 then raise exception 'keine_paeckli'; end if;
   update public.user_state set packs = packs - 1, opened = opened + 1, updated_at = now() where user_id = uid;
-  special := case when random() < 1.0 / 12 then private.random_special() end;
+  special := case when random() < 1.0 / 25 then private.random_special() end;
   for i in 0..4 loop
     sid := case when i = 4 and special is not null then special else 1 + floor(random() * 151)::int end;
     select count into was from public.user_stickers where user_id = uid and sticker_id = sid;

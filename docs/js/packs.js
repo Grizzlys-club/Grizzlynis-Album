@@ -1,10 +1,10 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796584093';
-import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796584093';
-import { rpc } from './sb.js?v=1796584093';
-import { stickerUrl, fill } from './images.js?v=1796584093';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1796584093';
-import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796584093';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796586470';
+import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796586470';
+import { rpc } from './sb.js?v=1796586470';
+import { stickerUrl, fill } from './images.js?v=1796586470';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1796586470';
+import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796586470';
 
 export function packsScreen(nav) {
   const root = h('div.screen.packs-screen');
@@ -104,7 +104,12 @@ export function packsScreen(nav) {
       big.addEventListener('click', async () => {
         if (!opened) {
           opened = true;
-          if (rare) {
+          if (card.id > TOTAL) {
+            big.classList.add('tremble');
+            for (let k = 0; k < 4; k++) { buzz(20 + k * 15); await sleep(130); }
+            big.classList.remove('tremble');
+            await walkout(card.id, m);
+          } else if (rare) {
             big.classList.add('tremble');
             sfx('tick');
             for (let k = 0; k < 6; k++) { buzz(20 + k * 15); await sleep(150); }
@@ -121,7 +126,7 @@ export function packsScreen(nav) {
           stamp.classList.add('on');
           sfx(card.isNew || rare ? 'shine' : 'pop', 0.7);
           buzz(rare ? [60, 40, 120] : 25);
-          who.textContent = m.caption;
+          who.textContent = card.id > TOTAL ? (m.full_name || m.caption) : m.caption;
           const sec = sectionOf(card.id);
           sub.textContent = card.id > TOTAL ? 'Spezial-Sticker' : `Nr. ${card.id} · ${sec >= 0 ? SECTIONS[sec].title : ''}`;
         } else {
@@ -146,7 +151,7 @@ export function packsScreen(nav) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1796584093').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1796586470').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((pastedCount() / TOTAL) * 100);
@@ -166,4 +171,40 @@ export function packsScreen(nav) {
   root.cleanup = () => clearInterval(timer);
   idle();
   return root;
+}
+
+/** Spezial-Enthuellung wie in der App (SpecialRevealView): Lichtstrahlen, Drehung, Funken, Titel. */
+export function walkout(id, m) {
+  return new Promise((done) => {
+    const gold = m.kind === 'gold';
+    const trio = id === 159;
+    const color = gold ? '#ffcc4d' : '#3dc7ff';
+    const img = fill(h('img', { alt: '' }), stickerUrl(id, m));
+    const card = h('div.wo-card' + (m.landscape ? '.land' : ''), { style: { '--c': color } }, img, h('div.wo-foil'));
+    const txt = h('div.wo-txt', {},
+      h('div.wo-title', { style: { color, textShadow: `0 0 24px ${color}` } }, gold ? 'GOLD-STICKER!' : trio ? 'FIZZY TRIO!' : 'FIZZY BROS!'),
+      h('div.wo-name', {}, m.full_name || m.caption),
+      h('div.wo-sub', {}, trio ? 'Ultra selten · der seltenste Sticker im Album' : 'Spezial-Sticker · nur ganz selten im Päckli'),
+      h('div.wo-tap', {}, 'Tippen zum Weitermachen'));
+    const ov = h('div.walkout', { style: { '--c': color } }, h('div.wo-rays'), h('div.wo-row', {}, card, txt));
+    document.body.append(ov);
+    sfx('legend');
+    for (let n = 0; n < 6; n++) setTimeout(() => buzz(15 + n * 8), n * 220);
+    requestAnimationFrame(() => ov.classList.add('s1'));
+    let ready = false;
+    setTimeout(() => {
+      ov.classList.add('s2');
+      const r = card.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      sparks(cx, cy, { count: 90, power: 15, colors: [color, '#fff', gold ? '#fff3c4' : '#ff5c9e'] });
+      sparks(cx, cy, { count: 60, power: 10, colors: [gold ? '#ff9e2e' : '#ff5c9e', '#fff'] });
+      sfx('shine'); buzz([60, 40, 140]);
+    }, 1400);
+    setTimeout(() => { ov.classList.add('s3'); ready = true; }, 1700);
+    ov.addEventListener('click', () => {
+      if (!ready) return;
+      ov.classList.add('out');
+      setTimeout(() => { ov.remove(); done(); }, 260);
+    });
+  });
 }

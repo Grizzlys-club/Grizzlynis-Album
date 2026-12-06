@@ -1,11 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796584093';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796584093';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796584093';
-import { spreadUrl, stickerUrl, fill } from './images.js?v=1796584093';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796584093';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1796584093';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796586470';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796586470';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796586470';
+import { spreadUrl, stickerUrl, fill, drawSpecialPage, drawSpecialEmpty } from './images.js?v=1796586470';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796586470';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1796586470';
 
 let cur = 0;
 let lastDrag = 0;
@@ -15,9 +15,7 @@ function buildSpread(i) {
   const sp = SPREADS[i];
   const el = h('div.spread' + (sp.kind === 'cover' ? '.cover-only' : sp.kind === 'back' ? '.back-only' : ''));
   if (sp.kind === 'special') {
-    el.append(h('div.special-bg', {},
-      h('div.gold', {}, h('div.label', {}, 'Spezial'), h('h3.display', { style: { color: '#ffdb6b' } }, 'Gold-Kollektion')),
-      h('div.fizzy', {}, h('div.label', { style: { color: '#fff' } }, 'Spezial'), h('h3.display', {}, 'Fizzy Bros'))));
+    el.append(specialBg(sp));
   } else {
     el.append(fill(h('img.bg', { alt: '' }), spreadUrl(sp.image)));
   }
@@ -33,12 +31,25 @@ function buildSpread(i) {
       slot.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() - lastDrag > 350) showSticker(id); });
     } else if (count(id) > 0) {
       slot.classList.add('pending');
-    } else if (sp.kind === 'special') {
-      slot.append(h('div.special-empty', { style: { inset: 0 } }, '★'));
     }
     el.append(slot);
   }
   return el;
+}
+
+/** Hintergrund der Spezialseite inkl. leerer Felder (wie in der App), als Bild. */
+function specialBg(sp) {
+  const Wd = 1600, Hd = Math.round(1600 / SPREAD_ASPECT);
+  const c = h('canvas.bg', { width: Wd, height: Hd });
+  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+  const ctx = c.getContext('2d');
+  drawSpecialPage(ctx, Wd, Hd);
+  const u = Hd / 340;
+  for (const [id, x, y, w, hh] of sp.slots) {
+    const m = meta(id);
+    drawSpecialEmpty(ctx, m.kind, m.caption, x * Wd, y * Hd, w * Wd, hh * Hd, u);
+  }
+  return c;
 }
 
 export function albumScreen(nav) {
@@ -89,7 +100,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1796584093').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1796586470').then(({ modal }) => modal((box, close) => {
       box.append(h('h2.display.title', {}, 'Springe zu'), h('div.list', { style: { marginTop: '12px' } },
         SPREADS.map((sp, i) => h('button.row', { onclick: () => { close(); jump(i); } },
           h('div.grow', {}, sp.title), h('span.muted.small', {}, sp.slots.length ? `${sp.slots.filter((s) => isPasted(s[0])).length}/${sp.slots.length}` : '')))));

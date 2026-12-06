@@ -1,8 +1,8 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny } from './data.js?v=1796584093';
-import { meta, isPasted, count } from './store.js?v=1796584093';
-import { spreadUrl, stickerUrl } from './images.js?v=1796584093';
+import { SPREADS, SPREAD_ASPECT, isShiny } from './data.js?v=1796586470';
+import { meta, isPasted, count } from './store.js?v=1796586470';
+import { spreadUrl, stickerUrl, drawSpecialPage, drawSpecialEmpty } from './images.js?v=1796586470';
 
 const cache = new Map();   // Schluessel -> Promise<objectURL>
 const STRIPS = 12;
@@ -47,16 +47,7 @@ export function spreadBitmap(i, width) {
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
     if (sp.kind === 'special') {
-      let g = ctx.createRadialGradient(W * 0.2, H * 0.3, 10, W * 0.25, H * 0.4, W * 0.4);
-      g.addColorStop(0, '#4a3510'); g.addColorStop(1, '#120c02');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W / 2, H);
-      g = ctx.createLinearGradient(W / 2, 0, W, H);
-      g.addColorStop(0, '#ff8a00'); g.addColorStop(0.45, '#ff5c9e'); g.addColorStop(1, '#3dc7ff');
-      ctx.fillStyle = g; ctx.fillRect(W / 2, 0, W / 2, H);
-      ctx.textAlign = 'center';
-      ctx.font = `italic 900 ${Math.round(H * 0.06)}px system-ui, sans-serif`;
-      ctx.fillStyle = '#ffdb6b'; ctx.fillText('GOLD-KOLLEKTION', W * 0.25, H * 0.12);
-      ctx.fillStyle = '#fff'; ctx.fillText('FIZZY BROS', W * 0.75, H * 0.12);
+      drawSpecialPage(ctx, W, H);
     } else {
       const bg = await loadImg(await spreadUrl(sp.image));
       ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, W, H);
@@ -84,8 +75,7 @@ export function spreadBitmap(i, width) {
         ctx.save(); ctx.strokeStyle = '#ff6b00'; ctx.lineWidth = Math.max(2, W / 400);
         ctx.fillStyle = 'rgba(255,107,0,.18)'; rr(ctx, X, Y, SW, SH, 4); ctx.fill(); ctx.stroke(); ctx.restore();
       } else if (sp.kind === 'special') {
-        ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
-        rr(ctx, X, Y, SW, SH, 6); ctx.stroke(); ctx.restore();
+        drawSpecialEmpty(ctx, meta(id).kind, meta(id).caption, X, Y, SW, SH, H / 340);
       }
     }
     // Heftmitte

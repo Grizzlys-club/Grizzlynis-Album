@@ -169,6 +169,20 @@ o = run(f"select is_admin||'/'||status from public.profiles where id='{eve}';")[
 print("     eve nach E-Mail-Wechsel:", o, "(soll false/pending)")
 assert o == "false/pending"
 
+print("\n== Spezial-Sticker und Zuruecksetzen ==")
+o = run("select count(distinct private.random_special()) from generate_series(1,3000);")[1]
+print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 13)")
+assert o == "13", o
+expect("Kind darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=carol, aal="aal2")
+expect("Admin ohne 2FA darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=admin)
+expect("Admin mit falschem Wort", False, "select public.admin_reset_all('ja');", role="authenticated", sub=admin, aal="aal2")
+expect("anon darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="anon")
+expect("Admin setzt alles zurueck", True, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=admin, aal="aal2")
+o = run("select (select count(*) from public.user_stickers)||'/'||(select count(*) from public.user_state)||'/'||(select count(*) from public.trades)||'/'||(select count(*) from public.profiles where status='approved');")[1]
+print("     Sticker/State/Tausch/freigegebene Konten:", o, "(soll 0/0/0/>0)")
+assert o.startswith("0/0/0/") and not o.endswith("/0"), o
+expect("carol startet neu", True, "select (public.get_state()->>'packs')::int > 0;", role="authenticated", sub=carol)
+
 print("\n== Funktionen, die anon/authenticated nicht aufrufen duerfen ==")
 o = run("""select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p join pg_namespace n on n.oid=p.pronamespace
            where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute');""")[1]

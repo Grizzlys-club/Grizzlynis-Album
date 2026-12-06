@@ -1,8 +1,9 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled } from './ui.js?v=1796584093';
-import { rpc, signOut } from './sb.js?v=1796584093';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796584093';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796584093';
-import { SECTIONS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796584093';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1796586470';
+import { rpc, signOut } from './sb.js?v=1796586470';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796586470';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796586470';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796586470';
+import { spreadUrl, fill } from './images.js?v=1796586470';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -26,7 +27,29 @@ export function stickersScreen(nav) {
         h('div.spacer'),
         copy && ids.length ? h('button.btn.ghost.small', { onclick: () => copyList(ids) }, 'Liste kopieren') : null,
         tab === 'tray' && ids.length ? h('button.btn.small', { onclick: () => nav('album', { pasteAll: true }) }, 'Alle einkleben') : null),
-      ids.length ? h('div.grid', {}, ids.map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) }))) : null);
+      ids.length ? groups(ids) : null);
+  }
+  // Abteile: jede Mannschaft mit eigenem Bild-Banner und Fortschritt
+  function groups(ids) {
+    const set = new Set(ids);
+    const parts = SECTIONS.map((sec, idx) => ({ title: sec.title, idx, range: sec.range, ids: ids.filter((i) => i >= sec.range[0] && i <= sec.range[1]) }));
+    parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, ids: ids.filter((i) => i > TOTAL) });
+    return h('div.sgroups', {}, parts.filter((p) => p.ids.length).map((p) => {
+      const all = p.range ? p.range[1] - p.range[0] + 1 : SPECIAL_IDS.length;
+      const have = p.range ? Array.from({ length: all }, (_, k) => p.range[0] + k).filter(isPasted).length : SPECIAL_IDS.filter(isPasted).length;
+      const sp = SPREADS.find((x) => x.section === p.idx && x.kind === 'spread');
+      const banner = h('div.sgroup-head' + (p.idx < 0 ? '.special' : ''), {},
+        sp ? fill(h('img.sg-bg', { alt: '' }), spreadUrl(sp.image)) : null,
+        h('div.sg-shade'),
+        h('div.sg-txt', {},
+          h('div.sg-kicker', {}, p.idx < 0 ? 'Gold · Fizzy Bros' : p.idx === 0 ? 'Logos & Club' : `Nr. ${p.range[0]}–${p.range[1]}`),
+          h('div.sg-title.display', {}, p.title)),
+        h('div.sg-prog', {},
+          h('div.sg-num.display', {}, `${have}/${all}`),
+          h('div.sg-bar', {}, h('i', { style: { width: Math.round((have / all) * 100) + '%' } }))));
+      return h('section.sgroup', {}, banner,
+        h('div.grid', {}, p.ids.filter((i) => set.has(i)).map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) }))));
+    }));
   }
   function copyList(ids) {
     const txt = (tab === 'missing' ? 'Mir fehlen: ' : 'Ich habe doppelt: ') + ids.join(', ');
@@ -101,7 +124,7 @@ export function tradeScreen(nav) {
       h('div.scroll', { style: { flex: 1, marginTop: '8px' } },
         h('div.label', {}, 'Du gibst (dein Doppelter, fehlt ihm/ihr)'), choose(canGive, give, (v) => { give = v; }),
         h('div.label', {}, 'Du bekommst (sein/ihr Doppelter, fehlt dir)'), choose(canGet, want, (v) => { want = v; })),
-      h('button.btn.block', { disabled: !(give && want), onclick: send }, give && want ? `Angebot senden: ${give} ⇄ ${want}` : 'Wähle zwei Sticker'));
+      h('button.btn.block', { disabled: !(give && want), onclick: guard(send) }, give && want ? `Angebot senden: ${give} ⇄ ${want}` : 'Wähle zwei Sticker'));
   }
 
   async function pick(p) {
@@ -140,9 +163,9 @@ export function tradeScreen(nav) {
           h('div.small.muted', {}, t.incoming ? `Du bekommst ${t.give}, gibst ${t.want}` : `Du gibst ${t.give}, bekommst ${t.want}`),
           h('div.small', {}, st[t.status] || t.status)),
         t.status === 'offen' && t.incoming ? h('div', { style: { display: 'flex', gap: '6px' } },
-          h('button.btn.green.small', { onclick: () => respond(t, true) }, 'Annehmen'),
-          h('button.btn.ghost.small', { onclick: () => respond(t, false) }, 'Nein')) : null,
-        t.status === 'offen' && !t.incoming ? h('button.btn.ghost.small', { onclick: () => respond(t, false) }, 'Zurückziehen') : null))
+          h('button.btn.green.small', { onclick: guard(() => respond(t, true)) }, 'Annehmen'),
+          h('button.btn.ghost.small', { onclick: guard(() => respond(t, false)) }, 'Nein')) : null,
+        t.status === 'offen' && !t.incoming ? h('button.btn.ghost.small', { onclick: guard(() => respond(t, false)) }, 'Zurückziehen') : null))
         : h('div.muted', {}, 'Noch keine Angebote. Wähle links ein Mitglied.')));
   }
 
@@ -226,7 +249,7 @@ export function challengesScreen(nav) {
           h('div.ft', {},
             h('span', { style: { font: '800 12px system-ui', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' } }, `${a} / ${b}`),
             done ? h('span.label', { style: { fontSize: '9px', color: 'var(--lime)' } }, 'ABGEHOLT')
-              : rdy ? h('button.btn.gold.small', { onclick: (e) => claim(c, e.currentTarget) }, `+${c.reward} Päckli`)
+              : rdy ? h('button.btn.gold.small', { onclick: guard((e) => claim(c, e.currentTarget)) }, `+${c.reward} Päckli`)
                 : h('span.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, `+${c.reward} PÄCKLI`)));
       })));
   }
@@ -413,14 +436,14 @@ export function redeemDialog() {
   modal((box, close) => {
     const inp = h('input.input', { placeholder: 'CODE', autocapitalize: 'characters', maxlength: 30, style: { textTransform: 'uppercase', letterSpacing: '.2em', textAlign: 'center', fontWeight: 900 } });
     const err = h('div.error');
-    const go = async () => {
+    const go = guard(async () => {
       err.textContent = '';
       try {
         const r = await rpc('redeem_code', { p_code: inp.value });
         apply(r); close(); sfx('win'); sparks(innerWidth / 2, innerHeight / 2, { count: 80 });
         toast(`Code eingelöst: +${r.reward} Päckli!`);
       } catch (e) { err.textContent = errText(e); buzz([30, 30, 30]); }
-    };
+    });
     inp.addEventListener('keydown', (e) => e.key === 'Enter' && go());
     box.append(h('h2.display.title', {}, 'Code einlösen'), h('p.muted', {}, 'Codes gibt es vom Verein: an Matches, im Training oder im Trainingscamp.'),
       inp, err, h('div', { style: { display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px' } },

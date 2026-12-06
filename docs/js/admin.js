@@ -1,9 +1,9 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, sfx } from './ui.js?v=1796584093';
-import { rpc, uploadImage, listImages } from './sb.js?v=1796584093';
-import { errText } from './store.js?v=1796584093';
-import { header } from './components.js?v=1796584093';
-import { clearImages } from './images.js?v=1796584093';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1796586470';
+import { rpc, uploadImage, listImages } from './sb.js?v=1796586470';
+import { errText } from './store.js?v=1796586470';
+import { header } from './components.js?v=1796586470';
+import { clearImages } from './images.js?v=1796586470';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -60,7 +60,7 @@ export function adminScreen(nav) {
         u.note ? h('div.small', { style: { marginTop: '4px', fontStyle: 'italic' } }, '«' + u.note + '»') : null,
         !u.requested && u.status === 'pending' ? h('div.small.muted', {}, 'Hat das Formular noch nicht ausgefüllt.') : null),
       u.admin ? null : h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' } },
-        u.status !== 'approved' ? h('button.btn.green.small', { onclick: () => setStatus(u, 'approved') }, 'Freigeben') : null,
+        u.status !== 'approved' ? h('button.btn.green.small', { onclick: guard(() => setStatus(u, 'approved')) }, 'Freigeben') : null,
         u.status !== 'blocked' ? h('button.btn.red.small', { onclick: () => setStatus(u, 'blocked') }, 'Sperren') : null,
         h('button.btn.ghost.small', { onclick: () => del(u) }, 'Löschen')));
   }
@@ -70,7 +70,45 @@ export function adminScreen(nav) {
     clear(body).append(
       tab === 'requests' ? h('p.muted', {}, 'Gib nur Personen frei, die du kennst (Spieler/innen, Eltern, Trainer/innen der Grizzlys). Erst nach der Freigabe sehen sie Fotos und Namen.') : null,
       list.length ? h('div.list', {}, list.map(userRow)) : h('div.muted', { style: { padding: '20px' } }, tab === 'requests' ? 'Keine offenen Anfragen. 👍' : 'Noch keine Mitglieder.'),
-      h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: render }, 'Aktualisieren'));
+      h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: render }, 'Aktualisieren'),
+      tab === 'members' ? resetCard() : null);
+  }
+
+  // Gefahrenzone: alle Sammlungen auf 0 (Konten und Freigaben bleiben)
+  function resetCard() {
+    return h('div.panel.danger-zone', {},
+      h('div', {},
+        h('div.label', { style: { color: '#ff5a4f' } }, 'Gefahrenzone'),
+        h('div', { style: { fontWeight: 900, fontSize: '17px', margin: '4px 0' } }, 'Alles zurücksetzen'),
+        h('div.small.muted', {}, 'Alle starten wieder bei 0: Sticker, Päckli, Level, Challenges, Quiz, Glücksrad und Tausch-Angebote werden gelöscht. Konten und Freigaben bleiben.')),
+      h('button.btn.red', { onclick: resetAll }, 'Zurücksetzen …'));
+  }
+
+  function resetAll() {
+    const WORD = 'ALLES ZURÜCKSETZEN';
+    modal((box, close) => {
+      const inp = h('input.input', { placeholder: WORD, autocomplete: 'off', spellcheck: false, style: { textTransform: 'uppercase', marginTop: '10px' } });
+      const err = h('div.error.small');
+      const go = h('button.btn.red', { disabled: true }, 'Endgültig zurücksetzen');
+      inp.addEventListener('input', () => { go.disabled = inp.value.trim().toUpperCase() !== WORD; });
+      go.addEventListener('click', guard(async () => {
+        err.textContent = '';
+        try {
+          const r = await rpc('admin_reset_all', { p_confirm: WORD });
+          close(); sfx('pop');
+          toast(`Fertig: ${r.konten} Sammlungen auf 0 gesetzt`);
+          setTimeout(() => location.reload(), 1200);
+        } catch (e) { err.textContent = errText(e); }
+      }));
+      box.append(
+        h('h2.display.title', { style: { color: '#ff5a4f' } }, 'Wirklich alles zurücksetzen?'),
+        h('p.muted', {}, 'Das löscht die Sammlungen ALLER Mitglieder (auch deine). Das kann nicht rückgängig gemacht werden.'),
+        h('p.small', {}, 'Tippe zur Bestätigung ', h('b', {}, WORD), ' ein:'),
+        inp, err,
+        h('div', { style: { display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' } },
+          h('button.btn.ghost', { onclick: close }, 'Abbrechen'), go));
+      setTimeout(() => inp.focus(), 50);
+    });
   }
 
   function renderCodes(codes) {
@@ -90,7 +128,7 @@ export function adminScreen(nav) {
           h('label.field', { style: { margin: 0 } }, h('span', {}, 'Päckli'), packs),
           h('label.field', { style: { margin: 0 } }, h('span', {}, 'Max. Nutzungen'), max),
           h('button.btn.ghost', { onclick: gen }, 'Zufall'),
-          h('button.btn', { onclick: () => save(code.value, packs.value, true, max.value) }, 'Speichern'))),
+          h('button.btn', { onclick: guard(() => save(code.value, packs.value, true, max.value)) }, 'Speichern'))),
       h('div.list', {}, codes.map((c) => h('div.row', {},
         h('div.grow', {}, h('div', { style: { fontWeight: 900, letterSpacing: '.1em' } }, c.code),
           h('div.small.muted', {}, `${c.packs} Päckli · ${c.uses}${c.max_uses ? '/' + c.max_uses : ''} eingelöst`)),
@@ -124,6 +162,7 @@ export function adminScreen(nav) {
         if (/^\d{3}\.jpe?g$/.test(n)) path = 'stickers/' + n.replace('.jpeg', '.jpg');
         else if (/^(spread\d+|cover|back|hall)\.jpe?g$/.test(n)) path = 'spreads/' + n.replace('.jpeg', '.jpg');
         else if (/^fizzy_(bg|jarin|levin|joris)\.jpe?g$/.test(n)) path = 'specials/' + n.replace('.jpeg', '.jpg');
+        else if (/^fizzy_(jarin|levin|joris)_cut\.(png|webp)$/.test(n)) path = 'specials/' + n;
         if (!path) { skip++; continue; }
         try { await uploadImage(path, f); ok++; } catch (e) { fail++; log.textContent += `${f.name}: ${errText(e)}\n`; }
         status.textContent = `Hochgeladen: ${ok} · übersprungen: ${skip} · Fehler: ${fail} · (${ok + skip + fail}/${files.length})`;

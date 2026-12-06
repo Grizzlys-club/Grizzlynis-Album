@@ -1,4 +1,5 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
+import { play as playSynth, unlockAudio } from './audio.js?v=1796586470';
 
 export function h(tag, attrs = {}, ...children) {
   const [name, ...classes] = tag.split('.');
@@ -69,6 +70,7 @@ export function setSound(on) { soundOn = on; try { localStorage.setItem('grz.sou
 export function soundEnabled() { return soundOn; }
 export function sfx(name, vol = 0.8) {
   if (!soundOn) return;
+  if (playSynth(name, vol)) return;
   try {
     if (!sounds[name]) { sounds[name] = new Audio(`sounds/${name}.wav`); sounds[name].preload = 'auto'; }
     const a = sounds[name].cloneNode();
@@ -129,3 +131,18 @@ export function msToZurichMidnight() {
   const secs = (+parts.hour) * 3600 + (+parts.minute) * 60 + (+parts.second);
   return (86400 - secs) * 1000;
 }
+
+/** Fuehrt fn einmal aus und sperrt den Knopf, bis die Anfrage fertig ist (kein Doppeltippen). */
+export function guard(fn) {
+  let running = false;
+  return async (e) => {
+    if (running) return;
+    running = true;
+    const btn = e && e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    if (btn) btn.disabled = true;
+    try { await fn(e); } finally { running = false; if (btn && btn.isConnected) btn.disabled = false; }
+  };
+}
+
+// Ton auf dem iPhone freischalten (erste Beruehrung)
+for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, unlockAudio, { once: true, capture: true, passive: true });

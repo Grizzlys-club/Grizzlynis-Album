@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1796584093';
-import { TOTAL, SPECIAL_IDS, SECTIONS } from './data.js?v=1796584093';
+import { rpc, select } from './sb.js?v=1796586470';
+import { TOTAL, SPECIAL_IDS, SECTIONS } from './data.js?v=1796586470';
 
 export const S = {
   profile: null,
@@ -27,7 +27,7 @@ export function apply(st) {
 }
 
 export async function loadAll() {
-  const [meta, st] = await Promise.all([select('stickers', 'select=id,kind,caption,landscape,has_image&order=id'), rpc('get_state')]);
+  const [meta, st] = await Promise.all([select('stickers', 'select=id,kind,caption,full_name,landscape,has_image&order=id'), rpc('get_state')]);
   S.meta = new Map(meta.map((m) => [m.id, m]));
   apply(st);
   return st;
@@ -88,6 +88,7 @@ const MSG = {
   zu_viele_angebote: 'Du hast schon 10 offene Angebote.',
   nicht_freigegeben: 'Dein Zugang ist (noch) nicht freigegeben.',
   kein_admin_oder_2fa_fehlt: 'Nur für den Admin mit Zwei-Faktor-Anmeldung.',
+  bestaetigung_falsch: 'Bestätigungswort stimmt nicht.',
   sticker_nicht_eingeklebt: 'Nur eingeklebte Spieler können ins Traumteam.',
   name_ungueltig: 'Bitte gib deinen Namen ein (mindestens 2 Zeichen).',
   nicht_dich_selbst: 'Das geht nicht mit deinem eigenen Konto.',
@@ -95,6 +96,8 @@ const MSG = {
 };
 export function errText(e) {
   const m = String((e && e.message) || e || '');
+  // Zugang wurde waehrend der Nutzung gesperrt -> Seite neu laden (zeigt dann «Kein Zugang»)
+  if (m.includes('nicht_freigegeben') && S.profile && S.profile.status === 'approved') setTimeout(() => location.reload(), 1500);
   for (const k of Object.keys(MSG)) if (m.includes(k)) return MSG[k];
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Keine Verbindung. Bist du online?';
   if (/rate limit|too many/i.test(m)) return 'Zu viele Versuche. Bitte kurz warten.';

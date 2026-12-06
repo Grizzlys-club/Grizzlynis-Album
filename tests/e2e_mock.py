@@ -169,6 +169,7 @@ def seed_images():
     names = [f"stickers/{i:03d}.jpg" for i in range(1, 152) if i != 11]
     names += [f"spreads/{n}.jpg" for n in ["cover", "back", "hall"] + [f"spread{i}" for i in range(13)]]
     names += [f"specials/{n}.jpg" for n in ["fizzy_bg", "fizzy_jarin", "fizzy_levin", "fizzy_joris"]]
+    names += [f"specials/fizzy_{n}_cut.png" for n in ["jarin", "levin", "joris"]]
     sql("delete from storage.objects; insert into storage.objects(bucket_id, name) values " + ",".join(f"('album','{n}')" for n in names) + ";")
 
 
@@ -373,7 +374,7 @@ with sync_playwright() as p:
       big.wait_for_selector(".intro"); big.locator(".intro").click()
       big.wait_for_selector("text=Mein Album"); nap(1)
       shot(big, "31_home_gross")
-      big.locator(".album-card").click(); nap(1.5)
+      big.locator(".albumcard").first.click(); nap(1.5)
       shot(big, "32_album_gross")
     except Exception as e:
         for i, pg in enumerate(pages):

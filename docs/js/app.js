@@ -1,16 +1,16 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1796584093';
-import { GOOGLE_LOGIN } from './config.js?v=1796584093';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796584093';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796584093';
-import { TOTAL, CHALLENGES } from './data.js?v=1796584093';
-import { spreadUrl, fill, clearImages } from './images.js?v=1796584093';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796584093';
-import { albumScreen, openAt } from './album.js?v=1796584093';
-import { packsScreen } from './packs.js?v=1796584093';
-import { playIntro } from './intro.js?v=1796584093';
-import * as screens from './screens.js?v=1796584093';
-import { adminScreen } from './admin.js?v=1796584093';
+import * as sb from './sb.js?v=1796586470';
+import { GOOGLE_LOGIN } from './config.js?v=1796586470';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796586470';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796586470';
+import { TOTAL, CHALLENGES } from './data.js?v=1796586470';
+import { spreadUrl, fill, clearImages } from './images.js?v=1796586470';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796586470';
+import { albumScreen, openAt } from './album.js?v=1796586470';
+import { packsScreen } from './packs.js?v=1796586470';
+import { playIntro } from './intro.js?v=1796586470';
+import * as screens from './screens.js?v=1796586470';
+import { adminScreen } from './admin.js?v=1796586470';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -372,7 +372,14 @@ function homeScreen(nav, opts = {}) {
 }
 
 // Sitzung laeuft ab oder wird ungueltig -> zurueck zum Login
-sb.onAuth((s) => { if (!s) { clearImages(); document.body.classList.remove('in-app'); } });
+sb.onAuth((s) => {
+  if (!s) {
+    clearImages();
+    document.body.classList.remove('in-app');
+    // Sitzung abgelaufen oder Konto geloescht -> sauber zur Anmeldung
+    if (S.profile) { S.profile = null; setTimeout(() => location.reload(), 300); }
+  }
+});
 
 // Wenn das Fenster wieder sichtbar wird: Stand neu laden (neuer Tag, Tausch-Angebote)
 document.addEventListener('visibilitychange', async () => {
@@ -399,4 +406,5 @@ onChange(() => {
 });
 
 setNav(nav);
+if (location.hostname === '127.0.0.1') window.__nav = nav;   // nur fuer lokale Tests
 boot().catch((e) => errorScreen(errText(e)));
