@@ -1,9 +1,9 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, sfx } from './ui.js';
-import { rpc, uploadImage, listImages } from './sb.js';
-import { errText } from './store.js';
-import { header } from './components.js';
-import { clearImages } from './images.js';
+import { h, clear, toast, confirmBox, sfx } from './ui.js?v=1796570244';
+import { rpc, uploadImage, listImages } from './sb.js?v=1796570244';
+import { errText } from './store.js?v=1796570244';
+import { header } from './components.js?v=1796570244';
+import { clearImages } from './images.js?v=1796570244';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -99,19 +99,21 @@ export function adminScreen(nav) {
   async function renderImages() {
     const status = h('div.muted', {}, 'Prüfe vorhandene Bilder …');
     const input = h('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png', style: { display: 'none' } });
-    const pick = h('button.btn', { onclick: () => input.click() }, 'Bilder auswählen');
+    const folder = h('input', { type: 'file', multiple: true, style: { display: 'none' } });
+    folder.setAttribute('webkitdirectory', '');
+    const pick = h('button.btn', { onclick: () => folder.click() }, 'Ordner auswählen');
+    const pick2 = h('button.btn.ghost', { onclick: () => input.click(), style: { marginLeft: '8px' } }, 'Einzelne Bilder');
     const log = h('div.small', { style: { marginTop: '10px', whiteSpace: 'pre-wrap' } });
     clear(body).append(
       h('div.panel', { style: { padding: '16px' } },
         h('div.label', {}, 'Stickerbilder hochladen'),
-        h('p.muted', {}, 'Wähle alle Bilder aus dem Ordner «Grizzlys Album Bilder» auf deinem Mac (001.jpg bis 151.jpg, spread0.jpg …, cover.jpg, back.jpg, hall.jpg, fizzy_….jpg). Sie landen nur im privaten Speicher und sind nur für freigegebene Konten sichtbar.'),
-        pick, input, h('div', { style: { marginTop: '10px' } }, status), log));
+        h('p.muted', {}, 'Klick auf «Ordner auswählen» und wähle auf deinem Mac den Ordner «Grizzlys Album Bilder» (im Ordner «Apps Xcode/GrizzlysAlbum»). Alle 170 Bilder werden automatisch richtig einsortiert. Sie landen nur im privaten Speicher und sind nur für freigegebene Konten sichtbar.'),
+        pick, pick2, input, folder, h('div', { style: { marginTop: '10px' } }, status), log));
     try {
       const [a, b, c] = await Promise.all([listImages('stickers/'), listImages('spreads/'), listImages('specials/')]);
       status.textContent = `Im Speicher: ${a.length} Sticker, ${b.length} Albumseiten, ${c.length} Spezialbilder (Soll: 150, 16, 4).`;
     } catch (e) { status.textContent = errText(e); }
-    input.addEventListener('change', async () => {
-      const files = [...input.files];
+    const upload = async (files) => {
       let ok = 0, skip = 0, fail = 0;
       pick.disabled = true;
       for (const f of files) {
@@ -127,7 +129,13 @@ export function adminScreen(nav) {
       pick.disabled = false;
       clearImages();
       toast(`${ok} Bilder hochgeladen`);
-    });
+      try {
+        const [a, b, c] = await Promise.all([listImages('stickers/'), listImages('spreads/'), listImages('specials/')]);
+        status.textContent = `Fertig! Im Speicher: ${a.length} Sticker, ${b.length} Albumseiten, ${c.length} Spezialbilder (Soll: 150, 16, 4).`;
+      } catch { /* */ }
+    };
+    input.addEventListener('change', () => upload([...input.files]));
+    folder.addEventListener('change', () => upload([...folder.files]));
   }
 
   function renderLog(rows) {

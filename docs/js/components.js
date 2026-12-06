@@ -1,7 +1,7 @@
-import { h, modal } from './ui.js';
-import { S, meta, count } from './store.js';
-import { stickerUrl, fill, pad3 } from './images.js';
-import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js';
+import { h, modal } from './ui.js?v=1796570244';
+import { S, meta, count } from './store.js?v=1796570244';
+import { stickerUrl, fill, pad3 } from './images.js?v=1796570244';
+import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js?v=1796570244';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {

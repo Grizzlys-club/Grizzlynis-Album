@@ -1,7 +1,7 @@
 // Intro im Stil der Superbuch-Kurzfilme: das Album leuchtet golden im Dunkeln, zittert, springt auf,
 // Licht explodiert, Seiten flattern, ein Lichtwirbel zieht einen hinein, aus dem Weiss erscheint die Startseite.
-import { h, sfx, buzz, sleep } from './ui.js';
-import { spreadUrl, fill } from './images.js';
+import { h, sfx, buzz, sleep } from './ui.js?v=1796570244';
+import { spreadUrl, fill } from './images.js?v=1796570244';
 
 export function playIntro() {
   return new Promise((resolve) => {
