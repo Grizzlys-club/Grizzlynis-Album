@@ -1,0 +1,442 @@
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled } from './ui.js';
+import { rpc, signOut } from './sb.js';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js';
+import { stickerThumb, showSticker, header, levelRing } from './components.js';
+import { SECTIONS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js';
+
+// ================================================================ Meine Sticker
+export function stickersScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  let tab = 'missing';
+  const body = h('div.page.scroll');
+  const seg = h('div.segmented');
+  const tabs = [['missing', 'Fehlende'], ['doubles', 'Doppelte'], ['tray', 'Zum Einkleben'], ['all', 'Alle']];
+  function render() {
+    clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l)));
+    clear(body);
+    let ids;
+    if (tab === 'missing') ids = missing();
+    else if (tab === 'doubles') ids = duplicates().map((d) => d.id);
+    else if (tab === 'tray') ids = trayIds();
+    else ids = [...Array(TOTAL).keys()].map((i) => i + 1).concat(SPECIAL_IDS);
+    const copy = tab === 'missing' || tab === 'doubles';
+    body.append(
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', margin: '4px 0 12px' } },
+        h('div.muted', {}, `${ids.length} Sticker`),
+        h('div.spacer'),
+        copy && ids.length ? h('button.btn.ghost.small', { onclick: () => copyList(ids) }, 'Liste kopieren') : null,
+        tab === 'tray' && ids.length ? h('button.btn.small', { onclick: () => nav('album', { pasteAll: true }) }, 'Alle einkleben') : null),
+      ids.length ? h('div.grid', {}, ids.map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) })))
+        : h('div.muted', { style: { padding: '30px', textAlign: 'center' } }, tab === 'missing' ? 'Dir fehlt nichts mehr. Album komplett! 🏆' : 'Hier ist gerade nichts.'));
+  }
+  function copyList(ids) {
+    const txt = (tab === 'missing' ? 'Mir fehlen: ' : 'Ich habe doppelt: ') + ids.join(', ');
+    navigator.clipboard.writeText(txt).then(() => toast('Liste kopiert'), () => toast(txt, 6000));
+  }
+  root.append(header('Meine Sticker', { right: seg }), body);
+  render();
+  return root;
+}
+
+// ================================================================ Mein Team
+export function myTeamScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const body = h('div.page.scroll');
+  function render() {
+    const t = S.state.team || 1;
+    const [a, b] = SECTIONS[t].range;
+    const ids = []; for (let i = a; i <= b; i++) ids.push(i);
+    const owned = ownedIn(t);
+    clear(body).append(
+      h('div.list', { style: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: '14px' } },
+        SECTIONS.slice(1).map((s, k) => h('button.chip' + (t === k + 1 ? '.gold' : ''), {
+          onclick: async () => { try { apply(await rpc('set_team', { p_team: k + 1 })); render(); } catch (e) { toast(errText(e)); } },
+        }, s.title))),
+      h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px', marginBottom: '10px' } },
+        h('div.display.num', { style: { fontSize: '44px' } }, `${owned}/${ids.length}`),
+        h('div.muted', {}, owned === ids.length ? 'Komplett! Hol dir das Abzeichen unter Challenges.' : `Dir fehlen noch ${ids.length - owned} Sticker.`)),
+      h('div.grid', {}, ids.map((id) => stickerThumb(id, { count: true, onClick: () => showSticker(id) }))));
+  }
+  root.append(header('Mein Team', { back: () => nav('more') }), body);
+  render();
+  return root;
+}
+
+// ================================================================ Tauschen (online, nur freigegebene Mitglieder)
+export function tradeScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const leftP = h('div.panel', {});
+  const rightP = h('div.panel', {});
+  let partners = [], trades = [], sel = null, overview = null, give = null, want = null;
+
+  async function load() {
+    try {
+      [partners, trades] = await Promise.all([rpc('trade_partners'), rpc('my_trades')]);
+    } catch (e) { toast(errText(e)); }
+    renderLeft(); renderRight();
+  }
+
+  function renderLeft() {
+    clear(leftP);
+    if (!sel) {
+      leftP.append(h('div.label', {}, 'Mit wem tauschen?'), h('div.list.scroll', { style: { marginTop: '10px', flex: 1 } },
+        partners.length ? partners.map((p) => h('button.row', { onclick: () => pick(p) },
+          h('div.grow', {}, h('div.ellip', { style: { fontWeight: 800 } }, p.name || 'Mitglied'), h('div.small.muted', {}, p.team || '')), '›'))
+          : h('div.muted', {}, 'Noch keine anderen freigegebenen Mitglieder.')));
+      return;
+    }
+    const myDoubles = duplicates().map((d) => d.id);
+    const canGive = overview ? myDoubles.filter((id) => overview.missing.includes(id)) : [];
+    const canGet = overview ? overview.doubles.filter((id) => count(id) === 0) : [];
+    const choose = (ids, cur, set) => ids.length
+      ? h('div', { style: { display: 'flex', gap: '8px', overflowX: 'auto', padding: '4px 0 8px' } }, ids.map((id) => {
+        const t = stickerThumb(id, { forceShow: true, height: 80, onClick: () => { set(id); renderLeft(); } });
+        if (cur === id) t.style.outline = '3px solid var(--orange)';
+        return t;
+      }))
+      : h('div.small.muted', { style: { padding: '6px 0 10px' } }, 'Nichts Passendes.');
+    leftP.append(
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+        h('button.iconbtn', { onclick: () => { sel = null; renderLeft(); } }, '‹'),
+        h('div.display', { style: { fontSize: '22px' } }, sel.name || 'Mitglied')),
+      h('div.scroll', { style: { flex: 1, marginTop: '8px' } },
+        h('div.label', {}, 'Du gibst (dein Doppelter, fehlt ihm/ihr)'), choose(canGive, give, (v) => { give = v; }),
+        h('div.label', {}, 'Du bekommst (sein/ihr Doppelter, fehlt dir)'), choose(canGet, want, (v) => { want = v; })),
+      h('button.btn.block', { disabled: !(give && want), onclick: send }, give && want ? `Angebot senden: ${give} ⇄ ${want}` : 'Wähle zwei Sticker'));
+  }
+
+  async function pick(p) {
+    sel = p; give = null; want = null; overview = null;
+    renderLeft();
+    try { overview = await rpc('partner_overview', { p_partner: p.id }); } catch (e) { toast(errText(e)); }
+    renderLeft();
+  }
+
+  async function send() {
+    try {
+      trades = await rpc('create_trade', { p_to: sel.id, p_give: give, p_want: want });
+      toast('Angebot gesendet!'); sfx('pop');
+      give = want = null; renderLeft(); renderRight();
+    } catch (e) { toast(errText(e)); }
+  }
+
+  async function respond(t, accept) {
+    try {
+      trades = await rpc('respond_trade', { p_id: t.id, p_accept: accept });
+      if (accept && t.incoming) { sfx('win'); toast('Getauscht! Der neue Sticker liegt zum Einkleben bereit.'); }
+      apply(await rpc('get_state'));
+    } catch (e) { toast(errText(e)); trades = await rpc('my_trades').catch(() => trades); }
+    renderRight();
+  }
+
+  function renderRight() {
+    const st = { offen: 'offen', angenommen: 'getauscht ✓', abgelehnt: 'abgelehnt', zurueckgezogen: 'zurückgezogen', ungueltig: 'nicht mehr möglich' };
+    clear(rightP).append(h('div.label', {}, 'Angebote'), h('div.list.scroll', { style: { marginTop: '10px', flex: 1 } },
+      trades.length ? trades.map((t) => h('div.row', {},
+        stickerThumb(t.incoming ? t.give : t.want, { forceShow: true, height: 56, number: true }),
+        h('div', { style: { fontWeight: 900 } }, '⇄'),
+        stickerThumb(t.incoming ? t.want : t.give, { forceShow: true, height: 56, number: true }),
+        h('div.grow', {},
+          h('div.ellip', { style: { fontWeight: 800 } }, (t.incoming ? 'von ' : 'an ') + (t.partner || 'Mitglied')),
+          h('div.small.muted', {}, t.incoming ? `Du bekommst ${t.give}, gibst ${t.want}` : `Du gibst ${t.give}, bekommst ${t.want}`),
+          h('div.small', {}, st[t.status] || t.status)),
+        t.status === 'offen' && t.incoming ? h('div', { style: { display: 'flex', gap: '6px' } },
+          h('button.btn.green.small', { onclick: () => respond(t, true) }, 'Annehmen'),
+          h('button.btn.ghost.small', { onclick: () => respond(t, false) }, 'Nein')) : null,
+        t.status === 'offen' && !t.incoming ? h('button.btn.ghost.small', { onclick: () => respond(t, false) }, 'Zurückziehen') : null))
+        : h('div.muted', {}, 'Noch keine Angebote. Wähle links ein Mitglied.')));
+  }
+
+  root.append(header('Tauschen', { right: h('button.btn.ghost.small', { onclick: load }, 'Aktualisieren') }),
+    h('div.page', {}, h('div.cols', {}, leftP, rightP)));
+  load();
+  return root;
+}
+
+// ================================================================ Challenges
+export function challengesScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const body = h('div.page.scroll');
+  function ready(c) {
+    if (S.state.claimed.includes(c.id)) return false;
+    const n = pastedCount();
+    switch (c.id) {
+      case 'first-pack': return S.state.opened >= 1;
+      case 'paste-10': return n >= 10;
+      case 'half': return n >= 76;
+      case 'complete': return n >= 151;
+      case 'streak-7': return S.state.streak >= 7;
+      case 'dream-team': return S.state.dreamTeam.every((x) => x);
+      case 'team-complete': return SECTIONS.some((s, i) => i >= 1 && i <= 9 && ownedIn(i) === s.range[1] - s.range[0] + 1);
+      default: {
+        const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
+        return i >= 0 && ownedIn(i) === SECTIONS[i].range[1] - SECTIONS[i].range[0] + 1;
+      }
+    }
+  }
+  function prog(c) {
+    const n = pastedCount();
+    const m = { 'first-pack': [Math.min(1, S.state.opened), 1], 'paste-10': [Math.min(10, n), 10], half: [Math.min(76, n), 76], complete: [n, 151], 'streak-7': [Math.min(7, S.state.streak), 7], 'dream-team': [S.state.dreamTeam.filter((x) => x).length, 6] };
+    if (m[c.id]) return m[c.id];
+    if (c.id === 'team-complete') { const best = Math.max(...SECTIONS.slice(1, 10).map((s, i) => ownedIn(i + 1) / (s.range[1] - s.range[0] + 1))); return [Math.round(best * 100), 100]; }
+    const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
+    return [ownedIn(i), SECTIONS[i].range[1] - SECTIONS[i].range[0] + 1];
+  }
+  async function claim(c, el) {
+    try {
+      const r = await rpc('claim_challenge', { p_id: c.id });
+      apply(r);
+      const rr = el.getBoundingClientRect();
+      sparks(rr.left + rr.width / 2, rr.top + rr.height / 2, { count: 60 });
+      sfx('win'); buzz([30, 30, 60]);
+      toast(`+${r.reward} Päckli!`);
+      render();
+    } catch (e) { toast(errText(e)); }
+  }
+  function render() {
+    const readyCount = CHALLENGES.filter(ready).length;
+    clear(body).append(
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '14px' } },
+        dailyTile('❓', 'Grizzlys-Quiz', S.state.quizDone ? 'Heute erledigt' : '5 Fragen, ab 4 richtig', '+1', S.state.quizDone, () => nav('quiz')),
+        dailyTile('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen wieder' : 'Einmal pro Tag drehen', '★', S.state.wheelDone, () => nav('wheel')),
+        dailyTile('🏑', 'Skill-Aufgabe', 'Nur in der iPhone-App (Kamera)', '+2', true, () => toast('Die Skill-Aufgabe braucht die Kamera-Prüfung der iPhone-App.'))),
+      readyCount ? h('div.chip.gold', { style: { marginBottom: '12px' } }, `${readyCount} BEREIT ZUM ABHOLEN`) : null,
+      h('div.ch-grid', {}, CHALLENGES.map((c, k) => {
+        const [a, b] = prog(c);
+        const done = S.state.claimed.includes(c.id);
+        const rdy = ready(c);
+        const el = h('div.ch.panel' + (rdy ? '.ready' : '') + (done ? '.claimed' : ''), { style: { animationDelay: k * 30 + 'ms' } },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+            h('div', { style: { fontSize: '22px' } }, c.badge ? '🏅' : '🎯'),
+            h('div', { style: { fontWeight: 900, flex: 1 } }, c.title),
+            h('div.label', {}, `+${c.reward}`)),
+          h('div.small.muted', {}, c.detail),
+          h('div.bar', {}, h('i', { style: { width: Math.min(100, (a / b) * 100) + '%' } })),
+          h('div', { style: { display: 'flex', alignItems: 'center' } },
+            h('div.small.muted', {}, `${a}/${b}`), h('div.spacer'),
+            done ? h('span.small', {}, '✓ abgeholt') : rdy ? h('button.btn.gold.small', { onclick: (e) => claim(c, e.currentTarget) }, `+${c.reward} Päckli`) : null));
+        return el;
+      })));
+  }
+  function dailyTile(ico, title, detail, reward, done, onclick) {
+    return h('button.tile.panel' + (done ? '.done' : ''), { onclick },
+      h('div.ico', {}, ico), h('div', {}, h('div', { style: { fontWeight: 900 } }, title), h('div.small.muted', {}, detail)),
+      h('div.reward.display', { style: { color: done ? 'var(--text2)' : 'var(--cyan)' } }, reward));
+  }
+  root.append(header('Challenges'), body);
+  render();
+  return root;
+}
+
+// ================================================================ Quiz (TV-Quizshow)
+export function quizScreen(nav) {
+  const root = h('div.screen');
+  const body = h('div.page');
+  root.append(header('Grizzlys-Quiz', { back: () => nav('challenges') }), body);
+  let q = null, idx = 0, lock = false;
+
+  async function load() {
+    try { q = await rpc('get_quiz'); } catch (e) { toast(errText(e)); return nav('challenges'); }
+    idx = q.answers.length;
+    if (q.finished) return end(q.correct, 0);
+    show();
+  }
+  function show() {
+    const cur = q.questions[idx];
+    lock = false;
+    const answers = h('div.answers', {}, cur.options.map((o, k) => h('button.answer', { onclick: (e) => answer(k, e.currentTarget, answers) }, h('b', {}, 'ABCD'[k]), o)));
+    clear(body).append(h('div.quiz', {},
+      h('div', {},
+        h('div.label', {}, `Frage ${idx + 1} von ${q.questions.length}`),
+        h('div.bar', { style: { margin: '10px 0 18px' } }, h('i', { style: { width: (idx / q.questions.length) * 100 + '%' } })),
+        h('div.qtext', {}, cur.text),
+        h('div.muted', { style: { marginTop: '14px' } }, 'Ab 4 richtigen Antworten gibt es 1 Päckli. Jede Frage zählt nur einmal.')),
+      answers));
+  }
+  async function answer(k, btn, list) {
+    if (lock) return;
+    lock = true;
+    try {
+      const r = await rpc('answer_quiz', { p_index: idx, p_choice: k });
+      const btns = [...list.children];
+      btns[r.solution].classList.add('right');
+      if (!r.right) { btn.classList.add('wrong'); sfx('tick'); buzz([40, 40, 40]); } else { sfx('pop'); buzz(20); }
+      apply(r.state);
+      await sleep(1300);
+      idx++;
+      if (r.finished) end(r.correct, r.reward); else show();
+    } catch (e) { toast(errText(e)); lock = false; }
+  }
+  function end(correct, reward) {
+    const win = correct >= 4;
+    clear(body).append(h('div', { style: { display: 'grid', placeItems: 'center', height: '100%', textAlign: 'center', gap: '10px' } },
+      h('div', { style: { fontSize: '80px' } }, win ? '🏆' : '💪'),
+      h('div.display', { style: { fontSize: '48px', color: win ? 'var(--gold)' : '#fff' } }, `${correct} von 5 richtig`),
+      h('div.muted', {}, win ? (reward ? '+1 Päckli gewonnen!' : 'Stark!') : 'Morgen gibt es neue Fragen. Ab 4 richtig gibt es ein Päckli.'),
+      h('button.btn', { onclick: () => nav(reward ? 'packs' : 'home') }, reward ? 'Päckli öffnen' : 'Zur Halle')));
+    if (win && reward) { sfx('fanfare'); sparks(innerWidth / 2, innerHeight / 2, { count: 120, power: 12 }); }
+  }
+  load();
+  return root;
+}
+
+// ================================================================ Gluecksrad
+export function wheelScreen(nav) {
+  const root = h('div.screen');
+  const n = WHEEL.length, seg = 360 / n;
+  const colors = ['#ff6b00', '#1a1b22', '#ff9e2e', '#2a2b36', '#b83d00', '#1a1b22', '#ffcc4d', '#2a2b36'];
+  let svg = `<svg viewBox="-110 -110 220 220"><circle r="108" fill="#000" stroke="#f5dba8" stroke-width="3"/>`;
+  WHEEL.forEach((w, i) => {
+    const a0 = (i * seg - 90 - seg / 2) * Math.PI / 180, a1 = ((i + 1) * seg - 90 - seg / 2) * Math.PI / 180;
+    svg += `<path d="M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 0 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z" fill="${colors[i]}" stroke="rgba(255,255,255,.25)"/>`;
+    const am = (i * seg - 90) * Math.PI / 180;
+    svg += `<g transform="translate(${66 * Math.cos(am)} ${66 * Math.sin(am)}) rotate(${i * seg})"><text text-anchor="middle" y="-4" font-size="16">${w.icon}</text><text text-anchor="middle" y="12" font-size="9" font-weight="900" fill="#fff">${w.label}</text></g>`;
+  });
+  svg += `<circle r="16" fill="#ff6b00" stroke="#fff" stroke-width="3"/></svg>`;
+  const wheel = h('div.wheel-wrap');
+  wheel.innerHTML = svg;
+  wheel.prepend(h('div.pin'));
+  const info = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '300px' } });
+  let rot = 0;
+  function renderInfo(msg) {
+    clear(info).append(h('div.label', {}, 'Täglicher Bonus'), h('div.display', { style: { fontSize: '44px' } }, 'Glücksrad'),
+      h('div.muted', {}, msg || (S.state.wheelDone ? 'Du hast heute schon gedreht. Morgen wieder!' : 'Einmal pro Tag drehen: Päckli, Punkte, Glanz-Sticker oder sogar ein Spezial-Sticker!')),
+      S.state.wheelDone ? h('button.btn.ghost', { onclick: () => nav('home') }, 'Zur Halle') : h('button.btn.gold', { onclick: spin }, 'Jetzt drehen'));
+  }
+  async function spin() {
+    info.querySelector('button').disabled = true;
+    let r;
+    try { r = await rpc('spin_wheel'); } catch (e) { toast(errText(e)); renderInfo(); return; }
+    const target = 360 * 6 + (360 - r.index * seg) + (Math.random() - 0.5) * seg * 0.6;
+    rot = rot - (rot % 360) + target;
+    const s = wheel.querySelector('svg');
+    s.style.transform = `rotate(${rot}deg)`;
+    let ticks = 0;
+    const tk = setInterval(() => { if (ticks++ < 22) sfx('tick', 0.35); else clearInterval(tk); }, 160);
+    await sleep(5100);
+    clearInterval(tk);
+    apply(r);
+    sfx(r.index === 7 ? 'legend' : 'win'); buzz([40, 30, 80]);
+    sparks(innerWidth / 3, innerHeight / 2, { count: r.index === 7 ? 140 : 70 });
+    const w = WHEEL[r.index];
+    renderInfo(`Gewonnen: ${w.label}!` + (r.sticker ? ' Der Sticker liegt zum Einkleben bereit.' : ''));
+    if (r.sticker) setTimeout(() => showSticker(r.sticker), 600);
+  }
+  root.append(header('Glücksrad', { back: () => nav('challenges') }),
+    h('div.page', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6vw' } }, wheel, info));
+  renderInfo();
+  return root;
+}
+
+// ================================================================ Rangliste
+export function leaderScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const body = h('div.page.scroll');
+  root.append(header('Rangliste', { back: () => nav('more') }), body);
+  rpc('leaderboard').then((rows) => {
+    clear(body).append(h('div.list', {}, rows.map((r, i) => h('div.row' + (r.me ? '.sel' : ''), {},
+      h('div.display', { style: { fontSize: '28px', width: '46px', color: i < 3 ? 'var(--gold)' : '#fff' } }, String(i + 1)),
+      h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), h('div.small.muted', {}, r.team || '')),
+      r.specials ? h('span.chip', {}, '★ ' + r.specials) : null,
+      h('div.display.num', { style: { fontSize: '26px' } }, `${r.pasted}/${TOTAL}`)))));
+  }).catch((e) => toast(errText(e)));
+  return root;
+}
+
+// ================================================================ Traumteam
+export function dreamScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const court = h('div.field-court');
+  const POS = [[9, 50], [30, 24], [30, 76], [60, 18], [80, 50], [60, 82]];
+  function render() {
+    clear(court);
+    DREAM_POSITIONS.forEach((label, k) => {
+      const id = S.state.dreamTeam[k];
+      const slot = h('div.pos', { style: { left: POS[k][0] + '%', top: POS[k][1] + '%' }, onclick: () => choose(k) },
+        id ? stickerThumb(id, { number: false }) : h('div.stk.empty', {}, h('b', {}, '+')),
+        h('div.lbl', {}, id ? meta(id).caption : label));
+      court.append(slot);
+    });
+  }
+  function choose(k) {
+    const players = [...S.counts.keys()].filter((id) => isPasted(id) && ['player', 'gold'].includes(meta(id).kind)).sort((a, b) => a - b);
+    modal((box, close) => {
+      box.style.width = 'min(760px, 100%)';
+      box.append(h('h2.display.title', {}, DREAM_POSITIONS[k]),
+        players.length ? h('div.grid', { style: { marginTop: '12px' } }, players.map((id) => h('div', {},
+          stickerThumb(id, { onClick: async () => { close(); try { apply(await rpc('set_dream_team', { p_pos: k, p_sticker: id })); sfx('paste'); render(); } catch (e) { toast(errText(e)); } } }),
+          h('div.small', { style: { textAlign: 'center', marginTop: '4px' } }, meta(id).caption))))
+          : h('p.muted', {}, 'Klebe zuerst Spieler ins Album ein.'),
+        S.state.dreamTeam[k] ? h('button.btn.ghost', { style: { marginTop: '14px' }, onclick: async () => { close(); apply(await rpc('set_dream_team', { p_pos: k, p_sticker: 0 })); render(); } }, 'Position leeren') : null);
+    });
+  }
+  root.append(header('Traumteam', { back: () => nav('more') }), h('div.page', {}, court));
+  render();
+  return root;
+}
+
+// ================================================================ Urkunde
+export function certScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const pct = Math.round((pastedCount() / TOTAL) * 100);
+  const name = (S.profile && S.profile.display_name) || 'Sammler/in';
+  root.append(header('Urkunde', { back: () => nav('more'), right: h('button.btn.ghost.small', { onclick: () => print() }, 'Drucken') }),
+    h('div.page.scroll', { style: { display: 'grid', placeItems: 'center' } },
+      h('div.cert', {},
+        h('div', { style: { letterSpacing: '.3em', fontWeight: 900, fontSize: '12px' } }, 'UNIHOCKEY AM GREIFENSEE'),
+        h('div.display', { style: { fontSize: '54px', color: '#b83d00', margin: '8px 0' } }, 'Sammler-Urkunde'),
+        h('div', {}, 'Das Grizzlys-Stickeralbum 2026/27 von'),
+        h('div.display', { style: { fontSize: '40px', margin: '10px 0' } }, name),
+        h('div', { style: { fontSize: '18px' } }, `${pastedCount()} von ${TOTAL} Stickern eingeklebt (${pct}%)`),
+        h('div', { style: { marginTop: '6px' } }, `Level ${level()} · ${levelTitle()} · ${SPECIAL_IDS.filter(isPasted).length} Spezial-Sticker`),
+        h('div', { style: { marginTop: '22px', fontSize: '12px' } }, new Date().toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }), ' · Hopp Grizzlys!'))));
+  return root;
+}
+
+// ================================================================ Code einloesen
+export function redeemDialog() {
+  modal((box, close) => {
+    const inp = h('input.input', { placeholder: 'CODE', autocapitalize: 'characters', maxlength: 30, style: { textTransform: 'uppercase', letterSpacing: '.2em', textAlign: 'center', fontWeight: 900 } });
+    const err = h('div.error');
+    const go = async () => {
+      err.textContent = '';
+      try {
+        const r = await rpc('redeem_code', { p_code: inp.value });
+        apply(r); close(); sfx('win'); sparks(innerWidth / 2, innerHeight / 2, { count: 80 });
+        toast(`Code eingelöst: +${r.reward} Päckli!`);
+      } catch (e) { err.textContent = errText(e); buzz([30, 30, 30]); }
+    };
+    inp.addEventListener('keydown', (e) => e.key === 'Enter' && go());
+    box.append(h('h2.display.title', {}, 'Code einlösen'), h('p.muted', {}, 'Codes gibt es vom Verein: an Matches, im Training oder im Trainingscamp.'),
+      inp, err, h('div', { style: { display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px' } },
+        h('button.btn.ghost', { onclick: close }, 'Abbrechen'), h('button.btn', { onclick: go }, 'Einlösen')));
+    setTimeout(() => inp.focus(), 50);
+  });
+}
+
+// ================================================================ Mehr / Profil
+export function moreScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const p = S.profile || {};
+  const item = (ico, title, sub, onclick) => h('button.tile.panel', { onclick, style: { minHeight: '74px' } },
+    h('div.ico', {}, ico), h('div', {}, h('div', { style: { fontWeight: 900 } }, title), h('div.small.muted', {}, sub)), h('div.spacer'), '›');
+  const lvl = h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } }, levelRing(level(), levelProgress()),
+    h('div', {}, h('div', { style: { fontWeight: 900 } }, levelTitle()), h('div.small.muted', {}, `${xp()} Punkte` + (level() < 50 ? ` · noch ${xpNeeded(level() + 1) - xp()} bis Level ${level() + 1}` : ''))));
+  const soundBtn = h('button.btn.ghost.small', { onclick: () => { setSound(!soundEnabled()); soundBtn.textContent = soundEnabled() ? 'Ton: an' : 'Ton: aus'; } }, soundEnabled() ? 'Ton: an' : 'Ton: aus');
+  root.append(header('Mehr'), h('div.page.scroll', {},
+    h('div.panel', { style: { padding: '16px', display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' } },
+      h('div', { style: { flex: 1, minWidth: '200px' } }, h('div.display', { style: { fontSize: '28px' } }, p.display_name || 'Mitglied'), h('div.small.muted', {}, p.email || '')),
+      lvl, soundBtn,
+      h('button.btn.ghost.small', { onclick: async () => { if (await confirmBox('Abmelden?', 'Du kannst dich jederzeit wieder mit deiner E-Mail anmelden.', 'Abmelden')) { await signOut(); location.reload(); } } }, 'Abmelden')),
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '12px' } },
+      item('🛡️', 'Mein Team', 'Was dir bei deinem Team fehlt', () => nav('myteam')),
+      item('⭐', 'Traumteam', '6 Spieler aufs Feld stellen', () => nav('dream')),
+      item('🏆', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')),
+      item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
+      item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
+      item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
+        if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }
+      }),
+      p.is_admin ? item('🧑‍✈️', 'Admin', 'Zugänge freigeben, Codes, Bilder', () => nav('admin')) : null)));
+  return root;
+}

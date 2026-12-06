@@ -1,0 +1,142 @@
+// Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
+import { h, clear, toast, confirmBox, sfx } from './ui.js';
+import { rpc, uploadImage, listImages } from './sb.js';
+import { errText } from './store.js';
+import { header } from './components.js';
+import { clearImages } from './images.js';
+
+const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
+const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+
+export function adminScreen(nav) {
+  const root = h('div.screen');
+  let tab = 'requests';
+  const seg = h('div.segmented');
+  const body = h('div.page.scroll');
+  root.append(header('Admin', { back: () => nav('more'), right: seg }), body);
+  let users = [];
+
+  const tabs = [['requests', 'Anfragen'], ['members', 'Mitglieder'], ['codes', 'Codes'], ['images', 'Bilder'], ['log', 'Protokoll']];
+  function renderTabs() {
+    const pending = users.filter((u) => u.status === 'pending').length;
+    clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));
+  }
+
+  async function render() {
+    renderTabs();
+    clear(body).append(h('div.muted', {}, 'Lade …'));
+    try {
+      if (tab === 'requests' || tab === 'members') { users = await rpc('admin_users'); renderTabs(); renderUsers(); }
+      else if (tab === 'codes') renderCodes(await rpc('admin_codes'));
+      else if (tab === 'images') renderImages();
+      else renderLog(await rpc('admin_log'));
+    } catch (e) { clear(body).append(h('div.error', {}, errText(e))); }
+  }
+
+  async function setStatus(u, status) {
+    const verb = { approved: 'freigeben', blocked: 'sperren', pending: 'zurück auf wartend setzen' }[status];
+    if (status !== 'approved' && !(await confirmBox(`${u.name || u.email} ${verb}?`, status === 'blocked' ? 'Die Person sieht sofort keine Bilder und Namen mehr.' : '', 'Ja', status === 'blocked'))) return;
+    try { users = await rpc('admin_set_status', { p_user: u.id, p_status: status }); sfx('pop'); toast('Gespeichert'); renderUsers(); renderTabs(); }
+    catch (e) { toast(errText(e)); }
+  }
+
+  async function del(u) {
+    if (!(await confirmBox('Konto endgültig löschen?', `${u.email} wird mit Sammlung und Angeboten gelöscht. Das kann nicht rückgängig gemacht werden.`, 'Löschen', true))) return;
+    try { users = await rpc('admin_delete_user', { p_user: u.id }); toast('Gelöscht'); renderUsers(); renderTabs(); }
+    catch (e) { toast(errText(e)); }
+  }
+
+  function userRow(u) {
+    return h('div.row', { style: { alignItems: 'flex-start' } },
+      h('div.grow', {},
+        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+          h('span', { style: { fontWeight: 900 } }, u.name || '(noch kein Name)'),
+          h('span.badge.' + u.status, {}, { pending: 'wartet', approved: 'freigegeben', blocked: 'gesperrt' }[u.status]),
+          u.admin ? h('span.badge.approved', {}, 'Admin') : null),
+        h('div.small', {}, u.email),
+        h('div.small.muted', {}, `${REL[u.relation] || u.relation} · Team: ${u.team || '–'} · Anfrage: ${fmt(u.requested)} · ${u.pasted} eingeklebt`),
+        u.note ? h('div.small', { style: { marginTop: '4px', fontStyle: 'italic' } }, '«' + u.note + '»') : null,
+        !u.requested && u.status === 'pending' ? h('div.small.muted', {}, 'Hat das Formular noch nicht ausgefüllt.') : null),
+      u.admin ? null : h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' } },
+        u.status !== 'approved' ? h('button.btn.green.small', { onclick: () => setStatus(u, 'approved') }, 'Freigeben') : null,
+        u.status !== 'blocked' ? h('button.btn.red.small', { onclick: () => setStatus(u, 'blocked') }, 'Sperren') : null,
+        h('button.btn.ghost.small', { onclick: () => del(u) }, 'Löschen')));
+  }
+
+  function renderUsers() {
+    const list = tab === 'requests' ? users.filter((u) => u.status === 'pending') : users.filter((u) => u.status !== 'pending');
+    clear(body).append(
+      tab === 'requests' ? h('p.muted', {}, 'Gib nur Personen frei, die du kennst (Spieler/innen, Eltern, Trainer/innen der Grizzlys). Erst nach der Freigabe sehen sie Fotos und Namen.') : null,
+      list.length ? h('div.list', {}, list.map(userRow)) : h('div.muted', { style: { padding: '20px' } }, tab === 'requests' ? 'Keine offenen Anfragen. 👍' : 'Noch keine Mitglieder.'),
+      h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: render }, 'Aktualisieren'));
+  }
+
+  function renderCodes(codes) {
+    const code = h('input.input', { placeholder: 'CODE z. B. MATCH-0912', maxlength: 30, style: { textTransform: 'uppercase' } });
+    const packs = h('input.input', { type: 'number', min: 1, max: 10, value: 2 });
+    const max = h('input.input', { type: 'number', min: 1, placeholder: 'unbegrenzt' });
+    const gen = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(8)); code.value = 'GRZ-' + [...r].map((x) => a[x % a.length]).join(''); };
+    const save = async (c, p, active, m) => {
+      try { renderCodes(await rpc('admin_save_code', { p_code: c, p_packs: +p, p_active: active, p_max: m ? +m : null })); toast('Code gespeichert'); }
+      catch (e) { toast(errText(e)); }
+    };
+    clear(body).append(
+      h('div.panel', { style: { padding: '16px', marginBottom: '14px' } },
+        h('div.label', {}, 'Neuer Code'),
+        h('div', { style: { display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto auto', gap: '10px', alignItems: 'end', marginTop: '10px' } },
+          h('label.field', { style: { margin: 0 } }, h('span', {}, 'Code'), code),
+          h('label.field', { style: { margin: 0 } }, h('span', {}, 'Päckli'), packs),
+          h('label.field', { style: { margin: 0 } }, h('span', {}, 'Max. Nutzungen'), max),
+          h('button.btn.ghost', { onclick: gen }, 'Zufall'),
+          h('button.btn', { onclick: () => save(code.value, packs.value, true, max.value) }, 'Speichern'))),
+      h('div.list', {}, codes.map((c) => h('div.row', {},
+        h('div.grow', {}, h('div', { style: { fontWeight: 900, letterSpacing: '.1em' } }, c.code),
+          h('div.small.muted', {}, `${c.packs} Päckli · ${c.uses}${c.max_uses ? '/' + c.max_uses : ''} eingelöst`)),
+        h('span.badge.' + (c.active ? 'approved' : 'blocked'), {}, c.active ? 'aktiv' : 'aus'),
+        h('button.btn.ghost.small', { onclick: () => save(c.code, c.packs, !c.active, c.max_uses) }, c.active ? 'Ausschalten' : 'Einschalten')))));
+  }
+
+  async function renderImages() {
+    const status = h('div.muted', {}, 'Prüfe vorhandene Bilder …');
+    const input = h('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png', style: { display: 'none' } });
+    const pick = h('button.btn', { onclick: () => input.click() }, 'Bilder auswählen');
+    const log = h('div.small', { style: { marginTop: '10px', whiteSpace: 'pre-wrap' } });
+    clear(body).append(
+      h('div.panel', { style: { padding: '16px' } },
+        h('div.label', {}, 'Stickerbilder hochladen'),
+        h('p.muted', {}, 'Wähle alle Bilder aus dem Ordner «Grizzlys Album Bilder» auf deinem Mac (001.jpg bis 151.jpg, spread0.jpg …, cover.jpg, back.jpg, hall.jpg, fizzy_….jpg). Sie landen nur im privaten Speicher und sind nur für freigegebene Konten sichtbar.'),
+        pick, input, h('div', { style: { marginTop: '10px' } }, status), log));
+    try {
+      const [a, b, c] = await Promise.all([listImages('stickers/'), listImages('spreads/'), listImages('specials/')]);
+      status.textContent = `Im Speicher: ${a.length} Sticker, ${b.length} Albumseiten, ${c.length} Spezialbilder (Soll: 150, 16, 4).`;
+    } catch (e) { status.textContent = errText(e); }
+    input.addEventListener('change', async () => {
+      const files = [...input.files];
+      let ok = 0, skip = 0, fail = 0;
+      pick.disabled = true;
+      for (const f of files) {
+        const n = f.name.toLowerCase();
+        let path = null;
+        if (/^\d{3}\.jpe?g$/.test(n)) path = 'stickers/' + n.replace('.jpeg', '.jpg');
+        else if (/^(spread\d+|cover|back|hall)\.jpe?g$/.test(n)) path = 'spreads/' + n.replace('.jpeg', '.jpg');
+        else if (/^fizzy_(bg|jarin|levin|joris)\.jpe?g$/.test(n)) path = 'specials/' + n.replace('.jpeg', '.jpg');
+        if (!path) { skip++; continue; }
+        try { await uploadImage(path, f); ok++; } catch (e) { fail++; log.textContent += `${f.name}: ${errText(e)}\n`; }
+        status.textContent = `Hochgeladen: ${ok} · übersprungen: ${skip} · Fehler: ${fail} · (${ok + skip + fail}/${files.length})`;
+      }
+      pick.disabled = false;
+      clearImages();
+      toast(`${ok} Bilder hochgeladen`);
+    });
+  }
+
+  function renderLog(rows) {
+    clear(body).append(h('div.list', {}, rows.map((r) => h('div.row', {},
+      h('div.small.muted', { style: { width: '120px' } }, fmt(r.at)),
+      h('div.grow', {}, h('b', {}, r.action), ' ', h('span.small', {}, [r.target, r.detail ? JSON.stringify(r.detail) : ''].filter(Boolean).join(' · '))),
+      h('div.small.muted', {}, r.actor || '')))));
+  }
+
+  render();
+  return root;
+}

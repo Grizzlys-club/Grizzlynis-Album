@@ -1,0 +1,103 @@
+// Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
+// gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
+import { rpc, select } from './sb.js';
+import { TOTAL, SPECIAL_IDS, SECTIONS } from './data.js';
+
+export const S = {
+  profile: null,
+  meta: new Map(),     // id -> { kind, caption, landscape, has_image }
+  counts: new Map(),   // id -> { c, p }
+  state: { packs: 0, streak: 0, opened: 0, team: 0, quizDone: false, wheelDone: false, bonusXP: 0, dreamTeam: [0, 0, 0, 0, 0, 0], claimed: [], incoming: 0 },
+};
+
+const listeners = new Set();
+export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function emit() { [...listeners].forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); }
+
+export function apply(st) {
+  if (!st) return;
+  const s = st.state || st;
+  if (s.stickers) {
+    S.counts = new Map(s.stickers.map(([id, c, p]) => [id, { c, p }]));
+  }
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming']) {
+    if (k in s) S.state[k] = s[k];
+  }
+  emit();
+}
+
+export async function loadAll() {
+  const [meta, st] = await Promise.all([select('stickers', 'select=id,kind,caption,landscape,has_image&order=id'), rpc('get_state')]);
+  S.meta = new Map(meta.map((m) => [m.id, m]));
+  apply(st);
+  return st;
+}
+
+export const meta = (id) => S.meta.get(id) || { id, kind: 'player', caption: '#' + id, landscape: false, has_image: true };
+export const count = (id) => (S.counts.get(id) || { c: 0 }).c;
+export const isPasted = (id) => !!(S.counts.get(id) || {}).p;
+
+export function pastedCount() { let n = 0; for (const [id, v] of S.counts) if (id <= TOTAL && v.p) n++; return n; }
+export function collectedCount() { let n = 0; for (const [id, v] of S.counts) if (id <= TOTAL && v.c > 0) n++; return n; }
+export function trayIds() { return [...S.counts].filter(([, v]) => v.c > 0 && !v.p).map(([id]) => id).sort((a, b) => a - b); }
+export function duplicates() { return [...S.counts].filter(([id, v]) => id <= TOTAL && v.c > 1).map(([id, v]) => ({ id, extra: v.c - 1 })); }
+export function missing() { const r = []; for (let i = 1; i <= TOTAL; i++) if (count(i) === 0) r.push(i); return r; }
+export function duplicateTotal() { return duplicates().reduce((a, d) => a + d.extra, 0); }
+export function progress() { return pastedCount() / TOTAL; }
+export function ownedIn(section) { const [a, b] = SECTIONS[section].range; let n = 0; for (let i = a; i <= b; i++) if (isPasted(i)) n++; return n; }
+
+export function xp() {
+  const specials = SPECIAL_IDS.filter(isPasted).length;
+  return pastedCount() * 10 + specials * 100 + S.state.opened * 5 + S.state.claimed.length * 25 + S.state.streak * 10 + S.state.bonusXP;
+}
+export const level = () => Math.min(50, 1 + Math.floor(Math.sqrt(xp() / 40)));
+export const xpNeeded = (l) => (l - 1) * (l - 1) * 40;
+export function levelProgress() {
+  const l = level();
+  if (l >= 50) return 1;
+  return (xp() - xpNeeded(l)) / Math.max(1, xpNeeded(l + 1) - xpNeeded(l));
+}
+export function levelTitle() {
+  const l = level();
+  return l < 5 ? 'Rookie' : l < 10 ? 'Sammler' : l < 20 ? 'Profi' : l < 30 ? 'Star' : l < 40 ? 'Legende' : 'Grizzly-König';
+}
+
+/** Lokal sofort einkleben (fuer fluessige Animation), der Server bestaetigt danach. */
+export function markPasted(ids) {
+  for (const id of ids) { const v = S.counts.get(id); if (v && v.c > 0) v.p = true; }
+  emit();
+}
+
+export async function paste(ids) {
+  markPasted(ids);
+  try { apply(await rpc('paste_stickers', { p_ids: ids })); }
+  catch (e) { apply(await rpc('get_state')); throw e; }
+}
+
+// Fehlermeldungen der Datenbank verstaendlich machen
+const MSG = {
+  keine_paeckli: 'Keine Päckli mehr. Morgen gibt es neue!',
+  schon_abgeholt: 'Schon abgeholt.',
+  noch_nicht_erreicht: 'Das Ziel ist noch nicht erreicht.',
+  ungueltig: 'Diesen Code gibt es nicht.',
+  schon_benutzt: 'Diesen Code hast du schon eingelöst.',
+  aufgebraucht: 'Dieser Code ist aufgebraucht.',
+  heute_schon_gedreht: 'Du hast heute schon gedreht. Morgen wieder!',
+  kein_doppelter: 'Du kannst nur doppelte Sticker tauschen.',
+  nicht_mehr_doppelt: 'Der Tausch geht nicht mehr: ein Sticker ist nicht mehr doppelt.',
+  zu_viele_angebote: 'Du hast schon 10 offene Angebote.',
+  nicht_freigegeben: 'Dein Zugang ist (noch) nicht freigegeben.',
+  kein_admin_oder_2fa_fehlt: 'Nur für den Admin mit Zwei-Faktor-Anmeldung.',
+  sticker_nicht_eingeklebt: 'Nur eingeklebte Spieler können ins Traumteam.',
+  name_ungueltig: 'Bitte gib deinen Namen ein (mindestens 2 Zeichen).',
+  nicht_dich_selbst: 'Das geht nicht mit deinem eigenen Konto.',
+  code_ungueltig: 'Code: 4–30 Zeichen, nur A–Z, 0–9 und Bindestrich.',
+};
+export function errText(e) {
+  const m = String((e && e.message) || e || '');
+  for (const k of Object.keys(MSG)) if (m.includes(k)) return MSG[k];
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Keine Verbindung. Bist du online?';
+  if (/rate limit|too many/i.test(m)) return 'Zu viele Versuche. Bitte kurz warten.';
+  if (/expired|invalid.*otp|Token has expired/i.test(m)) return 'Der Code ist falsch oder abgelaufen.';
+  return m || 'Etwas ist schiefgelaufen.';
+}

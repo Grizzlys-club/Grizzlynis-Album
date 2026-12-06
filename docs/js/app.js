@@ -1,0 +1,377 @@
+// Grizzlys Stickeralbum 2026/27 – Web-App
+import * as sb from './sb.js';
+import { GOOGLE_LOGIN } from './config.js';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js';
+import { S, loadAll, apply, onChange, pastedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js';
+import { TOTAL, CHALLENGES } from './data.js';
+import { spreadUrl, fill, clearImages } from './images.js';
+import { levelRing } from './components.js';
+import { albumScreen, openAt } from './album.js';
+import { packsScreen } from './packs.js';
+import { playIntro } from './intro.js';
+import * as screens from './screens.js';
+import { adminScreen } from './admin.js';
+
+// Schutz gegen Einbetten in fremde Seiten (Clickjacking)
+if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
+
+const app = document.getElementById('app');
+let current = null;
+let tabbar = null;
+let pendingPoll = null;
+
+// ================================================================ Start
+async function boot() {
+  splash('Lade …');
+  try { await sb.init(); }
+  catch (e) { return loginScreen(errText(e)); }
+  route();
+}
+
+async function route() {
+  clearInterval(pendingPoll);
+  const s = sb.currentSession();
+  if (!s) return loginScreen();
+  let profile;
+  try {
+    const uid = sb.claims().sub;
+    [profile] = await sb.select('profiles', 'select=*&id=eq.' + encodeURIComponent(uid));
+  } catch (e) {
+    if (!sb.currentSession()) return loginScreen();
+    return errorScreen(errText(e));
+  }
+  if (!profile) return errorScreen('Dein Profil wurde nicht gefunden. Bitte melde dich neu an.', true);
+  S.profile = profile;
+  if (profile.status === 'blocked') return blockedScreen();
+  if (profile.status === 'pending') return pendingScreen(profile);
+  if (profile.is_admin && sb.claims().aal !== 'aal2') return mfaScreen();
+  let first;
+  try { first = await loadAll(); } catch (e) { return errorScreen(errText(e)); }
+  document.body.classList.add('in-app');
+  let introShown = false;
+  try { introShown = sessionStorage.getItem('grz.intro') === '1'; sessionStorage.setItem('grz.intro', '1'); } catch { /* */ }
+  if (!introShown) await playIntro();
+  nav('home');
+  if (first && first.message) setTimeout(() => toast(first.message, 4500), 400);
+}
+
+function splash(text) {
+  clear(app).append(h('div.screen', { style: { display: 'grid', placeItems: 'center' } }, h('div.backdrop'),
+    h('div', { style: { textAlign: 'center' } }, h('div.display', { style: { fontSize: '48px' } }, 'GRIZZLYS'), h('div.label', {}, text))));
+}
+
+function errorScreen(msg, logout = false) {
+  clear(app).append(h('div.screen', { style: { display: 'grid', placeItems: 'center', padding: '20px' } }, h('div.backdrop'),
+    h('div.panel', { style: { padding: '24px', maxWidth: '480px', textAlign: 'center' } },
+      h('div.display', { style: { fontSize: '30px' } }, 'Hoppla'), h('p', {}, msg),
+      h('div', { style: { display: 'flex', gap: '10px', justifyContent: 'center' } },
+        h('button.btn', { onclick: () => location.reload() }, 'Nochmals'),
+        logout ? h('button.btn.ghost', { onclick: async () => { await sb.signOut(); location.reload(); } }, 'Abmelden') : null))));
+}
+
+// ================================================================ Anmelden
+function loginScreen(err = '') {
+  document.body.classList.remove('in-app');
+  const email = h('input.input', { type: 'email', autocomplete: 'email', inputmode: 'email', placeholder: 'name@beispiel.ch', required: true });
+  const code = h('input.input.code-input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 10, placeholder: '••••••' });
+  const error = h('div.error', {}, err);
+  const box = h('div.box.panel');
+  let sentTo = '';
+  let cooldown = 0;
+
+  function step1() {
+    clear(box).append(
+      h('div.label', {}, 'Anmelden'),
+      h('h2.display.title', { style: { margin: '6px 0 14px' } }, 'Willkommen'),
+      h('label.field', {}, h('span', {}, 'E-Mail'), email),
+      error,
+      h('button.btn.block', { onclick: send }, 'Code per E-Mail senden'),
+      GOOGLE_LOGIN ? h('div.divider', {}, 'oder') : null,
+      !GOOGLE_LOGIN ? null : h('button.gbtn', { onclick: () => sb.signInWithGoogle().catch((e) => { error.textContent = errText(e); }) }, h('b', { style: { color: '#4285f4', fontSize: '18px' } }, 'G'), 'Mit Google anmelden'),
+      h('div.lock', {}, '🔒', h('div', {}, 'Nur für Mitglieder der Grizzlys. Jeder neue Zugang wird zuerst vom Admin geprüft und freigegeben. Vorher sind keine Fotos oder Namen sichtbar.')));
+    email.addEventListener('keydown', (e) => e.key === 'Enter' && send());
+    setTimeout(() => email.focus(), 50);
+  }
+  function step2() {
+    clear(box).append(
+      h('div.label', {}, 'Code eingeben'),
+      h('h2.display.title', { style: { margin: '6px 0 6px' } }, 'Schau in dein Postfach'),
+      h('p.muted', {}, 'Wir haben einen Code an ', h('b', { style: { color: '#fff' } }, sentTo), ' geschickt. Er gilt ein paar Minuten. Schau auch im Spam-Ordner nach.'),
+      code, error,
+      h('button.btn.block', { style: { marginTop: '10px' }, onclick: verify }, 'Anmelden'),
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: '12px' } },
+        h('button.small.muted', { onclick: () => { error.textContent = ''; step1(); } }, '‹ Andere E-Mail'),
+        h('button.small.muted', { onclick: send }, 'Neuen Code senden')));
+    code.value = '';
+    code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); if (code.value.length >= 6) verify(); });
+    setTimeout(() => code.focus(), 50);
+  }
+  async function send() {
+    const v = email.value.trim().toLowerCase();
+    error.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { error.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.'; return; }
+    if (Date.now() < cooldown) { error.textContent = 'Bitte warte kurz, bevor du einen neuen Code anforderst.'; return; }
+    try {
+      await sb.sendEmailCode(v);
+      sentTo = v; cooldown = Date.now() + 60000;
+      step2();
+    } catch (e) { error.textContent = errText(e); }
+  }
+  let verifying = false;
+  async function verify() {
+    if (verifying) return;
+    const c = code.value.trim();
+    if (c.length < 6) { error.textContent = 'Der Code hat 6 Ziffern.'; return; }
+    verifying = true; error.textContent = '';
+    try { await sb.verifyEmailCode(sentTo, c); route(); }
+    catch (e) { error.textContent = errText(e); buzz([30, 30, 30]); verifying = false; }
+  }
+
+  clear(app).append(h('div.screen', {}, h('div.backdrop'),
+    h('div.auth', {},
+      h('div.hero', {},
+        h('div.label', {}, 'Unihockey am Greifensee'),
+        h('div.display', {}, 'Grizzlys'),
+        h('div.display', { style: { fontSize: '26px', color: 'var(--champagne)' } }, 'Stickeralbum · Saison 26/27'),
+        h('p.muted', { style: { maxWidth: '420px' } }, 'Päckli öffnen, Sticker einkleben, tauschen und das Album komplett machen – das offizielle digitale Album der Grizzlys.')),
+      box)));
+  step1();
+}
+
+// ================================================================ Zugang beantragen / warten
+function pendingScreen(profile) {
+  document.body.classList.remove('in-app');
+  const name = h('input.input', { maxlength: 40, placeholder: 'Vorname Nachname', value: profile.display_name || '' });
+  const team = h('select.input', {}, ['', 'U9 Fällandä', 'U9 Schwerzi', 'U9 Volki', 'U11 Fällandä', 'U11 Schwerzi', 'U13 Fällandä', 'U13 Schwerzi', 'U16 Fällandä', 'U16 Schwerzi', 'U18', 'Herren', 'Anderes']
+    .map((t) => h('option', { value: t, selected: t === profile.team }, t || 'Bitte wählen')));
+  const rel = h('select.input', {}, [['spieler', 'Ich spiele selbst'], ['eltern', 'Ich bin Elternteil'], ['trainer', 'Ich bin Trainer/in'], ['andere', 'Anderes']]
+    .map(([v, l]) => h('option', { value: v, selected: v === profile.relation }, l)));
+  const note = h('textarea.input', { rows: 2, maxlength: 300, placeholder: 'z. B. «Mutter von Lea, U11 Schwerzi»' }, profile.note || '');
+  const error = h('div.error');
+  const box = h('div.box.panel');
+
+  function waiting() {
+    clear(box).append(
+      h('div', { style: { fontSize: '46px' } }, '⏳'),
+      h('h2.display.title', {}, 'Warte auf Freigabe'),
+      h('p.muted', {}, 'Deine Anfrage ist beim Admin. Sobald er dich freigibt, kannst du loslegen. Diese Seite schaut alle 20 Sekunden nach.'),
+      h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } },
+        h('button.btn', { onclick: () => route() }, 'Jetzt prüfen'),
+        h('button.btn.ghost', { onclick: form }, 'Angaben ändern'),
+        h('button.btn.ghost', { onclick: async () => { clearInterval(pendingPoll); await sb.signOut(); location.reload(); } }, 'Abmelden')));
+    clearInterval(pendingPoll);
+    pendingPoll = setInterval(async () => {
+      try {
+        const [p] = await sb.select('profiles', 'select=status&id=eq.' + encodeURIComponent(sb.claims().sub));
+        if (p && p.status !== 'pending') route();
+      } catch { /* */ }
+    }, 20000);
+  }
+  function form() {
+    clearInterval(pendingPoll);
+    clear(box).append(
+      h('div.label', {}, 'Zugang beantragen'),
+      h('h2.display.title', { style: { margin: '6px 0 12px' } }, 'Wer bist du?'),
+      h('label.field', {}, h('span', {}, 'Name'), name),
+      h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' } },
+        h('label.field', {}, h('span', {}, 'Team'), team),
+        h('label.field', {}, h('span', {}, 'Ich bin'), rel)),
+      h('label.field', {}, h('span', {}, 'Nachricht an den Admin (optional)'), note),
+      error,
+      h('button.btn.block', { onclick: submit }, 'Anfrage senden'),
+      h('p.small.muted', { style: { marginTop: '10px' } }, `Angemeldet als ${profile.email}. Dein Name ist später für andere Mitglieder beim Tauschen und in der Rangliste sichtbar.`));
+  }
+  async function submit() {
+    error.textContent = '';
+    try {
+      await sb.rpc('request_access', { p_name: name.value, p_team: team.value, p_relation: rel.value, p_note: note.value });
+      profile.requested_at = new Date().toISOString();
+      waiting();
+    } catch (e) { error.textContent = errText(e); }
+  }
+  clear(app).append(h('div.screen', {}, h('div.backdrop'), h('div.auth', {},
+    h('div.hero', {}, h('div.label', {}, 'Fast geschafft'), h('div.display', {}, 'Grizzlys'),
+      h('p.muted', { style: { maxWidth: '420px' } }, 'Zum Schutz der Kinder sieht man Fotos und Namen erst, wenn der Admin deinen Zugang freigegeben hat.')),
+    box)));
+  if (profile.requested_at) waiting(); else form();
+}
+
+function blockedScreen() {
+  document.body.classList.remove('in-app');
+  clear(app).append(h('div.screen', { style: { display: 'grid', placeItems: 'center', padding: '20px' } }, h('div.backdrop'),
+    h('div.panel', { style: { padding: '24px', maxWidth: '460px', textAlign: 'center' } },
+      h('div', { style: { fontSize: '46px' } }, '🔒'), h('h2.display.title', {}, 'Kein Zugang'),
+      h('p.muted', {}, 'Dein Zugang wurde vom Admin gesperrt. Wenn das ein Fehler ist, melde dich beim Verein.'),
+      h('button.btn.ghost', { onclick: async () => { await sb.signOut(); location.reload(); } }, 'Abmelden'))));
+}
+
+// ================================================================ Zwei-Faktor fuer den Admin
+async function mfaScreen() {
+  document.body.classList.remove('in-app');
+  const box = h('div.box.panel');
+  const code = h('input.input.code-input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '••••••' });
+  const error = h('div.error');
+  clear(app).append(h('div.screen', {}, h('div.backdrop'), h('div.auth', {},
+    h('div.hero', {}, h('div.label', {}, 'Admin-Schutz'), h('div.display', {}, 'Zwei-Faktor'),
+      h('p.muted', { style: { maxWidth: '420px' } }, 'Das Admin-Konto ist doppelt geschützt: E-Mail-Code UND ein Code aus deiner Authenticator-App (z. B. Passwörter-App vom iPhone, Google Authenticator oder Microsoft Authenticator). Ohne diesen zweiten Code kann niemand Zugänge freigeben.')),
+    box)));
+  let user;
+  try { user = await sb.getUser(); } catch (e) { error.textContent = errText(e); }
+  const verified = (user && user.factors || []).find((f) => f.factor_type === 'totp' && f.status === 'verified');
+  let factorId = verified && verified.id;
+  const go = async () => {
+    error.textContent = '';
+    if (code.value.length !== 6) return;
+    try { await sb.mfaVerify(factorId, code.value); route(); }
+    catch (e) { error.textContent = errText(e); code.value = ''; buzz([30, 30, 30]); }
+  };
+  code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); if (code.value.length === 6) go(); });
+  const logout = h('button.small.muted', { style: { marginTop: '12px' }, onclick: async () => { await sb.signOut(); location.reload(); } }, 'Abmelden');
+  if (verified) {
+    clear(box).append(h('div.label', {}, 'Admin-Anmeldung'), h('h2.display.title', {}, 'Code aus der App'),
+      h('p.muted', {}, 'Öffne deine Authenticator-App und gib den 6-stelligen Code für «Grizzlys Album» ein.'), code, error, logout);
+  } else {
+    let enroll;
+    try { enroll = await sb.mfaEnroll(); } catch (e) { error.textContent = errText(e); }
+    if (enroll) factorId = enroll.id;
+    const qr = h('img', { alt: 'QR-Code', style: { width: '180px', height: '180px', background: '#fff', borderRadius: '10px', padding: '8px', pointerEvents: 'auto' } });
+    if (enroll) {
+      const raw = String(enroll.totp.qr_code || '');
+      const svg = raw.startsWith('data:') ? decodeURIComponent(raw.slice(raw.indexOf(',') + 1)) : raw;
+      if (raw.includes(';base64,')) qr.src = raw;
+      else qr.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    clear(box).append(h('div.label', {}, 'Einmalig einrichten'), h('h2.display.title', {}, 'Zweiten Faktor einrichten'),
+      h('ol.muted', { style: { paddingLeft: '18px' } },
+        h('li', {}, 'Öffne auf dem Handy die Kamera oder deine Authenticator-App.'),
+        h('li', {}, 'Scanne diesen QR-Code und speichere den Eintrag.'),
+        h('li', {}, 'Gib den 6-stelligen Code ein, den die App jetzt zeigt.')),
+      h('div', { style: { display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' } }, qr,
+        h('div', { style: { flex: 1, minWidth: '160px' } }, h('div.small.muted', {}, 'Kein QR-Scan möglich? Schlüssel von Hand eingeben:'),
+          h('div', { style: { fontFamily: 'monospace', fontSize: '13px', wordBreak: 'break-all', userSelect: 'text', WebkitUserSelect: 'text', margin: '6px 0 12px' } }, enroll ? enroll.totp.secret : ''), code)),
+      error, logout);
+  }
+  setTimeout(() => code.focus(), 50);
+}
+
+// ================================================================ Navigation
+const TABS = [
+  ['home', '🏟️', 'Halle'], ['album', '📒', 'Album'], ['packs', '📦', 'Päckli'], ['stickers', '🗂️', 'Sticker'],
+  ['trade', '🔁', 'Tauschen'], ['challenges', '🎯', 'Challenges'], ['more', '☰', 'Mehr'],
+];
+const NO_TABS = new Set(['album', 'packs', 'quiz', 'wheel', 'admin']);
+
+function nav(name, opts = {}) {
+  if (current && current.cleanup) current.cleanup();
+  const map = {
+    home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: screens.tradeScreen,
+    challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
+    leader: screens.leaderScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
+    admin: adminScreen,
+  };
+  if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
+  current = (map[name] || homeScreen)(nav, opts);
+  clear(app).append(current);
+  if (!NO_TABS.has(name)) app.append(renderTabbar(name));
+  if (name === 'album' && opts.pasteAll && current.api) setTimeout(() => current.api.pasteAll(), 400);
+}
+
+function renderTabbar(active) {
+  const tray = trayIds().length;
+  const ready = S.state.incoming;
+  tabbar = h('nav.tabbar', {}, TABS.map(([k, ico, label]) => h('button.tab' + (k === active ? '.active' : ''), { onclick: () => { sfx('tick', 0.2); nav(k); } },
+    h('span.ico', {}, ico), h('span.txt', {}, label),
+    k === 'album' && tray ? h('span.dot', {}, String(tray)) : null,
+    k === 'packs' && S.state.packs ? h('span.dot', {}, String(S.state.packs)) : null,
+    k === 'trade' && ready ? h('span.dot', {}, String(ready)) : null)));
+  return tabbar;
+}
+
+// ================================================================ Halle (Startseite)
+function homeScreen(nav) {
+  const root = h('div.screen.with-tabs');
+  const hall = fill(h('img.hall', { alt: '' }), spreadUrl('hall'));
+  const pct = Math.round((pastedCount() / TOTAL) * 100);
+  const tray = trayIds().length;
+  const readyCh = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id)).length;
+  const countdown = h('span', {}, fmtCountdown(msToZurichMidnight()));
+  const t = setInterval(() => { countdown.textContent = fmtCountdown(msToZurichMidnight()); }, 1000);
+
+  const cover = h('div.cover', {}, fill(h('img', { alt: '' }), spreadUrl('cover')));
+  const albumCard = h('button.card.panel.album-card', { onclick: () => nav('album') },
+    cover,
+    h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: 0 } },
+      h('div.label', {}, 'Mein Album'),
+      h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '2px' } }, h('div.display.big-num.num', {}, String(pct)), h('div.display', { style: { fontSize: '28px', color: 'var(--orange)' } }, '%')),
+      h('div.small.muted', {}, `${pastedCount()} von ${TOTAL} eingeklebt`),
+      h('div.bar', {}, h('i', { style: { width: pct + '%' } })),
+      h('div.small.muted', {}, `${duplicateTotal()} doppelt zum Tauschen`),
+      tray ? h('div.tray-badge', {}, h('b', {}, String(tray)), 'ZUM EINKLEBEN') : h('div.small', { style: { marginTop: 'auto', color: 'var(--champagne)' } }, 'Album öffnen ›')));
+
+  const packCard = h('button.card.panel.pack-card', { onclick: () => nav('packs') },
+    h('div.label', {}, 'Päckli'),
+    h('div.display.num', { style: { fontSize: '58px' } }, String(S.state.packs)),
+    h('div.btn.small', {}, S.state.packs ? 'Öffnen ⚡' : 'Mehr holen'),
+    h('div', {}, h('div.label.dim', { style: { fontSize: '8px' } }, 'Neue in'), h('div', { style: { fontWeight: 900, fontVariantNumeric: 'tabular-nums' } }, countdown)));
+
+  const tile = (ico, title, sub, reward, done, color, onclick) => h('button.tile.panel' + (done ? '.done' : ''), { onclick },
+    h('div.ico', {}, ico), h('div', { style: { minWidth: 0 } }, h('div', { style: { fontWeight: 900, fontSize: '13px' } }, title), h('div.small.muted', {}, sub)),
+    h('div.reward.display', { style: { color: done ? 'var(--text2)' : color } }, reward));
+
+  const daily = h('div.daily', {},
+    tile('❓', 'QUIZ', S.state.quizDone ? 'Erledigt' : 'Heute neu', '+1', S.state.quizDone, 'var(--cyan)', () => nav('quiz')),
+    tile('🎡', 'GLÜCKSRAD', S.state.wheelDone ? 'Morgen wieder' : 'Jetzt drehen', '★', S.state.wheelDone, 'var(--gold)', () => nav('wheel')),
+    tile('🎯', 'CHALLENGES', `${S.state.claimed.length}/${CHALLENGES.length} geschafft`, '›', false, 'var(--lime)', () => nav('challenges')));
+
+  const ticker = h('div.ticker', {}, h('span', {}, [
+    'GRIZZLYS STICKERALBUM 2026/27', `${TOTAL} STICKER + 8 SPEZIAL`, 'JEDEN TAG 3 GRATIS-PÄCKLI', 'GOLD-KOLLEKTION & FIZZY BROS',
+    'TAUSCHE DEINE DOPPELTEN', 'HOPP GRIZZLYS!', `DEIN STAND: ${pct}%`].join('   +++   ')));
+
+  root.append(
+    h('div.backdrop', {}, hall),
+    h('div.topbar', {},
+      h('div.brand', {}, h('div.display', {}, 'Grizzlys'), h('div.sub', {}, h('div.label.dim', { style: { fontSize: '9px' } }, 'Stickeralbum'), h('div.label', {}, 'Saison 26/27'))),
+      h('div.spacer'),
+      h('span.chip', { title: 'Tage in Folge' }, '🔥 ', String(S.state.streak)),
+      h('button.chip', { onclick: screens.redeemDialog }, '🎟️ CODE'),
+      levelRing(level(), levelProgress())),
+    h('div.home-grid', {}, albumCard, packCard, daily),
+    ticker);
+
+  let pending = 0;
+  const off = onChange(() => {
+    if (pending) return;
+    pending = requestAnimationFrame(() => { pending = 0; if (current === root && !document.querySelector('.modal')) nav('home'); });
+  });
+  root.cleanup = () => { clearInterval(t); off(); cancelAnimationFrame(pending); };
+  return root;
+}
+
+// Sitzung laeuft ab oder wird ungueltig -> zurueck zum Login
+sb.onAuth((s) => { if (!s) { clearImages(); document.body.classList.remove('in-app'); } });
+
+// Wenn das Fenster wieder sichtbar wird: Stand neu laden (neuer Tag, Tausch-Angebote)
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !S.profile || S.profile.status !== 'approved' || !sb.currentSession()) return;
+  try {
+    const st = await sb.rpc('get_state');
+    apply(st);
+    if (st.message) toast(st.message, 4500);
+  } catch (e) {
+    if (/nicht_freigegeben/.test(String(e.message))) location.reload();
+  }
+});
+
+// Level-Up erkennen
+let lastLevel = null;
+onChange(() => {
+  const l = level();
+  if (lastLevel !== null && l > lastLevel) {
+    sfx('win'); buzz([40, 30, 80]);
+    sparks(innerWidth / 2, innerHeight / 2, { count: 100, colors: ['#ffcc4d', '#fff', '#ff9e2e'] });
+    toast(`LEVEL UP! Level ${l}`, 3000);
+  }
+  lastLevel = l;
+});
+
+boot().catch((e) => errorScreen(errText(e)));
