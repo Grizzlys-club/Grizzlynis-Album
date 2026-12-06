@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Sicherheitstests fuer supabase/001_schema.sql gegen eine lokale Postgres-Datenbank.
+
+Aufruf: python3 tests/security_test.py "<psql-Verbindungsargumente>"
+Jeder Test laeuft als echte Rolle (anon / authenticated) mit gefaelschten JWT-Claims,
+genau wie PostgREST bei Supabase.
+"""
+import json, subprocess, sys, uuid
+
+PSQL = sys.argv[1] if len(sys.argv) > 1 else "-h /tmp/pg -p 5433 -U postgres -d t"
+passed = failed = 0
+
+
+def run(sql, role=None, sub=None, aal="aal1", email=None):
+    pre = ""
+    if role:
+        claims = {"role": role, "aal": aal}
+        if sub:
+            claims["sub"] = str(sub)
+        if email:
+            claims["email"] = email
+        pre = f"set role {role}; select set_config('request.jwt.claims', '{json.dumps(claims)}', false);\n"
+    p = subprocess.run(f"psql {PSQL} -X -q -t -A -v ON_ERROR_STOP=1",
+                       input=pre + sql, shell=True, capture_output=True, text=True)
+    out = [l for l in p.stdout.strip().splitlines() if l.strip() and l.strip() != "set_config" and not l.startswith("{\"role")]
+    return p.returncode == 0, "\n".join(out), p.stderr.strip()
+
+
+def expect(name, ok_expected, sql, **kw):
+    global passed, failed
+    ok, out, err = run(sql, **kw)
+    good = ok == ok_expected
+    if good:
+        passed += 1
+    else:
+        failed += 1
+    tag = "OK  " if good else "FAIL"
+    detail = (err.splitlines()[-1] if err else out[:120])
+    print(f"{tag} {name}  ->  {'erlaubt' if ok else 'gesperrt'} ({detail[:110]})")
+    return out
+
+
+def new_user(email):
+    uid = uuid.uuid4()
+    run(f"insert into auth.users(id, email, email_confirmed_at) values ('{uid}', '{email}', now());")
+    return uid
+
+
+admin = new_user("barutti52@outlook.com")
+alice = new_user("alice@example.com")   # wird freigegeben
+bob = new_user("bob@example.com")       # bleibt wartend
+carol = new_user("carol@example.com")   # wird freigegeben
+
+print("\n== Anonyme Besucher ==")
+expect("anon liest Profile", False, "select * from public.profiles;", role="anon")
+expect("anon liest Sticker", False, "select * from public.stickers;", role="anon")
+expect("anon ruft get_state", False, "select public.get_state();", role="anon")
+expect("anon ruft admin_users", False, "select public.admin_users();", role="anon")
+expect("anon liest Bilder", True, "select count(*) from storage.objects;", role="anon")  # RLS: 0 Zeilen
+out = run("select count(*) from storage.objects;", role="anon")[1]
+print("     (anon sieht", out, "Bilder)")
+
+print("\n== Admin ohne 2FA ==")
+run("insert into storage.objects(bucket_id, name) values ('album', 'stickers/001.jpg'), ('album', 'spreads/cover.jpg');")
+expect("Admin-Profil automatisch freigegeben", True,
+       "select status from public.profiles where id = auth.uid() and status='approved' and is_admin;", role="authenticated", sub=admin)
+expect("Admin ohne 2FA: Nutzerliste", False, "select public.admin_users();", role="authenticated", sub=admin, aal="aal1")
+expect("Admin ohne 2FA: Freigeben", False, f"select public.admin_set_status('{alice}', 'approved');", role="authenticated", sub=admin, aal="aal1")
+expect("Admin ohne 2FA: Bild hochladen", False,
+       "insert into storage.objects(bucket_id, name) values ('album', 'x.jpg');", role="authenticated", sub=admin, aal="aal1")
+
+print("\n== Wartender Nutzer (bob) ==")
+expect("bob beantragt Zugang", True, "select public.request_access('Bob Muster', 'U13', 'eltern', 'Vater von X');", role="authenticated", sub=bob)
+expect("bob sieht eigenes Profil", True, "select status from public.profiles;", role="authenticated", sub=bob)
+o = run("select count(*) from public.profiles;", role="authenticated", sub=bob)[1]
+print("     bob sieht", o, "Profil(e) (soll 1)")
+o = run("select count(*) from public.stickers;", role="authenticated", sub=bob)[1]
+print("     bob sieht", o, "Sticker-Namen (soll 0)")
+o = run("select count(*) from storage.objects;", role="authenticated", sub=bob)[1]
+print("     bob sieht", o, "Bilder (soll 0)")
+expect("bob oeffnet Paeckli", False, "select public.open_pack();", role="authenticated", sub=bob)
+expect("bob Rangliste", False, "select public.leaderboard();", role="authenticated", sub=bob)
+expect("bob setzt sich selbst frei (UPDATE)", False, "update public.profiles set status='approved' where id=auth.uid();", role="authenticated", sub=bob)
+expect("bob macht sich zum Admin", False, "update public.profiles set is_admin=true where id=auth.uid();", role="authenticated", sub=bob)
+expect("bob schreibt eigene Sticker", False, f"insert into public.user_stickers values ('{bob}', 1, 5, true);", role="authenticated", sub=bob)
+expect("bob ruft private.log", False, "select private.log('x', null, null);", role="authenticated", sub=bob)
+expect("bob ruft private.daily", False, f"select private.daily('{bob}');", role="authenticated", sub=bob)
+expect("bob liest admin_emails", False, "select * from private.admin_emails;", role="authenticated", sub=bob)
+expect("bob liest Quiz-Loesungen", False, "select * from public.quiz_attempts;", role="authenticated", sub=bob)
+expect("bob liest Codes", False, "select * from public.codes;", role="authenticated", sub=bob)
+expect("bob mit gefaelschtem aal2 als Admin", False, "select public.admin_users();", role="authenticated", sub=bob, aal="aal2")
+o = run("select count(*) from public.stickers;", role="authenticated", sub=bob)[1]
+
+print("\n== Admin mit 2FA ==")
+expect("Admin listet Nutzer", True, "select jsonb_array_length(public.admin_users());", role="authenticated", sub=admin, aal="aal2")
+expect("Admin gibt alice frei", True, f"select 1 from (select public.admin_set_status('{alice}', 'approved')) x;", role="authenticated", sub=admin, aal="aal2")
+expect("Admin gibt carol frei", True, f"select 1 from (select public.admin_set_status('{carol}', 'approved')) x;", role="authenticated", sub=admin, aal="aal2")
+expect("Admin sperrt sich selbst", False, f"select public.admin_set_status('{admin}', 'blocked');", role="authenticated", sub=admin, aal="aal2")
+expect("Admin legt Code an", True, "select 1 from (select public.admin_save_code('grizzlys2026', 3, true, null)) x;", role="authenticated", sub=admin, aal="aal2")
+expect("Admin laedt Bild hoch", True, "insert into storage.objects(bucket_id, name) values ('album', 'stickers/002.jpg');", role="authenticated", sub=admin, aal="aal2")
+expect("Protokoll vorhanden", True, "select jsonb_array_length(public.admin_log()) > 2;", role="authenticated", sub=admin, aal="aal2")
+
+print("\n== Freigegebene Nutzerin (alice) ==")
+o = run("select count(*) from public.stickers;", role="authenticated", sub=alice)[1]
+print("     alice sieht", o, "Sticker (soll 159)")
+o = run("select count(*) from storage.objects;", role="authenticated", sub=alice)[1]
+print("     alice sieht", o, "Bilder (soll 3)")
+o = run("select count(*) from public.profiles;", role="authenticated", sub=alice)[1]
+print("     alice sieht", o, "Profil(e) (soll 1, nur ihr eigenes)")
+expect("alice Bild hochladen", False, "insert into storage.objects(bucket_id, name) values ('album', 'hack.jpg');", role="authenticated", sub=alice)
+expect("alice Bild loeschen", True, "delete from storage.objects where name='stickers/001.jpg';", role="authenticated", sub=alice)
+o = run("select count(*) from storage.objects where name='stickers/001.jpg';")[1]
+print("     Bild 001 noch da:", o, "(soll 1)")
+expect("alice get_state", True, "select public.get_state()->>'packs';", role="authenticated", sub=alice)
+for i in range(3):
+    expect(f"alice oeffnet Paeckli {i+1}", True, "select jsonb_array_length(public.open_pack()->'cards');", role="authenticated", sub=alice)
+expect("alice 4. Paeckli (keins mehr)", False, "select public.open_pack();", role="authenticated", sub=alice)
+expect("alice holt Challenge first-pack", True, "select public.claim_challenge('first-pack')->>'reward';", role="authenticated", sub=alice)
+expect("alice holt sie nochmals", False, "select public.claim_challenge('first-pack');", role="authenticated", sub=alice)
+expect("alice holt 'complete' ohne Album", False, "select public.claim_challenge('complete');", role="authenticated", sub=alice)
+expect("alice Code einloesen", True, "select public.redeem_code('Grizzlys2026')->>'reward';", role="authenticated", sub=alice)
+expect("alice Code nochmals", False, "select public.redeem_code('GRIZZLYS2026');", role="authenticated", sub=alice)
+expect("alice falscher Code", False, "select public.redeem_code('GRATIS');", role="authenticated", sub=alice)
+expect("alice Gluecksrad", True, "select public.spin_wheel()->>'index';", role="authenticated", sub=alice)
+expect("alice Gluecksrad nochmals", False, "select public.spin_wheel();", role="authenticated", sub=alice)
+q = expect("alice Quiz holen", True, "select public.get_quiz();", role="authenticated", sub=alice)
+qj = json.loads(q)
+print("     Quiz hat", len(qj["questions"]), "Fragen; Loesungen sichtbar:", qj["solutions"])
+assert "answer" not in json.dumps(qj["questions"]), "Loesung im Quiz sichtbar!"
+expect("alice beantwortet Frage 2 vor 1", False, "select public.answer_quiz(1, 0);", role="authenticated", sub=alice)
+for i in range(5):
+    expect(f"alice beantwortet Frage {i+1}", True, f"select public.answer_quiz({i}, 0)->>'right';", role="authenticated", sub=alice)
+expect("alice beantwortet nochmals", False, "select public.answer_quiz(4, 1);", role="authenticated", sub=alice)
+expect("alice klebt alles ein", True, "select public.paste_stickers(array(select generate_series(1,159)))->'stickers';", role="authenticated", sub=alice)
+expect("alice Traumteam mit fremdem Sticker", False, "select public.set_dream_team(0, 151);", role="authenticated", sub=alice)
+expect("alice Rangliste", True, "select public.leaderboard();", role="authenticated", sub=alice)
+expect("alice sieht Tauschpartner", True, "select public.trade_partners();", role="authenticated", sub=alice)
+o = run("select public.trade_partners();", role="authenticated", sub=alice)[1]
+print("     Partner fuer alice:", o, "(bob wartet -> darf nicht drin sein)")
+assert "Bob" not in o
+
+print("\n== Tauschen ==")
+run(f"insert into public.user_stickers values ('{alice}', 10, 3, true), ('{carol}', 20, 2, true) on conflict (user_id, sticker_id) do update set count = excluded.count;")
+expect("alice bietet bob (wartend) an", False, f"select public.create_trade('{bob}', 10, 20);", role="authenticated", sub=alice)
+expect("alice bietet ohne Doppelten an", False, f"select public.create_trade('{carol}', 99, 20);", role="authenticated", sub=alice)
+expect("alice bietet carol an", True, f"select jsonb_array_length(public.create_trade('{carol}', 10, 20));", role="authenticated", sub=alice)
+tid = run("select id from public.trades limit 1;")[1]
+expect("alice nimmt eigenes Angebot an", False, f"select public.respond_trade('{tid}', true);", role="authenticated", sub=alice)
+expect("bob nimmt fremdes Angebot an", False, f"select public.respond_trade('{tid}', true);", role="authenticated", sub=bob)
+expect("carol nimmt an", True, f"select public.respond_trade('{tid}', true)->0->>'status';", role="authenticated", sub=carol)
+o = run(f"select (select count from public.user_stickers where user_id='{alice}' and sticker_id=10)||'/'||(select count from public.user_stickers where user_id='{alice}' and sticker_id=20)||'/'||(select count from public.user_stickers where user_id='{carol}' and sticker_id=10)||'/'||(select count from public.user_stickers where user_id='{carol}' and sticker_id=20);")[1]
+print("     alice#10/alice#20/carol#10/carol#20 =", o, "(soll 2/x+1/1/1)")
+expect("carol nimmt nochmals an", False, f"select public.respond_trade('{tid}', true);", role="authenticated", sub=carol)
+
+print("\n== Sperren und Loeschen ==")
+expect("Admin sperrt alice", True, f"select 1 from (select public.admin_set_status('{alice}', 'blocked')) x;", role="authenticated", sub=admin, aal="aal2")
+o = run("select count(*) from storage.objects;", role="authenticated", sub=alice)[1]
+print("     gesperrte alice sieht", o, "Bilder (soll 0)")
+expect("gesperrte alice get_state", False, "select public.get_state();", role="authenticated", sub=alice)
+expect("gesperrte alice beantragt neu", False, "select public.request_access('Alice', '', 'andere', '');", role="authenticated", sub=alice)
+expect("Admin loescht bob", True, f"select 1 from (select public.admin_delete_user('{bob}')) x;", role="authenticated", sub=admin, aal="aal2")
+o = run(f"select count(*) from auth.users where id='{bob}';")[1]
+print("     bob noch vorhanden:", o, "(soll 0)")
+
+print("\n== E-Mail-Wechsel auf Admin-Adresse ==")
+eve = new_user("eve@example.com")
+run(f"update auth.users set email='barutti52@outlook.com' where id='{eve}';")
+o = run(f"select is_admin||'/'||status from public.profiles where id='{eve}';")[1]
+print("     eve nach E-Mail-Wechsel:", o, "(soll false/pending)")
+assert o == "false/pending"
+
+print("\n== Funktionen, die anon/authenticated nicht aufrufen duerfen ==")
+o = run("""select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+           where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute');""")[1]
+print("     private Funktionen fuer authenticated:", o)
+expect("nur is_approved/is_admin offen", True, "select 1 where (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated', p.oid, 'execute')) = 2;")
+assert o.count(",") == 1, o
+o = run("""select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+           where n.nspname in ('public','private') and has_function_privilege('anon', p.oid, 'execute');""")[1]
+print("     von anon ausfuehrbar:", o or "(keine)")
+o = run("""select string_agg(c.relname||':'||privilege_type, ', ') from information_schema.role_table_grants g
+           join pg_class c on c.relname=g.table_name where g.table_schema='public' and grantee in ('anon','authenticated');""")[1]
+print("     Tabellenrechte:", o)
+o = run("select string_agg(relname, ', ') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity;")[1]
+print("     Tabellen ohne RLS:", o or "(keine)")
+
+print(f"\n{passed} bestanden, {failed} fehlgeschlagen")
+sys.exit(1 if failed else 0)

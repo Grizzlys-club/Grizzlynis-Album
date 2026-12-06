@@ -1,0 +1,11 @@
+# NIE ins Repo: Kinderfotos, Namen, Schluessel
+*PRIVAT*
+private/
+*.jpg
+*.jpeg
+*.png
+!web/icons/*.png
+*.webp
+.env*
+node_modules/
+.DS_Store
