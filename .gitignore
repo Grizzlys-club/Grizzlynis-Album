@@ -4,7 +4,7 @@ private/
 *.jpg
 *.jpeg
 *.png
-!web/icons/*.png
+!docs/icons/*.png
 *.webp
 .env*
 node_modules/
