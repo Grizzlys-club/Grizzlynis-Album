@@ -1,11 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796586470';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796586470';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796586470';
-import { spreadUrl, stickerUrl, fill, drawSpecialPage, drawSpecialEmpty } from './images.js?v=1796586470';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796586470';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1796586470';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796586961';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796586961';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796586961';
+import { spreadUrl, stickerUrl, fill, drawSpecialPage, drawSpecialEmpty } from './images.js?v=1796586961';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796586961';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1796586961';
 
 let cur = 0;
 let lastDrag = 0;
@@ -100,7 +100,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1796586470').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1796586961').then(({ modal }) => modal((box, close) => {
       box.append(h('h2.display.title', {}, 'Springe zu'), h('div.list', { style: { marginTop: '12px' } },
         SPREADS.map((sp, i) => h('button.row', { onclick: () => { close(); jump(i); } },
           h('div.grow', {}, sp.title), h('span.muted.small', {}, sp.slots.length ? `${sp.slots.filter((s) => isPasted(s[0])).length}/${sp.slots.length}` : '')))));

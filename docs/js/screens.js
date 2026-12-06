@@ -1,9 +1,9 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1796586470';
-import { rpc, signOut } from './sb.js?v=1796586470';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796586470';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796586470';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796586470';
-import { spreadUrl, fill } from './images.js?v=1796586470';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1796586961';
+import { rpc, signOut } from './sb.js?v=1796586961';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1796586961';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1796586961';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS } from './data.js?v=1796586961';
+import { spreadUrl, fill } from './images.js?v=1796586961';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {

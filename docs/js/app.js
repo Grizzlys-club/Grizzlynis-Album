@@ -1,16 +1,16 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1796586470';
-import { GOOGLE_LOGIN } from './config.js?v=1796586470';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796586470';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796586470';
-import { TOTAL, CHALLENGES } from './data.js?v=1796586470';
-import { spreadUrl, fill, clearImages } from './images.js?v=1796586470';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796586470';
-import { albumScreen, openAt } from './album.js?v=1796586470';
-import { packsScreen } from './packs.js?v=1796586470';
-import { playIntro } from './intro.js?v=1796586470';
-import * as screens from './screens.js?v=1796586470';
-import { adminScreen } from './admin.js?v=1796586470';
+import * as sb from './sb.js?v=1796586961';
+import { GOOGLE_LOGIN } from './config.js?v=1796586961';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796586961';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796586961';
+import { TOTAL, CHALLENGES } from './data.js?v=1796586961';
+import { spreadUrl, fill, clearImages } from './images.js?v=1796586961';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796586961';
+import { albumScreen, openAt } from './album.js?v=1796586961';
+import { packsScreen } from './packs.js?v=1796586961';
+import { playIntro } from './intro.js?v=1796586961';
+import * as screens from './screens.js?v=1796586961';
+import { adminScreen } from './admin.js?v=1796586961';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -302,7 +302,7 @@ function homeScreen(nav, opts = {}) {
     : S.state.packs > 0 ? `${S.state.packs} Päckli bereit zum Öffnen`
       : !S.state.wheelDone ? 'Glücksrad dreht heute noch gratis' : 'Hol dir Päckli mit Quiz und Challenges';
   const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null, 'Quiz bringt +1 Päckli',
-    'Fizzy Bros Trio: der seltenste Sticker im Album', 'Gold-Sticker von Ayron, Elia, Levin und Jarin', 'Doppelte mit Kollegen tauschen']
+    'Fizzy Bros Trio: der seltenste Sticker im Album', 'Neu: 9 Gold-Sticker in der Gold-Kollektion', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
     .filter(Boolean).join('     ●     ');
 
   const top = h('div.topbar', {},
