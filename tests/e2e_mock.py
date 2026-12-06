@@ -289,8 +289,10 @@ with sync_playwright() as p:
       nap(6)
       shot(kid, "16_album_eingeklebt")
       kid.locator(".arrow").last.click()
-      nap(0.3)
-      shot(kid, "17_album_blaettern")
+      kid.wait_for_selector(".curl", timeout=8000)
+      for k in range(4):
+          nap(0.18)
+          shot(kid, f"17_album_blaettern_{k}")
       nap(0.8)
       shot(kid, "18_album_seite2")
       # Code einloesen, weitere Paeckli

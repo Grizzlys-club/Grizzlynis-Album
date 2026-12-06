@@ -1,16 +1,16 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1796570964';
-import { GOOGLE_LOGIN } from './config.js?v=1796570964';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796570964';
-import { S, loadAll, apply, onChange, pastedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796570964';
-import { TOTAL, CHALLENGES } from './data.js?v=1796570964';
-import { spreadUrl, fill, clearImages } from './images.js?v=1796570964';
-import { levelRing } from './components.js?v=1796570964';
-import { albumScreen, openAt } from './album.js?v=1796570964';
-import { packsScreen } from './packs.js?v=1796570964';
-import { playIntro } from './intro.js?v=1796570964';
-import * as screens from './screens.js?v=1796570964';
-import { adminScreen } from './admin.js?v=1796570964';
+import * as sb from './sb.js?v=1796582588';
+import { GOOGLE_LOGIN } from './config.js?v=1796582588';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796582588';
+import { S, loadAll, apply, onChange, pastedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796582588';
+import { TOTAL, CHALLENGES } from './data.js?v=1796582588';
+import { spreadUrl, fill, clearImages } from './images.js?v=1796582588';
+import { levelRing } from './components.js?v=1796582588';
+import { albumScreen, openAt } from './album.js?v=1796582588';
+import { packsScreen } from './packs.js?v=1796582588';
+import { playIntro } from './intro.js?v=1796582588';
+import * as screens from './screens.js?v=1796582588';
+import { adminScreen } from './admin.js?v=1796582588';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }

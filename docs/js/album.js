@@ -1,10 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796570964';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796570964';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796570964';
-import { spreadUrl, stickerUrl, fill } from './images.js?v=1796570964';
-import { stickerThumb, showSticker } from './components.js?v=1796570964';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1796582588';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, TOTAL } from './data.js?v=1796582588';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, onChange, errText } from './store.js?v=1796582588';
+import { spreadUrl, stickerUrl, fill } from './images.js?v=1796582588';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1796582588';
+import { stickerThumb, showSticker } from './components.js?v=1796582588';
 
 let cur = 0;
 let lastDrag = 0;
@@ -89,26 +90,14 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1796570964').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1796582588').then(({ modal }) => modal((box, close) => {
       box.append(h('h2.display.title', {}, 'Springe zu'), h('div.list', { style: { marginTop: '12px' } },
         SPREADS.map((sp, i) => h('button.row', { onclick: () => { close(); jump(i); } },
           h('div.grow', {}, sp.title), h('span.muted.small', {}, sp.slots.length ? `${sp.slots.filter((s) => isPasted(s[0])).length}/${sp.slots.length}` : '')))));
     }));
   }
 
-  // ---------------------------------------------------------- Umblaettern
-  function makeLeaf(dir, target) {
-    const leaf = h('div.leaf');
-    const front = h('div.face.front', {}, buildSpread(cur));
-    const back = h('div.face.back', {}, buildSpread(target));
-    front.firstChild.classList.add(dir > 0 ? 'clip-right' : 'clip-left');
-    back.firstChild.classList.add(dir > 0 ? 'clip-left' : 'clip-right');
-    const shade = h('div.shade', { style: { background: `linear-gradient(${dir > 0 ? 270 : 90}deg, rgba(0,0,0,.45), transparent 50%)` } });
-    front.append(shade);
-    leaf.append(front, back);
-    return { leaf, shade };
-  }
-
+  // ---------------------------------------------------------- Umblaettern (Papier biegt sich)
   function prepareBase(dir, target) {
     clear(base);
     const a = buildSpread(dir > 0 ? cur : target);
@@ -118,35 +107,49 @@ export function albumScreen(nav) {
     base.append(a, b);
   }
 
-  function animateLeaf(leaf, shade, from, to, ms) {
+  async function makeLeaf(dir, target) {
+    const leaf = await buildLeaf(W, H, dir, cur, target);
+    return leaf;
+  }
+
+  function attach(leaf, dir, target) {
+    prepareBase(dir, target);
+    book.append(leaf.cast, leaf.el);
+  }
+  function detach(leaf) { leaf.el.remove(); leaf.cast.remove(); }
+
+  function animateLeaf(leaf, from, to, ms) {
     return new Promise((resolve) => {
       const t0 = performance.now();
       (function step(now) {
         const k = Math.min(1, (now - t0) / ms);
-        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        const a = from + (to - from) * e;
-        leaf.style.transform = `rotateY(${a}deg)`;
-        shade.style.opacity = String(Math.min(1, Math.abs(Math.sin((a * Math.PI) / 180)) * 1.2));
+        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        leaf.set(from + (to - from) * e);
         if (k < 1) requestAnimationFrame(step); else resolve();
       })(t0);
     });
   }
 
-  async function flip(dir, ms = 650) {
+  function prefetch() {
+    const bw = bmpWidth(W);
+    preload(cur, bw); preload(cur + 1, bw); preload(cur - 1, bw);
+  }
+
+  async function flip(dir, ms = 900) {
     const target = cur + dir;
     if (busy || target < 0 || target >= SPREADS.length) return;
     busy = true;
     hideTray();
-    prepareBase(dir, target);
-    const { leaf, shade } = makeLeaf(dir, target);
-    book.append(leaf);
+    const leaf = await makeLeaf(dir, target);
+    attach(leaf, dir, target);
     sfx('flip', 0.6);
-    await animateLeaf(leaf, shade, 0, dir > 0 ? -180 : 180, ms);
-    leaf.remove();
+    await animateLeaf(leaf, 0, 1, ms);
+    detach(leaf);
     cur = target;
     renderBase();
     renderSides();
     busy = false;
+    prefetch();
   }
 
   async function jump(target) {
@@ -165,13 +168,13 @@ export function albumScreen(nav) {
     busy = false;
   }
 
-  // Ziehen mit dem Finger
+  // Ziehen mit dem Finger: die Ecke folgt dem Finger
   let drag = null;
   book.addEventListener('pointerdown', (e) => {
     if (busy || e.target.closest('.slot.pending')) return;
-    drag = { x: e.clientX, y: e.clientY, started: false, id: e.pointerId };
+    drag = { x: e.clientX, y: e.clientY, started: false, id: e.pointerId, p: 0 };
   });
-  book.addEventListener('pointermove', (e) => {
+  book.addEventListener('pointermove', async (e) => {
     if (!drag || drag.id !== e.pointerId) return;
     const dx = e.clientX - drag.x;
     if (!drag.started) {
@@ -182,30 +185,28 @@ export function albumScreen(nav) {
       book.setPointerCapture(e.pointerId);
       busy = true;
       hideTray();
-      prepareBase(dir, target);
-      const parts = makeLeaf(dir, target);
-      book.append(parts.leaf);
-      drag = { ...drag, started: true, dir, target, ...parts };
+      drag.started = true; drag.dir = dir; drag.target = target;
+      const d = drag;
+      d.leafP = makeLeaf(dir, target).then((leaf) => { d.leaf = leaf; attach(leaf, dir, target); leaf.set(d.p); return leaf; });
+      sfx('flip', 0.4);
     }
-    const k = Math.max(0, Math.min(1, (-dx * drag.dir) / (W * 0.7)));
-    const a = drag.dir > 0 ? -180 * k : 180 * k;
-    drag.angle = a;
-    drag.leaf.style.transform = `rotateY(${a}deg)`;
-    drag.shade.style.opacity = String(Math.min(1, Math.abs(Math.sin((a * Math.PI) / 180)) * 1.2));
+    drag.p = Math.max(0, Math.min(1, (-dx * drag.dir) / (W * 0.75)));
+    if (drag.leaf) drag.leaf.set(drag.p);
   });
   const end = async () => {
     if (!drag) return;
     const d = drag; drag = null;
     if (!d.started) return;
     lastDrag = Date.now();
-    const done = Math.abs(d.angle || 0) > 60;
-    sfx('flip', 0.5);
-    await animateLeaf(d.leaf, d.shade, d.angle || 0, done ? (d.dir > 0 ? -180 : 180) : 0, 280);
-    d.leaf.remove();
+    const leaf = await d.leafP;
+    const done = d.p > 0.33;
+    await animateLeaf(leaf, d.p, done ? 1 : 0, done ? 520 : 300);
+    detach(leaf);
     if (done) cur = d.target;
     renderBase();
     renderSides();
     busy = false;
+    prefetch();
   };
   book.addEventListener('pointerup', end);
   book.addEventListener('pointercancel', end);
@@ -313,5 +314,6 @@ export function albumScreen(nav) {
   layout();
   renderBase();
   renderSides();
+  setTimeout(prefetch, 600);
   return root;
 }

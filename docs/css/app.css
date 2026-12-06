@@ -74,7 +74,7 @@ a { color: var(--orange-hot); }
   background: linear-gradient(180deg, var(--orange-hot), var(--orange) 45%, var(--orange-deep));
   clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.5); overflow: hidden; transition: transform .12s, filter .12s; }
-.btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+.btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: 0; transform: translateX(-160%); will-change: transform;
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 5s infinite; }
 .btn:active { transform: scale(.96); filter: brightness(1.1); }
 .btn.ghost { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
@@ -84,7 +84,7 @@ a { color: var(--orange-hot); }
 .btn.red { background: linear-gradient(180deg, #ff9a9a, var(--red) 45%, #a41f1f); }
 .btn.small { padding: 7px 14px; font-size: 12px; }
 .btn.block { width: 100%; }
-@keyframes sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@keyframes sheen { 0%, 70% { transform: translateX(-160%); } 100% { transform: translateX(330%); } }
 
 .iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
   background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); font-size: 18px; }
@@ -179,10 +179,12 @@ h2.title { margin: 0; font-size: 30px; }
 .stk.empty { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #15161c 0 8px, #191a21 8px 16px); box-shadow: inset 0 0 0 2px rgba(255,255,255,.08); }
 .stk.empty b { font-size: 22px; color: rgba(255,255,255,.35); font-style: italic; }
 .stk .missing-img, .slot .missing-img { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 11px; font-weight: 800; color: var(--text2); background: #1a1b22; }
-.shiny::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
-  background: linear-gradient(115deg, transparent 20%, rgba(255,0,150,.5) 35%, rgba(255,230,0,.55) 45%, rgba(0,255,200,.5) 55%, rgba(80,120,255,.5) 65%, transparent 80%);
-  background-size: 300% 300%; animation: foil 4s ease-in-out infinite alternate; }
-@keyframes foil { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+.shiny { overflow: hidden; }
+.shiny::after { content: ""; position: absolute; top: -50%; bottom: -50%; left: -50%; width: 200%; pointer-events: none; mix-blend-mode: screen; opacity: .5;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,0,150,.35) 40%, rgba(255,230,0,.45) 47%, rgba(0,255,200,.4) 54%, rgba(80,120,255,.35) 61%, transparent 70%);
+  transform: translateX(-40%); will-change: transform; animation: foil 4.5s ease-in-out infinite alternate; }
+@keyframes foil { to { transform: translateX(40%); } }
+.slot.shiny::after { animation: none; opacity: .3; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
 
 /* ---------- Album ---------- */
@@ -405,3 +407,18 @@ h2.title { margin: 0; font-size: 30px; }
   .album-card .cover { height: 200px; }
   .cols, .quiz { grid-template-columns: 1fr; }
 }
+
+/* ---------- Realistisches Umblaettern ---------- */
+.book { perspective: 2200px; perspective-origin: 50% 40%; transform-style: preserve-3d;
+  box-shadow: 0 30px 70px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.6); border-radius: 4px; }
+.book::before, .book::after { content: ""; position: absolute; top: 1%; bottom: 1%; width: 7px; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #e9e1d2 0 1px, #b9ae9a 1px 2px); border-radius: 2px; }
+.book::before { left: -6px; } .book::after { right: -6px; }
+.book .page-layer { z-index: 1; }
+.curl { position: absolute; top: 0; z-index: 4; transform-style: preserve-3d; pointer-events: none; }
+.curl .strip { position: absolute; top: 0; transform-style: preserve-3d; will-change: transform; }
+.curl .sface { position: absolute; inset: 0; background-repeat: no-repeat; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.curl .sface.back { transform: rotateY(180deg); }
+.curl .sshade { position: absolute; inset: 0; background: #000; opacity: 0; }
+.curl .sface.back .sshade { background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.15)); }
+.cast { position: absolute; top: 0; z-index: 3; pointer-events: none; opacity: 0; }
