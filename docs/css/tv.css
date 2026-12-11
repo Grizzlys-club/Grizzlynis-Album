@@ -530,3 +530,9 @@ body { background: var(--bg); }
 .st-col small { font-size: 10px; font-weight: 800; } .st-col span { font-size: 9px; color: var(--text2, #999); white-space: nowrap; }
 .st-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 700px) { .st-two { grid-template-columns: 1fr; } .st-col span { font-size: 7px; } }
+
+/* Admin-Tabs: auf schmalen Bildschirmen seitlich wischen statt aus dem Bild ragen */
+.segmented { max-width: calc(100vw - 150px); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+.segmented::-webkit-scrollbar { display: none; }
+.segmented button { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 760px) { .segmented button { padding: 7px 10px; font-size: 12px; } }

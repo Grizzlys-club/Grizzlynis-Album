@@ -3,10 +3,10 @@
 //   1. Videolaenge  2. Tagescode (Finger am Anfang)  3. Du bist zu sehen  4. Bewegung  5. Ball bzw. Dauer
 // Das Video wird nirgends gespeichert und nie hochgeladen. Der Server vergibt Aufgabe, Code und
 // Einmal-Schluessel, zaehlt die Versuche (3 pro Tag) und prueft die Messwerte noch einmal selbst.
-import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1797027946';
-import { rpc } from './sb.js?v=1797027946';
-import { S, apply, errText } from './store.js?v=1797027946';
-import { header } from './components.js?v=1797027946';
+import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1797029417';
+import { rpc } from './sb.js?v=1797029417';
+import { S, apply, errText } from './store.js?v=1797029417';
+import { header } from './components.js?v=1797029417';
 
 export const TASKS = [
   ['Ball hochhalten', 'Ball 10 Mal mit der Schaufel hochhalten, ohne dass er den Boden berührt.', 'Die KI zählt die Ballflüge: mindestens 10.', '⤴︎'],

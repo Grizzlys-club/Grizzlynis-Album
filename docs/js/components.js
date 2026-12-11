@@ -1,7 +1,7 @@
-import { h, modal } from './ui.js?v=1797027946';
-import { S, meta, count } from './store.js?v=1797027946';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797027946';
-import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js?v=1797027946';
+import { h, modal } from './ui.js?v=1797029417';
+import { S, meta, count } from './store.js?v=1797029417';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797029417';
+import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js?v=1797029417';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -66,7 +66,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797027946';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797029417';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {
