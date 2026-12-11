@@ -1,9 +1,10 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797026096';
-import { rpc, uploadImage, listImages } from './sb.js?v=1797026096';
-import { errText } from './store.js?v=1797026096';
-import { header } from './components.js?v=1797026096';
-import { clearImages } from './images.js?v=1797026096';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797027521';
+import { rpc, uploadImage, listImages } from './sb.js?v=1797027521';
+import { errText } from './store.js?v=1797027521';
+import { header } from './components.js?v=1797027521';
+import { clearImages } from './images.js?v=1797027521';
+import { statsPanel, eventsPanel } from './social.js?v=1797027521';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -16,7 +17,7 @@ export function adminScreen(nav) {
   root.append(header('Admin', { back: () => nav('more'), right: seg }), body);
   let users = [];
 
-  const tabs = [['requests', 'Anfragen'], ['members', 'Mitglieder'], ['codes', 'Codes'], ['images', 'Bilder'], ['log', 'Protokoll']];
+  const tabs = [['requests', 'Anfragen'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['log', 'Protokoll']];
   function renderTabs() {
     const pending = users.filter((u) => u.status === 'pending').length;
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));
@@ -31,6 +32,8 @@ export function adminScreen(nav) {
       if (t === 'requests' || t === 'members') { const u = await rpc('admin_users'); if (my !== seq) return; users = u; renderTabs(); renderUsers(); }
       else if (t === 'codes') { const c = await rpc('admin_codes'); if (my === seq) renderCodes(c); }
       else if (t === 'images') renderImages();
+      else if (t === 'stats') { if (my === seq) await statsPanel(body); }
+      else if (t === 'events') { if (my === seq) await eventsPanel(body); }
       else { const l = await rpc('admin_log'); if (my === seq) renderLog(l); }
     } catch (e) { if (my === seq) clear(body).append(h('div.error', {}, errText(e))); }
   }

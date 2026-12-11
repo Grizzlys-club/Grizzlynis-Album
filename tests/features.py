@@ -51,7 +51,7 @@ with sync_playwright() as p:
         pg.evaluate("window.__nav('packs', { special: true })"); pg.wait_for_timeout(4500); shot("06_spezialpaeckli")
         pg.mouse.click(vw//2, vh//2); pg.wait_for_timeout(1500); shot("07_spezial_weiter")
         pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.SPREADS.findIndex((x) => x.kind === 'legends')); window.__nav('album'); }})()"); pg.wait_for_timeout(2200); shot("08_album_legenden")
-        pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.SPREADS.findIndex((x) => x.kind === 'events')); window.__nav('album'); }})()"); pg.wait_for_timeout(2200); shot("09_album_events")
+        pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.SPREADS.findIndex((x) => x.kind === 'ev:weihnachten')); window.__nav('album'); }})()"); pg.wait_for_timeout(2200); shot("09_album_events")
         pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); a.openAt(2); window.__nav('album'); }})()"); pg.wait_for_timeout(2200); shot("10_album_holo")
         pg.evaluate("window.__nav('home')"); pg.wait_for_timeout(600)
         pg.locator(".bell").click(); pg.wait_for_timeout(600); shot("11_mitteilungen")

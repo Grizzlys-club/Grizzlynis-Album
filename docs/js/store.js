@@ -1,13 +1,13 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1797026096';
-import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797026096';
+import { rpc, select } from './sb.js?v=1797027521';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797027521';
 
 export const S = {
   profile: null,
   meta: new Map(),     // id -> { kind, caption, landscape, has_image }
   counts: new Map(),   // id -> { c, p }
-  state: { packs: 0, streak: 0, opened: 0, team: 0, quizDone: false, wheelDone: false, bonusXP: 0, dreamTeam: [0, 0, 0, 0, 0, 0], claimed: [], incoming: 0, specialPacks: 0, skillDone: false, event: null, oneOfOne: null },
+  state: { packs: 0, streak: 0, opened: 0, team: 0, quizDone: false, wheelDone: false, bonusXP: 0, dreamTeam: [0, 0, 0, 0, 0, 0], claimed: [], incoming: 0, specialPacks: 0, skillDone: false, event: null, oneOfOne: null, duelTurn: 0, avatar: null },
 };
 
 const listeners = new Set();
@@ -20,7 +20,7 @@ export function apply(st) {
   if (s.stickers) {
     S.counts = new Map(s.stickers.map(([id, c, p]) => [id, { c, p }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar']) {
     if (k in s) S.state[k] = s[k];
   }
   emit();
@@ -103,6 +103,11 @@ const MSG = {
   bestaetigung_falsch: 'Bestätigungswort stimmt nicht.',
   sticker_nicht_eingeklebt: 'Nur eingeklebte Spieler können ins Traumteam.',
   keine_spezial_paeckli: 'Du hast kein Spezial-Päckli. Komm 7 Tage in Folge!',
+  nicht_eingeklebt: 'Diesen Sticker hast du noch nicht eingeklebt.',
+  zu_viele_duelle: 'Heute hast du schon 5 Duelle gestartet. Morgen wieder!',
+  duell_laeuft: 'Mit dieser Person läuft schon ein Duell.',
+  kein_duell: 'Dieses Duell ist schon vorbei.',
+  falsche_reihenfolge: 'Bitte lade die Seite neu.',
   heute_schon_skill: 'Die Skill-Aufgabe hast du heute schon geschafft. Morgen wieder!',
   keine_versuche: 'Heute keine Versuche mehr (3 pro Tag). Morgen wieder!',
   schon_geprueft: 'Dieser Versuch wurde schon geprüft.',

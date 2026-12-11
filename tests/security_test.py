@@ -209,6 +209,46 @@ o = run("select count(*) from generate_series(1,2000) g where private.random_spe
 print("     Holo-Anteil im Spezial-Pool (von 2000):", o)
 assert 200 < int(o) < 800, o
 
+print("\n== Duell, Profilbild, Wochenrangliste, Statistik, Push ==")
+run(f"update public.profiles set status='approved' where id = '{admin}';")
+expect("Profilbild nur mit eingeklebtem Sticker", False, "select public.set_avatar(150);", role="authenticated", sub=carol)
+run(f"insert into public.user_stickers(user_id, sticker_id, count, pasted) values ('{carol}', 150, 1, true) on conflict (user_id, sticker_id) do update set pasted = true, count = 1;")
+expect("Profilbild mit eigenem Sticker", True, "select public.set_avatar(150);", role="authenticated", sub=carol)
+expect("Duell gegen sich selbst", False, f"select public.duel_create('{carol}');", role="authenticated", sub=carol)
+expect("Duell gegen gesperrte", False, f"select public.duel_create('{alice}');", role="authenticated", sub=carol)
+did = run(f"select public.duel_create('{admin}')->>'id';", role="authenticated", sub=carol)[1]
+expect("zweites offenes Duell mit gleichem Gegner", False, f"select public.duel_create('{admin}');", role="authenticated", sub=carol)
+expect("Duell: Fragen ohne Loesungen", True, f"select (public.duel_play('{did}')->'questions'->0->>'answer') is null;", role="authenticated", sub=carol)
+expect("Duell: fremdes Duell", False, f"select public.duel_play('{did}');", role="authenticated", sub=alice)
+for i in range(5):
+    run(f"select public.duel_answer('{did}', {i}, 0);", role="authenticated", sub=carol)
+expect("Duell: Antwort ausser Reihe", False, f"select public.duel_answer('{did}', 0, 0);", role="authenticated", sub=carol)
+run(f"select public.duel_play('{did}');", role="authenticated", sub=admin)
+for i in range(5):
+    run(f"select public.duel_answer('{did}', {i}, 1);", role="authenticated", sub=admin)
+o = run(f"select status || '/' || (winner is not null or c_correct = o_correct)::text from public.duels where id = '{did}';")[1]
+print("     Duell-Ergebnis:", o, "(soll fertig/true)")
+assert o == "fertig/true", o
+expect("Duell-Tabelle nicht direkt lesbar", False, "select count(*) from public.duels;", role="authenticated", sub=carol)
+expect("Statistik nur Admin mit 2FA", False, "select public.admin_stats();", role="authenticated", sub=admin)
+expect("Statistik fuer Kind", False, "select public.admin_stats();", role="authenticated", sub=carol, aal="aal2")
+expect("Statistik Admin 2FA", True, "select public.admin_stats() ? 'days';", role="authenticated", sub=admin, aal="aal2")
+expect("Event-Daten aendern nur Admin", False, "select public.admin_set_event('sommer', '2027-07-01', '2027-08-01');", role="authenticated", sub=carol, aal="aal2")
+expect("Event-Daten Admin", True, "select jsonb_array_length(public.admin_set_event('sommer', '2027-07-01', '2027-08-10')) >= 6;", role="authenticated", sub=admin, aal="aal2")
+expect("Wochenrangliste", True, "select (public.leaderboard() ? 'week');", role="authenticated", sub=carol)
+expect("push_config geheim", False, "select hook_secret from public.push_config;", role="authenticated", sub=carol)
+expect("Push-Dienst ohne Geheimnis", False, "select public.push_service('config', 'falsch');", role="authenticated", sub=carol)
+expect("Push-Dienst nicht fuer angemeldete", False, "select public.push_service('config', (select hook_secret from public.push_config));", role="authenticated", sub=carol)
+expect("Push-Abo nur https", False, """select public.push_subscribe('{"endpoint":"http://boese.ch/x","keys":{"p256dh":"a","auth":"b"}}', '{}');""", role="authenticated", sub=carol)
+expect("Push-Abo", True, """select (public.push_subscribe('{"endpoint":"https://push.example.com/abc","keys":{"p256dh":"a","auth":"b"}}', '{"news":false}')->>'ok')::boolean;""", role="authenticated", sub=carol)
+run(f"select private.push_user('{carol}', 'trade', 'Test', 'Hallo', 'home');")
+o = run("select count(*) from public.push_queue where not sent;")[1]
+print("     Push-Warteschlange:", o, "(soll >= 1)")
+assert int(o) >= 1
+expect("Push-Warteschlange nicht lesbar", False, "select count(*) from public.push_queue;", role="authenticated", sub=carol)
+o = run("select private.weekly_prize();")[1]
+print("     Wochenpreis vergeben an:", o)
+
 print("\n== Spezial-Sticker und Zuruecksetzen ==")
 o = run("select count(distinct private.random_special()) from generate_series(1,3000);")[1]
 print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 33)")

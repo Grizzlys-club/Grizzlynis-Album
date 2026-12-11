@@ -1,14 +1,15 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1797026096';
-import { rpc } from './sb.js?v=1797026096';
-import { S, apply, meta } from './store.js?v=1797026096';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1797027521';
+import { rpc } from './sb.js?v=1797027521';
+import { S, apply, meta } from './store.js?v=1797027521';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797027521';
 
 const KEY = 'grz.notify';
 export const TYPES = [
-  ['trade', '⇄', 'Tausch', 'Neue Angebote und angenommene Tausche'],
+  ['trade', '⇄', 'Tausch & Duelle', 'Neue Angebote, angenommene Tausche, Quiz-Duelle'],
   ['packs', '🎁', 'Päckli', 'Neue Gratis-Päckli und Spezial-Päckli'],
-  ['news', '📣', 'Club-News', 'Wenn jemand etwas Seltenes zieht'],
+  ['news', '📣', 'Club-News', 'Seltene Züge und Wochen-Sieger'],
   ['events', '🎄', 'Events', 'Wenn ein Event startet'],
 ];
 let prefs = { trade: true, packs: true, news: true, events: true, system: false };
@@ -24,7 +25,55 @@ export const unread = () => inbox.filter((n) => !n.read).length;
 function saveInbox() { inbox = inbox.slice(0, 40); try { localStorage.setItem(KEY + '.inbox', JSON.stringify(inbox)); } catch { /* */ } listeners.forEach((f) => f()); }
 
 let swReg = null;
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});
+const swReady = 'serviceWorker' in navigator
+  ? navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; return r; }).catch(() => null) : Promise.resolve(null);
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'nav' && /^[a-z]{2,12}$/.test(e.data.route || '') && goTo) goTo(e.data.route);
+});
+
+// ---------------------------------------------------------------- Echte Push-Mitteilungen
+export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+const serverPrefs = () => ({ trade: prefs.trade, packs: prefs.packs, news: prefs.news, events: prefs.events });
+
+export async function pushStatus() {
+  if (!pushSupported()) return 'nein';
+  const reg = await swReady; if (!reg) return 'nein';
+  const sub = await reg.pushManager.getSubscription();
+  return sub && Notification.permission === 'granted' ? 'an' : 'aus';
+}
+async function publicKey() {
+  let k = await rpc('push_public_key');
+  if (!k) {   // Beim allerersten Mal erzeugt der Versand-Dienst die Schluessel selbst
+    await fetch(SUPABASE_URL + '/functions/v1/push', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+    k = await rpc('push_public_key');
+  }
+  return k;
+}
+export async function enablePush() {
+  if (!pushSupported()) throw new Error(/iPhone|iPad/.test(navigator.userAgent) ? 'ios_homescreen' : 'push_nicht_moeglich');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('push_verboten');
+  const reg = await swReady; if (!reg) throw new Error('push_nicht_moeglich');
+  const key = await publicKey(); if (!key) throw new Error('push_server');
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey) {
+    const cur = new Uint8Array(sub.options.applicationServerKey), want = b64(key);
+    if (cur.length !== want.length || cur.some((v, i) => v !== want[i])) { await sub.unsubscribe(); sub = null; }
+  }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+  await rpc('push_subscribe', { p_sub: sub.toJSON(), p_prefs: serverPrefs() });
+  prefs.system = true; save();
+  return true;
+}
+export async function disablePush() {
+  const reg = await swReady; const sub = reg && await reg.pushManager.getSubscription();
+  if (sub) { try { await rpc('push_unsubscribe', { p_endpoint: sub.endpoint }); } catch { /* */ } await sub.unsubscribe(); }
+  prefs.system = false; save();
+}
+async function syncPrefs() {
+  try { const reg = await swReady; const sub = reg && await reg.pushManager.getSubscription(); if (sub) await rpc('push_subscribe', { p_sub: sub.toJSON(), p_prefs: serverPrefs() }); } catch { /* */ }
+}
 
 export function push(type, title, body, route) {
   if (!prefs[type]) return;
@@ -32,7 +81,7 @@ export function push(type, title, body, route) {
   saveInbox();
   const icon = (TYPES.find((t) => t[0] === type) || [])[1] || '🔔';
   banner(icon, title, body, route);
-  if (prefs.system && 'Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+  if (prefs.system && !pushOn && 'Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
     const opt = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: type, data: { route } };
     if (swReg && swReg.showNotification) swReg.showNotification(title, opt).catch(() => {});
     else try { new Notification(title, opt); } catch { /* */ }
@@ -40,6 +89,8 @@ export function push(type, title, body, route) {
 }
 
 let goTo = null;
+let pushOn = false;
+pushStatus().then((s) => { pushOn = s === 'an'; if (pushOn) syncPrefs(); }).catch(() => {});
 export function setNotifyNav(fn) { goTo = fn; }
 function banner(icon, title, body, route) {
   const el = h('div.nbanner', { onclick: () => { el.remove(); if (route && goTo) goTo(route); } },
@@ -121,22 +172,32 @@ export function openInbox() {
 export function settings() {
   modal((box) => {
     const row = (k, ic, t, d) => {
-      const sw = h('button.switch' + (prefs[k] ? '.on' : ''), { onclick: () => { prefs[k] = !prefs[k]; sw.classList.toggle('on', prefs[k]); save(); } }, h('i'));
+      const sw = h('button.switch' + (prefs[k] ? '.on' : ''), { onclick: () => { prefs[k] = !prefs[k]; sw.classList.toggle('on', prefs[k]); save(); syncPrefs(); } }, h('i'));
       return h('div.set-row', {}, h('span', {}, ic), h('div', {}, h('b', {}, t), h('small', {}, d)), sw);
     };
-    const sys = h('button.btn.small' + (prefs.system ? '.ghost' : ''), {
+    const state = h('small.muted', {}, '…');
+    const sys = h('button.btn.small', {
       onclick: async () => {
-        if (!('Notification' in window)) { toast('Dein Browser kann keine Mitteilungen. Tipp: Seite zum Home-Bildschirm hinzufügen.', 5000); return; }
-        const p = await Notification.requestPermission();
-        prefs.system = p === 'granted'; save();
-        sys.textContent = prefs.system ? 'System-Mitteilungen AN ✔︎' : 'Nicht erlaubt';
-        if (prefs.system) push('packs', 'Mitteilungen sind an! 🔔', 'Du bekommst jetzt Infos zu Tausch, Päckli und News.');
+        sys.disabled = true;
+        try {
+          if (pushOn) { await disablePush(); pushOn = false; toast('Push-Mitteilungen aus.'); }
+          else { await enablePush(); pushOn = true; push('packs', 'Push-Mitteilungen sind an! 🔔', 'Du bekommst jetzt Infos – auch wenn die App zu ist.'); }
+        } catch (e) {
+          const m = String(e.message || e);
+          toast(m.includes('ios_homescreen') ? 'Auf dem iPhone/iPad: zuerst unten auf «Teilen» → «Zum Home-Bildschirm», dann die App von dort öffnen und hier erlauben.'
+            : m.includes('push_verboten') ? 'Mitteilungen sind im Browser blockiert. Erlaube sie in den Einstellungen des Browsers.'
+            : 'Push-Mitteilungen gehen auf diesem Gerät gerade nicht.', 7000);
+        }
+        sys.disabled = false; upd();
       },
-    }, prefs.system ? 'System-Mitteilungen AN ✔︎' : 'System-Mitteilungen erlauben');
+    });
+    const upd = () => { sys.textContent = pushOn ? 'Push-Mitteilungen AUSschalten' : '🔔 Push-Mitteilungen einschalten'; sys.classList.toggle('ghost', pushOn);
+      state.textContent = pushOn ? '✔︎ Aktiv auf diesem Gerät – du bekommst Mitteilungen auch, wenn die App geschlossen ist.' : 'Aus – du siehst Mitteilungen nur, solange die App offen ist.'; };
+    pushStatus().then((st) => { pushOn = st === 'an'; upd(); });
     box.append(h('h2.display.title', {}, 'MITTEILUNGEN'),
       h('p.muted', {}, 'Was soll dir das Album melden?'),
       ...TYPES.map(([k, ic, t, d]) => row(k, ic, t, d)),
-      h('div', { style: { marginTop: '14px' } }, sys),
+      h('div', { style: { marginTop: '14px', display: 'grid', gap: '6px' } }, sys, state),
       h('p.muted.small', { style: { marginTop: '8px' } }, 'Auf dem iPhone: zuerst «Zum Home-Bildschirm» hinzufügen, dann erlauben.'));
   });
 }

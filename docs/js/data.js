@@ -25,7 +25,11 @@ export const HOLO_BASE = { 165: 7, 166: 21, 167: 35, 168: 48, 169: 64, 170: 79, 
 export const HOLO_IDS = Object.keys(HOLO_BASE).map(Number);
 export const LEGEND_IDS = [190, 191, 192, 193, 194, 195, 196, 197, 198];
 export const ONE_OF_ONE = 176;
-export const EVENT_IDS = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], finale: [186, 187, 188] };
+// Spieler-Event-Sticker: [Event-Nummer, normaler Spieler-Sticker] (Foto und Name kommen vom Spieler-Sticker)
+export const EVENT_PLAYERS = {'weihnachten': [[210, 11], [211, 32], [212, 40], [213, 61], [214, 72], [215, 82], [216, 97], [217, 112], [218, 147], [219, 15], [220, 25], [221, 39]], 'ostern': [[222, 56], [223, 67], [224, 91], [225, 107], [226, 118], [227, 145]], 'finale': [[228, 9], [229, 28], [230, 43], [231, 52], [232, 70], [233, 81]], 'fasnacht': [[234, 101], [235, 123], [236, 132], [237, 12], [238, 27], [239, 46]], 'turnier': [[240, 51], [241, 68], [242, 83], [243, 104], [244, 119], [245, 148]], 'sommer': [[246, 10], [247, 33], [248, 41], [249, 59], [250, 76], [251, 87]]};
+export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'turnier', 'ostern', 'finale', 'sommer'];
+const EVENT_BASE = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], finale: [186, 187, 188], fasnacht: [200, 201, 202], turnier: [203, 204, 205], sommer: [206, 207, 208] };
+export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, [...EVENT_BASE[e], ...EVENT_PLAYERS[e].map((x) => x[0])]]));
 export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
 export const EXTRA_IDS = [...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE, ...ALL_EVENT_IDS];
 /** Alle Sticker, die nicht im normalen Album (1-151) sind. */
@@ -49,9 +53,18 @@ export const SPREADS = [
   { image: 'spread12', title: 'Trainingscamp', section: -1, kind: 'spread', slots: [] },
   { image: 'special', title: 'Spezial', section: -1, kind: 'special', slots: [[152,0.088,0.215,0.088,0.1718],[153,0.206,0.215,0.088,0.1718],[154,0.324,0.215,0.088,0.1718],[155,0.088,0.425,0.088,0.1718],[160,0.206,0.425,0.088,0.1718],[161,0.324,0.425,0.088,0.1718],[162,0.088,0.635,0.088,0.1718],[163,0.206,0.635,0.088,0.1718],[164,0.324,0.635,0.088,0.1718],[156,0.548,0.55,0.128,0.2499],[157,0.686,0.55,0.128,0.2499],[158,0.824,0.55,0.128,0.2499],[159,0.62,0.205,0.26,0.2661]] },
   { image: 'legends', title: 'Legenden', section: -1, kind: 'legends', slots: [[190,0.088,0.215,0.088,0.1718],[191,0.206,0.215,0.088,0.1718],[192,0.324,0.215,0.088,0.1718],[193,0.088,0.425,0.088,0.1718],[194,0.206,0.425,0.088,0.1718],[195,0.324,0.425,0.088,0.1718],[196,0.088,0.635,0.088,0.1718],[197,0.206,0.635,0.088,0.1718],[198,0.324,0.635,0.088,0.1718],[176,0.64,0.24,0.22,0.4296]] },
-  { image: 'events', title: 'Events', section: -1, kind: 'events', slots: [[180,0.065,0.36,0.1,0.1953],[181,0.2,0.36,0.1,0.1953],[182,0.335,0.36,0.1,0.1953],[183,0.6,0.17,0.08,0.1562],[184,0.71,0.17,0.08,0.1562],[185,0.82,0.17,0.08,0.1562],[186,0.6,0.6,0.08,0.1562],[187,0.71,0.6,0.08,0.1562],[188,0.82,0.6,0.08,0.1562]] },
   { image: 'back', title: 'Rückseite', section: -1, kind: 'back', slots: [] }
 ];
+// Event-Seiten: links die 3 Event-Sticker, rechts die Spieler-Edition
+export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', finale: 'Saisonfinale', sommer: 'Sommer' };
+function eventSlots(ev) {
+  const base = EVENT_BASE[ev], pl = EVENT_PLAYERS[ev].map((x) => x[0]);
+  const slots = base.map((id, i) => [id, 0.065 + i * 0.135, 0.4, 0.1, 0.1953]);
+  if (pl.length > 6) pl.forEach((id, i) => slots.push([id, 0.545 + (i % 4) * 0.11, 0.1 + Math.floor(i / 4) * 0.275, 0.08, 0.1562]));
+  else pl.forEach((id, i) => slots.push([id, 0.57 + (i % 3) * 0.13, 0.2 + Math.floor(i / 3) * 0.36, 0.1, 0.1953]));
+  return slots;
+}
+SPREADS.splice(SPREADS.length - 1, 0, ...EVENT_ORDER.map((ev) => ({ image: 'ev_' + ev, title: EVENT_TITLES[ev], section: -1, kind: 'ev:' + ev, slots: eventSlots(ev) })));
 
 export function sectionOf(id) {
   return SECTIONS.findIndex((s) => id >= s.range[0] && id <= s.range[1]);
@@ -100,4 +113,4 @@ for (const [holo, base] of Object.entries(HOLO_BASE)) {
 }
 export const isHolo = (id) => id in HOLO_BASE;
 /** Sondersticker-Seiten haben eigene Hintergruende (keine gedruckte Seite). */
-export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || kind === 'events';
+export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || String(kind).startsWith('ev:');

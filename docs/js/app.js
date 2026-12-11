@@ -1,19 +1,20 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797026096';
-import { GOOGLE_LOGIN } from './config.js?v=1797026096';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797026096';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797026096';
-import { TOTAL, CHALLENGES } from './data.js?v=1797026096';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797026096';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797026096';
-import { albumScreen, openAt } from './album.js?v=1797026096';
-import { packsScreen } from './packs.js?v=1797026096';
-import { playIntro } from './intro.js?v=1797026096';
-import * as screens from './screens.js?v=1797026096';
-import { adminScreen } from './admin.js?v=1797026096';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797026096';
-import { skillScreen } from './skill.js?v=1797026096';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797026096';
+import * as sb from './sb.js?v=1797027521';
+import { GOOGLE_LOGIN } from './config.js?v=1797027521';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797027521';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797027521';
+import { TOTAL, CHALLENGES } from './data.js?v=1797027521';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797027521';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797027521';
+import { albumScreen, openAt } from './album.js?v=1797027521';
+import { packsScreen } from './packs.js?v=1797027521';
+import { playIntro } from './intro.js?v=1797027521';
+import * as screens from './screens.js?v=1797027521';
+import { adminScreen } from './admin.js?v=1797027521';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797027521';
+import { skillScreen } from './skill.js?v=1797027521';
+import * as social from './social.js?v=1797027521';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797027521';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -54,7 +55,8 @@ async function route() {
   let introShown = false;
   try { introShown = sessionStorage.getItem('grz.intro') === '1'; sessionStorage.setItem('grz.intro', '1'); } catch { /* */ }
   if (!introShown) await playIntro();
-  nav('home');
+  const want = (location.hash || '').slice(1);
+  if (/^[a-z]{2,12}$/.test(want) && want !== 'admin') { history.replaceState(null, '', location.pathname); nav('home', { quiet: true }); nav(want); } else nav('home');
   if (first && first.message) setTimeout(() => dailyReward(nav), 700);
   startWatching();
 }
@@ -271,7 +273,7 @@ function nav(name, opts = {}) {
   const map = {
     home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: screens.tradeScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
-    leader: screens.leaderScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
+    leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
     admin: adminScreen,
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
@@ -318,7 +320,7 @@ function homeScreen(nav, opts = {}) {
       h('div', {}, h('div.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, 'STICKERALBUM'), h('div.label', { style: { fontSize: '11px' } }, 'SAISON 26/27'))),
     tvTicker(ticker),
     S.state.streak > 1 ? h('span.chip.hot', {}, '🔥 ', String(S.state.streak)) : null,
-    S.state.event ? h('span.chip.event', {}, S.state.event.id === 'weihnachten' ? '🎄 ' : S.state.event.id === 'ostern' ? '🐣 ' : '🏆 ', S.state.event.title.toUpperCase()) : null,
+    S.state.event ? h('span.chip.event', {}, ({ weihnachten: '🎄 ', ostern: '🐣 ', fasnacht: '🎭 ', turnier: '🏑 ', sommer: '☀️ ' }[S.state.event.id] || '🏆 '), S.state.event.title.toUpperCase()) : null,
     h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
     bell(),
     h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
@@ -359,7 +361,7 @@ function homeScreen(nav, opts = {}) {
     tile('Glücksrad', S.state.wheelDone ? 'Morgen wieder' : '1× gratis drehen', S.state.wheelDone, 'var(--gold)', '🎡', () => nav('wheel')),
     tile('Quiz', S.state.quizDone ? 'Erledigt' : '+1 Päckli', S.state.quizDone, 'var(--cyan)', '❓', () => nav('quiz')),
     tile('Skill', S.state.skillDone ? 'Morgen wieder' : '+1 Päckli', S.state.skillDone, 'var(--lime)', '🏑', () => nav('skill')),
-    tile('Tauschen', `${duplicateTotal()} doppelt` + (S.state.incoming ? ` · ${S.state.incoming} Angebot` : ''), false, 'var(--orange)', '⇄', () => nav('trade')));
+    tile('Quiz-Duell', S.state.duelTurn ? `${S.state.duelTurn} wartet auf dich` : 'Fordere jemanden heraus', false, 'var(--orange)', '⚔️', () => nav('duel')));
 
   const claimable = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id) && screens.challengeReady(c)).length;
   const tab = (title, icon, route, dot) => h('button.htab', { onclick: () => { sfx('tick', 0.2); nav(route); } },
@@ -398,7 +400,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797026096').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797027521').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
