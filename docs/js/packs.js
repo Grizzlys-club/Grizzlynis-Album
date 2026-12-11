@@ -1,10 +1,10 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796587851';
-import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1796587851';
-import { rpc } from './sb.js?v=1796587851';
-import { stickerUrl, fill } from './images.js?v=1796587851';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1796587851';
-import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1796587851';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797025501';
+import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1797025501';
+import { rpc } from './sb.js?v=1797025501';
+import { stickerUrl, fill } from './images.js?v=1797025501';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797025501';
+import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1797025501';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -155,7 +155,7 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1796587851').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1797025501').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((pastedCount() / TOTAL) * 100);

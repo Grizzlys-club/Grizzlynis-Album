@@ -453,3 +453,47 @@ body { background: var(--bg); }
 .mk-id.get { background: rgba(199,242,84,.18); color: #c7f254; } .mk-id.give { background: rgba(255,107,0,.18); color: #ff9e2e; }
 @media (max-width: 900px) { .mk-row { grid-template-columns: 1fr 1fr; } .mk-row .mk-who { grid-column: 1 / -1; } }
 @media (max-width: 900px) { .hometabs .htab span { font-size: 9px; } .hometabs .htab .i { display: none; } }
+
+/* ---------- Skill-Challenge (wie in der App) ---------- */
+.sk2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sk-task, .sk-go { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.sk-head { display: flex; align-items: center; gap: 14px; }
+.sk-head h2 { font-size: clamp(28px, 4vw, 44px); line-height: 1; }
+.sk-ic { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: linear-gradient(160deg, #c7f254, #7fb800); color: #0b0d06; flex: none; box-shadow: 0 0 20px rgba(199,242,84,.35); }
+.sk-text { font-size: 16px; line-height: 1.4; }
+.sk-steps { display: flex; flex-direction: column; gap: 6px; }
+.sk-step { display: grid; grid-template-columns: 24px 26px 1fr; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.sk-step > b { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,107,0,.25); color: #ff9e2e; display: grid; place-items: center; font-size: 12px; }
+.sk-step strong { display: block; font-size: 14px; } .sk-step small { color: rgba(255,255,255,.65); font-size: 12px; }
+.sk-how { margin: 6px 0 6px 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: rgba(255,255,255,.85); }
+.sk-att { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 12px; color: rgba(255,255,255,.7); }
+.sk-att i { width: 22px; height: 6px; background: rgba(255,255,255,.12); transform: skewX(-18deg); }
+.sk-att i.on { background: var(--lime, #c7f254); } .sk-att span { margin-left: 6px; }
+.sk-rec { font-size: 17px; padding: 14px 24px; background: linear-gradient(90deg, #ff3b30, #ff6b00) !important; }
+.sk-load { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 60px 20px; color: rgba(255,255,255,.8); }
+.spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,255,255,.15); border-top-color: #ff6b00; animation: spin .8s linear infinite; margin: 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.sk-stage { position: relative; width: 100%; height: calc(100dvh - 110px); min-height: 300px; border-radius: 18px; overflow: hidden; background: #000; }
+.sk-stage video, .sk-draw { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sk-stage video.mirror { transform: scaleX(-1); }
+.sk-code { position: absolute; top: 14px; left: 14px; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 10px 16px; border-radius: 14px; background: rgba(0,0,0,.65); border: 2px solid #ffcc4d; transition: all .4s; transform-origin: top left; }
+.sk-code small { grid-column: 1 / -1; font: 900 10px system-ui; letter-spacing: .2em; color: #ffcc4d; }
+.sk-code .display { font-size: 64px; line-height: 1; color: #fff; }
+.sk-code span { white-space: pre; font: italic 900 13px system-ui; color: #fff; }
+.sk-code.ok { border-color: #c7f254; box-shadow: 0 0 24px rgba(199,242,84,.7); }
+.sk-code.small { transform: scale(.55); opacity: .8; }
+.sk-count { position: absolute; inset: 0; display: grid; place-items: center; font: italic 900 160px var(--cond, system-ui); color: #fff; text-shadow: 0 0 40px #ff6b00; pointer-events: none; }
+.sk-recdot { position: absolute; top: 16px; right: 16px; font: 900 13px system-ui; color: #ff3b30; background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 8px; }
+.sk-recdot b { color: #fff; }
+.sk-live { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); font: 900 18px system-ui; background: rgba(0,0,0,.6); padding: 8px 14px; border-radius: 10px; white-space: nowrap; }
+.sk-bottom { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 14px; align-items: center; }
+.sk-stop { background: #ff3b30 !important; font-size: 17px; padding: 12px 30px; }
+.sk-flip { position: absolute; left: 16px; bottom: 0; }
+.sk-judge { padding: 24px; max-width: 640px; margin: 0 auto; }
+.sk-checks { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.sk-check { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.05); animation: pop-in .3s ease-out; }
+.sk-check span { font-weight: 900; } .sk-check.ok span { color: #c7f254; } .sk-check.no span { color: #ff5a4f; } .sk-check.skip { opacity: .45; }
+.sk-check small { color: rgba(255,255,255,.7); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 800px) { .sk2 { grid-template-columns: 1fr; } }

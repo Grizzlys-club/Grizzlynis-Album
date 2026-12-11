@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1796587851';
-import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1796587851';
+import { rpc, select } from './sb.js?v=1797025501';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797025501';
 
 export const S = {
   profile: null,
@@ -104,6 +104,8 @@ const MSG = {
   sticker_nicht_eingeklebt: 'Nur eingeklebte Spieler können ins Traumteam.',
   keine_spezial_paeckli: 'Du hast kein Spezial-Päckli. Komm 7 Tage in Folge!',
   heute_schon_skill: 'Die Skill-Aufgabe hast du heute schon geschafft. Morgen wieder!',
+  keine_versuche: 'Heute keine Versuche mehr (3 pro Tag). Morgen wieder!',
+  schon_geprueft: 'Dieser Versuch wurde schon geprüft.',
   name_ungueltig: 'Bitte gib deinen Namen ein (mindestens 2 Zeichen).',
   nicht_dich_selbst: 'Das geht nicht mit deinem eigenen Konto.',
   code_ungueltig: 'Code: 4–30 Zeichen, nur A–Z, 0–9 und Bindestrich.',

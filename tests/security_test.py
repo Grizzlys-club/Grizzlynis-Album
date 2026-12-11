@@ -189,8 +189,18 @@ expect("Spezial-Paeckli mit Guthaben", True, "select jsonb_array_length(public.o
 o = run(f"select count(*) from public.user_stickers u join public.stickers k on k.id = u.sticker_id where u.user_id = '{carol}' and k.kind in ('gold','fizzy','holo','oneofone','legend');")[1]
 print("     carol Spezial-Sticker:", o, "(soll >= 1)")
 assert int(o) >= 1
-expect("Skill heute", True, "select (public.skill_claim(1)->>'skillDone')::boolean;", role="authenticated", sub=carol)
-expect("Skill zweimal am Tag", False, "select public.skill_claim(1);", role="authenticated", sub=carol)
+expect("alte Skill-Belohnung gibt es nicht mehr", False, "select public.skill_claim(1);", role="authenticated", sub=carol)
+tok = run("select public.skill_start()->>'token';", role="authenticated", sub=carol)[1]
+expect("Skill: falsches Ergebnis wird abgelehnt", True, f"select (public.skill_finish('{tok}', '{{\"seconds\":30,\"codeHits\":0,\"visible\":1,\"active\":1,\"movement\":0.1,\"flights\":20,\"frames\":300}}')->>'approved')::boolean = false;", role="authenticated", sub=carol)
+expect("Skill: gleicher Schluessel zweimal", False, f"select public.skill_finish('{tok}', '{{}}');", role="authenticated", sub=carol)
+tok2 = run("select public.skill_start()->>'token';", role="authenticated", sub=carol)[1]
+expect("Skill: laengere Aufnahme als vergangene Zeit = Betrug", True, f"select (public.skill_finish('{tok2}', '{{\"seconds\":40,\"codeHits\":5,\"visible\":1,\"active\":1,\"movement\":0.1,\"flights\":20,\"frames\":400}}')->>'reason') = 'zeit';", role="authenticated", sub=carol)
+tok3 = run("select public.skill_start()->>'token';", role="authenticated", sub=carol)[1]
+run(f"update public.skill_attempts set started_at = now() - interval '60 seconds' where token = '{tok3}';")
+expect("Skill: echtes gutes Ergebnis wird belohnt", True, f"select (public.skill_finish('{tok3}', '{{\"seconds\":40,\"codeHits\":5,\"visible\":1,\"active\":1,\"movement\":0.1,\"flights\":20,\"frames\":400}}')->>'approved')::boolean;", role="authenticated", sub=carol)
+expect("Skill: 4. Versuch / schon geschafft", False, "select public.skill_start();", role="authenticated", sub=carol)
+expect("Skill-Versuche nicht direkt lesbar", False, "select count(*) from public.skill_attempts;", role="authenticated", sub=carol)
+expect("anon: kein Skill-Start", False, "select public.skill_start();", role="anon")
 expect("Tauschboerse fuer Freigegebene", True, "select jsonb_typeof(public.trade_market()) = 'array';", role="authenticated", sub=carol)
 expect("gesperrte alice: keine Tauschboerse", False, "select public.trade_market();", role="authenticated", sub=alice)
 expect("anon: keine News", False, "select public.club_news();", role="anon")

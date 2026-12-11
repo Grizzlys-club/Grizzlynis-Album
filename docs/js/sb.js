@@ -1,6 +1,6 @@
 // Schlanker Supabase-Client ohne fremde Bibliotheken.
 // Spricht direkt mit Auth (GoTrue), Datenbank-Funktionen (PostgREST /rpc) und dem privaten Bilderspeicher.
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1796587851';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797025501';
 
 const STORE = 'grz.session';
 const VERIFIER = 'grz.pkce';

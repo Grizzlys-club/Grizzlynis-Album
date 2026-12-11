@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1796587851';
-import { rpc } from './sb.js?v=1796587851';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1796587851';
-import { header, stickerThumb } from './components.js?v=1796587851';
-import { SECTIONS, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1796587851';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797025501';
+import { rpc } from './sb.js?v=1797025501';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797025501';
+import { header, stickerThumb } from './components.js?v=1797025501';
+import { SECTIONS, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797025501';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {
@@ -68,97 +68,6 @@ export function badgesScreen() {
         h('span.bc', {}, ok ? 'GESCHAFFT' : `${a}/${b}`));
     })));
   root.append(header('Abzeichen'), body);
-  return root;
-}
-
-// ---------------------------------------------------------------- Skill-Challenge im Browser
-const TASKS = [
-  ['Ball hochhalten', 'Ball 10 Mal mit der Schaufel hochhalten, ohne dass er den Boden berührt.', 'flights', 10, 5],
-  ['Slalom', 'Ball im Slalom um 5 Gegenstände (z. B. Flaschen) führen.', 'move', 12, 12],
-  ['Die Acht', 'Ball 5 Runden in einer Acht um zwei Gegenstände führen.', 'move', 15, 15],
-  ['Zielschiessen', '5 Schüsse auf ein Ziel (z. B. Kissen oder Mini-Tor).', 'flights', 5, 6],
-  ['Wandpässe', '10 Pässe gegen eine Wand, jedes Mal sauber annehmen.', 'flights', 10, 8],
-  ['Ballführung', 'Ball 20 Sekunden ohne Pause von links nach rechts führen.', 'move', 20, 20],
-  ['Rückhand-Schüsse', '6 Schüsse mit der Rückhand auf ein Ziel.', 'flights', 6, 8],
-  ['Lupfen', 'Ball 8 Mal über einen kleinen Gegenstand lupfen.', 'flights', 8, 8],
-  ['Sprint mit Ball', '4 Mal hin und zurück sprinten und den Ball führen.', 'move', 15, 15],
-  ['Kreisel', 'Ball 5 Mal eng um dich herumführen, links und rechts.', 'move', 15, 15],
-  ['Ballkontrolle', 'Ball 25 Sekunden auf engem Raum führen.', 'move', 25, 25],
-];
-const dayNo = () => Math.floor((Date.now() + 3600e3) / 864e5);
-
-export function skillScreen(nav) {
-  const idx = dayNo() % TASKS.length;
-  const [title, text, type, goal, minSec] = TASKS[idx];
-  const root = h('div.screen');
-  const body = h('div.page.scroll');
-  const video = h('video', { playsinline: true, muted: true, autoplay: true });
-  video.muted = true; video.setAttribute('playsinline', '');
-  const meter = h('div.sk-meter', {}, h('i'));
-  const status = h('div.display', { style: { fontSize: '28px' } }, '');
-  const info = h('div.muted', {}, '');
-  let stream = null, raf = 0, running = false;
-  const btn = h('button.btn', {}, S.state.skillDone ? 'Heute geschafft ✔︎' : 'Kamera starten 🎥');
-  if (S.state.skillDone) btn.disabled = true;
-
-  body.append(h('div.sk', {},
-    h('div.sk-cam', {}, video, h('div.sk-overlay', {}, status, meter)),
-    h('div.sk-side', {},
-      h('div.label', { style: { color: 'var(--lime)' } }, 'SKILL DES TAGES · +1 PÄCKLI'),
-      h('h2.display.title', {}, title.toUpperCase()),
-      h('p', {}, text),
-      h('p.muted.small', {}, type === 'flights' ? `Die Prüfung zählt Ballbewegungen: mindestens ${goal}.` : `Mindestens ${goal} Sekunden in Bewegung bleiben.`),
-      h('p.small', { style: { color: 'var(--lime)' } }, '🔒 Das Video bleibt nur auf deinem Gerät. Nichts wird hochgeladen.'),
-      info, btn)));
-
-  async function start() {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 } }, audio: false });
-    } catch { toast('Kamera nicht erlaubt. Erlaube sie in den Browser-Einstellungen.', 4000); return; }
-    video.srcObject = stream; await video.play().catch(() => {});
-    running = true; btn.textContent = 'Läuft … Los geht\'s!'; btn.disabled = true;
-    analyse();
-  }
-  function analyse() {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 48;
-    const x = c.getContext('2d', { willReadFrequently: true });
-    let prev = null, moveTime = 0, peaks = 0, last = performance.now(), above = false, t0 = performance.now(), cool = 0;
-    const loop = (now) => {
-      if (!running) return;
-      const dt = (now - last) / 1000; last = now;
-      x.drawImage(video, 0, 0, 64, 48);
-      const d = x.getImageData(0, 0, 64, 48).data;
-      let diff = 0;
-      if (prev) for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]);
-      prev = d.slice();
-      const e = diff / (64 * 48 * 2 * 255);
-      meter.firstChild.style.width = Math.min(100, e * 900) + '%';
-      if (e > 0.025) moveTime += dt;
-      cool -= dt;
-      if (e > 0.06 && !above && cool <= 0) { peaks++; above = true; cool = 0.35; buzz(10); } else if (e < 0.035) above = false;
-      const secs = (now - t0) / 1000;
-      const val = type === 'flights' ? peaks : Math.floor(moveTime);
-      status.textContent = `${val} / ${goal}`;
-      info.textContent = `${Math.floor(secs)} s aufgenommen`;
-      if (val >= goal && secs >= minSec) return success();
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-  }
-  async function success() {
-    running = false; stop();
-    try {
-      apply(await rpc('skill_claim', { p_task: idx }));
-      sfx('fanfare'); sparks(innerWidth / 2, innerHeight / 2, { count: 120 });
-      status.textContent = 'GESCHAFFT! +1 Päckli';
-      btn.textContent = 'Heute geschafft ✔︎';
-      toast('Skill geschafft! +1 Päckli', 3500);
-    } catch (e) { toast(errText(e)); btn.disabled = false; btn.textContent = 'Nochmals'; }
-  }
-  function stop() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; }
-  btn.addEventListener('click', guard(start));
-  root.append(header('Skill-Challenge'), body);
-  root.cleanup = () => { running = false; stop(); };
   return root;
 }
 

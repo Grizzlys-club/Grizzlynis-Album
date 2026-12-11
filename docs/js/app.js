@@ -1,18 +1,19 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1796587851';
-import { GOOGLE_LOGIN } from './config.js?v=1796587851';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1796587851';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1796587851';
-import { TOTAL, CHALLENGES } from './data.js?v=1796587851';
-import { spreadUrl, fill, clearImages } from './images.js?v=1796587851';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1796587851';
-import { albumScreen, openAt } from './album.js?v=1796587851';
-import { packsScreen } from './packs.js?v=1796587851';
-import { playIntro } from './intro.js?v=1796587851';
-import * as screens from './screens.js?v=1796587851';
-import { adminScreen } from './admin.js?v=1796587851';
-import { dailyReward, badgesScreen, skillScreen, badgeCount, BADGES } from './extras.js?v=1796587851';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1796587851';
+import * as sb from './sb.js?v=1797025501';
+import { GOOGLE_LOGIN } from './config.js?v=1797025501';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797025501';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797025501';
+import { TOTAL, CHALLENGES } from './data.js?v=1797025501';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797025501';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797025501';
+import { albumScreen, openAt } from './album.js?v=1797025501';
+import { packsScreen } from './packs.js?v=1797025501';
+import { playIntro } from './intro.js?v=1797025501';
+import * as screens from './screens.js?v=1797025501';
+import { adminScreen } from './admin.js?v=1797025501';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797025501';
+import { skillScreen } from './skill.js?v=1797025501';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797025501';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -397,7 +398,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1796587851').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797025501').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
