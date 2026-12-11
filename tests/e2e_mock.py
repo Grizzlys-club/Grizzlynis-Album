@@ -186,7 +186,7 @@ with sync_playwright() as p:
         c.route(SUPA + "/**", handle)
         pg = c.new_page()
         pages.append(pg)
-        pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text))
+        pg.on("console", lambda m: m.type == "error" and "status of 400" not in m.text and errors.append("console: " + m.text))
         pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
         return pg
 

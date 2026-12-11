@@ -1,5 +1,5 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
-import { play as playSynth, unlockAudio } from './audio.js?v=1797025501';
+import { play as playSynth, unlockAudio } from './audio.js?v=1797026096';
 
 export function h(tag, attrs = {}, ...children) {
   const [name, ...classes] = tag.split('.');

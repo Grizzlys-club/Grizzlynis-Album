@@ -1,7 +1,7 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797025501';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf } from './data.js?v=1797025501';
+import { downloadImage } from './sb.js?v=1797026096';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf } from './data.js?v=1797026096';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -1014,7 +1014,7 @@ export function drawLegendsPage(ctx, Wd, Hd) {
   ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`;
   g = ctx.createLinearGradient(0, 14 * u, 0, 42 * u); g.addColorStop(0, '#fff'); g.addColorStop(1, '#ff9e2e');
   ctx.fillStyle = g; ctx.fillText('LEGENDEN', half / 2, 14 * u);
-  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Trainer und Ehemalige, die die Grizzlys gross gemacht haben', half / 2, 44 * u);
+  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Trainer und Ehemalige der Grizzlys', half / 2, 44 * u);
   // rechts: 1 von 1
   ctx.fillStyle = '#020204'; ctx.fillRect(half, 0, half, Hd);
   const r = rand(5);
