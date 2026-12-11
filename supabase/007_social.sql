@@ -346,6 +346,7 @@ create table if not exists public.push_config (
 );
 alter table public.push_config enable row level security;
 revoke all on public.push_config from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then execute 'grant select on public.push_config to service_role'; end if; end $$;
 insert into public.push_config(id) values (1) on conflict do nothing;
 
 create table if not exists public.push_queue (
