@@ -1,21 +1,21 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797192344';
-import { GOOGLE_LOGIN } from './config.js?v=1797192344';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797192344';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797192344';
-import { TOTAL, CHALLENGES } from './data.js?v=1797192344';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797192344';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797192344';
-import { albumScreen, openAt } from './album.js?v=1797192344';
-import { packsScreen } from './packs.js?v=1797192344';
-import { playIntro } from './intro.js?v=1797192344';
-import * as screens from './screens.js?v=1797192344';
-import { adminScreen } from './admin.js?v=1797192344';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797192344';
-import { skillScreen } from './skill.js?v=1797192344';
-import { tradeScreen } from './trade.js?v=1797192344';
-import * as social from './social.js?v=1797192344';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797192344';
+import * as sb from './sb.js?v=1797192777';
+import { GOOGLE_LOGIN } from './config.js?v=1797192777';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797192777';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797192777';
+import { TOTAL, CHALLENGES } from './data.js?v=1797192777';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797192777';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797192777';
+import { albumScreen, openAt } from './album.js?v=1797192777';
+import { packsScreen } from './packs.js?v=1797192777';
+import { playIntro } from './intro.js?v=1797192777';
+import * as screens from './screens.js?v=1797192777';
+import { adminScreen } from './admin.js?v=1797192777';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797192777';
+import { skillScreen } from './skill.js?v=1797192777';
+import { tradeScreen } from './trade.js?v=1797192777';
+import * as social from './social.js?v=1797192777';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797192777';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -269,9 +269,11 @@ const TABS = [
 ];
 const NO_TABS = new Set(['album', 'packs', 'quiz', 'wheel', 'admin']);
 
+let curScreen = 'home';
 function nav(name, opts = {}) {
   if (current && current.cleanup) current.cleanup();
-  document.querySelectorAll('body > .walkout').forEach((x) => x.remove());   // nie eine alte Einblendung stehen lassen
+  document.querySelectorAll('body > .walkout').forEach((x) => x.remove());
+  curScreen = name;   // nie eine alte Einblendung stehen lassen
   const map = {
     home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: tradeScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
@@ -401,7 +403,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797192344').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797192777').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -423,3 +425,22 @@ setNav(nav);
 setNotifyNav(nav);
 if (location.hostname === '127.0.0.1') window.__nav = nav;   // nur fuer lokale Tests
 boot().catch((e) => errorScreen(errText(e)));
+
+// ---------------------------------------------------------------- Neue Version erkennen
+// Holt die Startseite ohne Zwischenspeicher. Ist eine neuere Version online, lädt die App neu
+// (nur auf der Startseite, damit niemand mitten im Päckli oder Quiz unterbrochen wird).
+(() => {
+  const mine = new URL(document.querySelector('script[type=module]').src).searchParams.get('v');
+  let pending = false;
+  async function check() {
+    try {
+      const html = await (await fetch('./index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
+      const v = (html.match(/app\.js\?v=(\d+)/) || [])[1];
+      if (v && v !== mine) pending = true;
+    } catch { /* offline */ }
+    if (pending && curScreen === 'home' && !document.querySelector('.walkout, .modal-back, .overlay')) location.reload();
+  }
+  setInterval(check, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setTimeout(check, 15000);
+})();

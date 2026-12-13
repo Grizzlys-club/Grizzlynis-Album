@@ -1,9 +1,9 @@
 // Tauschen: genau auswählen (bis 5 gegen 5), Gegenangebot, passende Partner zuerst.
-import { h, clear, toast, sfx, buzz, guard, confirmBox } from './ui.js?v=1797192344';
-import { rpc } from './sb.js?v=1797192344';
-import { S, apply, meta, count, errText } from './store.js?v=1797192344';
-import { stickerThumb, header } from './components.js?v=1797192344';
-import { TOTAL, ONE_OF_ONE } from './data.js?v=1797192344';
+import { h, clear, toast, sfx, buzz, guard, confirmBox } from './ui.js?v=1797192777';
+import { rpc } from './sb.js?v=1797192777';
+import { S, apply, meta, count, errText } from './store.js?v=1797192777';
+import { stickerThumb, header } from './components.js?v=1797192777';
+import { TOTAL, ONE_OF_ONE } from './data.js?v=1797192777';
 
 const MAX = 5;
 const myDoubles = () => [...S.counts].filter(([id, v]) => v.c > 1 && id !== ONE_OF_ONE).map(([id]) => id).sort((a, b) => a - b);
