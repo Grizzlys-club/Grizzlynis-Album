@@ -1,11 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797193017';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf } from './data.js?v=1797193017';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797193017';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797193017';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797193017';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1797193017';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797193502';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf } from './data.js?v=1797193502';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797193502';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797193502';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797193502';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1797193502';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -92,7 +92,7 @@ export function albumScreen(nav) {
       h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center' } },
         progressRing(pct, 62, 5, Math.round(pct * 100) + '%'),
         h('div.cnt', {}, `${pastedCount()}/${TOTAL}`)),
-      h('div', {}, h('div.tname', {}, sp.title.toUpperCase()), h('div.pg', {}, `${cur + 1} / ${SPREADS.length}`)),
+      h('div', {}, h('div.tname', { style: { fontSize: sp.title.length > 16 ? '10px' : sp.title.length > 9 ? '12px' : '' } }, sp.title.toUpperCase()), h('div.pg', {}, `${cur + 1} / ${SPREADS.length}`)),
       h('button.circle-btn', { onclick: () => flip(-1), disabled: cur === 0, 'aria-label': 'Zurückblättern' }, '‹'));
     clear(right).append(
       h('button.chip', { onclick: chooseSection, style: { fontSize: '11px' } }, '☰ INHALT'),
@@ -102,7 +102,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797193017').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797193502').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

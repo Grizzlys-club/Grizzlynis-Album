@@ -541,8 +541,9 @@ body { background: var(--bg); }
    Bewegte Effekte je Sticker-Art (data-fx). Nur CSS, läuft flüssig auch auf dem Handy.
    ::before = Teilchen (Staub, Schnee, Konfetti …), ::after = Glanz.
    ===================================================================== */
-[data-fx] { position: relative; overflow: hidden; isolation: isolate; }
-[data-fx] img { position: relative; z-index: 0; }
+/* :where() = keine Priorität: eigene Positionen (Albumfeld, Päckli-Karte) gewinnen immer */
+:where([data-fx]) { position: relative; overflow: hidden; isolation: isolate; }
+:where([data-fx] img) { position: relative; z-index: 0; }
 [data-fx]::before, [data-fx]::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 [data-fx].shiny::after { animation: none; transform: none; left: 0; width: auto; top: 0; bottom: 0; }
 @media (prefers-reduced-motion: reduce) { [data-fx]::before, [data-fx]::after { animation: none !important; } }
@@ -676,4 +677,4 @@ body { background: var(--bg); }
 .toc-bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
 .toc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff6b00, #ffcc33); }
 .book { cursor: default; }
-.album-side .tname, .tname { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(10px, 1.25vw, 15px); line-height: 1.05; text-align: center; }
+.album-side .tname, .tname { max-width: 100%; overflow-wrap: break-word; hyphens: auto; font-size: clamp(10px, 1.25vw, 15px); line-height: 1.05; text-align: center; }
