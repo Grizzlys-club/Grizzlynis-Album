@@ -1,10 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797029417';
-import { rpc, signOut } from './sb.js?v=1797029417';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797029417';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797029417';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS } from './data.js?v=1797029417';
-import { spreadUrl, fill } from './images.js?v=1797029417';
-import { marketPanel } from './extras.js?v=1797029417';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797192344';
+import { rpc, signOut } from './sb.js?v=1797192344';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797192344';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797192344';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS } from './data.js?v=1797192344';
+import { spreadUrl, fill } from './images.js?v=1797192344';
+import { marketPanel } from './extras.js?v=1797192344';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -36,7 +36,7 @@ export function stickersScreen(nav) {
     const parts = SECTIONS.map((sec, idx) => ({ title: sec.title, idx, range: sec.range, ids: ids.filter((i) => i >= sec.range[0] && i <= sec.range[1]) }));
     parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, all: SPECIAL_IDS, kicker: 'Gold · Fizzy Bros', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
     parts.push({ title: 'Holo-Teamfotos', idx: -2, range: null, all: HOLO_IDS, kicker: 'Über das echte Teamfoto kleben', ids: ids.filter((i) => HOLO_IDS.includes(i)) });
-    parts.push({ title: 'Legenden & 1 von 1', idx: -3, range: null, all: [...LEGEND_IDS, ONE_OF_ONE], kicker: 'Mega selten', ids: ids.filter((i) => LEGEND_IDS.includes(i) || i === ONE_OF_ONE) });
+    parts.push({ title: 'Legenden & Ultra', idx: -3, range: null, all: [...LEGEND_IDS, ONE_OF_ONE], kicker: 'Mega selten', ids: ids.filter((i) => LEGEND_IDS.includes(i) || i === ONE_OF_ONE) });
     parts.push({ title: 'Event-Sticker', idx: -4, range: null, all: ALL_EVENT_IDS, kicker: 'Nur während Events', ids: ids.filter((i) => ALL_EVENT_IDS.includes(i)) });
     return h('div.sgroups', {}, parts.filter((p) => p.ids.length).map((p) => {
       const all = p.range ? p.range[1] - p.range[0] + 1 : p.all.length;
@@ -185,6 +185,28 @@ export function tradeScreen(nav) {
   return root;
 }
 
+async function profileDialog() {
+  let cur = null;
+  try { cur = await rpc('my_profile_change'); } catch { /* */ }
+  const p = S.profile || {};
+  modal((box, close) => {
+    const name = h('input.input', { value: cur && cur.status === 'offen' ? cur.new_name || cur.name : p.display_name || '', maxLength: 40, placeholder: 'Vorname Nachname' });
+    const teams = SECTIONS.slice(1, 10).map((s) => s.title).concat(['Grossfeld', 'Trainer/in', 'Eltern', 'Andere']);
+    const team = h('select.input', {}, teams.map((t) => h('option', { value: t, selected: t === (p.team || '') }, t)));
+    if (p.team && !teams.includes(p.team)) team.prepend(h('option', { value: p.team, selected: true }, p.team));
+    box.append(h('h2.display.title', {}, 'NAME & TEAM ÄNDERN'),
+      cur && cur.status === 'offen' ? h('div.panel', { style: { padding: '10px', marginBottom: '10px' } }, '⏳ Deine Änderung wartet auf den Admin: ', h('b', {}, `${cur.name} · ${cur.team || '–'}`)) : null,
+      cur && cur.status === 'abgelehnt' ? h('div.small.muted', { style: { marginBottom: '8px' } }, 'Deine letzte Änderung wurde nicht freigegeben.') : null,
+      h('label.label', {}, 'NAME'), name,
+      h('label.label', { style: { marginTop: '10px' } }, 'TEAM'), team,
+      h('p.small.muted', {}, 'Damit niemand freche Namen eingibt, wird jede Änderung zuerst vom Admin freigegeben.'),
+      h('button.btn.block', { style: { marginTop: '10px' }, onclick: guard(async () => {
+        try { await rpc('request_profile_change', { p_name: name.value, p_team: team.value }); toast('Gesendet! Der Admin schaut es sich an.'); sfx('pop'); close(); }
+        catch (e) { toast(errText(e)); }
+      }) }, 'Änderung senden'));
+  });
+}
+
 export function challengeReady(c) {
   if (S.state.claimed.includes(c.id)) return false;
   const n = pastedCount();
@@ -223,7 +245,7 @@ export function challengesScreen(nav) {
       const rr = el.getBoundingClientRect();
       sparks(rr.left + rr.width / 2, rr.top + rr.height / 2, { count: 60 });
       sfx('win'); buzz([30, 30, 60]);
-      toast(`+${r.reward} Päckli!`);
+      toast(`+${r.reward} XP!`);
       render();
     } catch (e) { toast(errText(e)); }
   }
@@ -259,7 +281,7 @@ export function challengesScreen(nav) {
           h('div.ft', {},
             h('span', { style: { font: '800 12px system-ui', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' } }, `${a} / ${b}`),
             done ? h('span.label', { style: { fontSize: '9px', color: 'var(--lime)' } }, 'ABGEHOLT')
-              : rdy ? h('button.btn.gold.small', { onclick: guard((e) => claim(c, e.currentTarget)) }, `+${c.reward} Päckli`)
+              : rdy ? h('button.btn.gold.small', { onclick: guard((e) => claim(c, e.currentTarget)) }, `+${c.reward} XP`)
                 : h('span.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, `+${c.reward} PÄCKLI`)));
       })));
   }
@@ -477,13 +499,14 @@ export function moreScreen(nav) {
       lvl, soundBtn,
       h('button.btn.ghost.small', { onclick: async () => { if (await confirmBox('Abmelden?', 'Du kannst dich jederzeit wieder mit deiner E-Mail anmelden.', 'Abmelden')) { await signOut(); location.reload(); } } }, 'Abmelden')),
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '12px' } },
+      item('✏️', 'Name & Team ändern', 'Der Admin gibt die Änderung frei', profileDialog),
       item('🛡️', 'Mein Team', 'Was dir bei deinem Team fehlt', () => nav('myteam')),
       item('⭐', 'Traumteam', '6 Spieler aufs Feld stellen', () => nav('dream')),
       item('🏆', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')),
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797029417').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797192344').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

@@ -40,8 +40,8 @@ with sync_playwright() as p:
       const box = document.createElement('div'); box.id = 'spx';
       box.style.cssText = 'position:fixed;inset:0;z-index:999;background:#222;display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-content:flex-start';
       document.body.append(box);
-      for (const id of [152,160,165,175,176,180,181,182,185,186,187,188,156,159]) {
-        const u = await im.stickerUrl(id, st.meta(id));
+      for (const id of [152,160,176,190,197,210,216,222,228,234,240,246,260,265,156,159]) {
+        const u = await im.stickerUrl(id, st.meta(id)); if (!u) { console.error('KEIN BILD ' + id); continue; }
         const i = new Image(); i.src = u; i.style.height = id === 159 ? '190px' : '262px'; box.append(i);
       }
     }""")

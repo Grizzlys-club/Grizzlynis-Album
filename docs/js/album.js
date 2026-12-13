@@ -1,15 +1,16 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797029417';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL } from './data.js?v=1797029417';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797029417';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797029417';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797029417';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1797029417';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797192344';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf } from './data.js?v=1797192344';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797192344';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797192344';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797192344';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1797192344';
 
-let cur = 0;
+let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
 export function openAt(i) { cur = Math.max(0, Math.min(SPREADS.length - 1, i)); }
+function remember() { try { localStorage.setItem('grz.album.page', String(cur)); } catch { /* */ } }
 
 function buildSpread(i) {
   const sp = SPREADS[i];
@@ -28,6 +29,7 @@ function buildSpread(i) {
       if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
       else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
       if (isShiny(m.kind)) slot.classList.add('shiny');
+      if (fxOf(id)) slot.dataset.fx = fxOf(id);
       slot.style.pointerEvents = 'auto';
       slot.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() - lastDrag > 350) showSticker(id); });
     } else if (count(id) > 0) {
@@ -93,17 +95,26 @@ export function albumScreen(nav) {
       h('div', {}, h('div.tname', {}, sp.title.toUpperCase()), h('div.pg', {}, `${cur + 1} / ${SPREADS.length}`)),
       h('button.circle-btn', { onclick: () => flip(-1), disabled: cur === 0, 'aria-label': 'Zurückblättern' }, '‹'));
     clear(right).append(
-      h('button.chip', { onclick: chooseSection, style: { fontSize: '11px' } }, 'TEAMS'),
+      h('button.chip', { onclick: chooseSection, style: { fontSize: '11px' } }, '☰ INHALT'),
       tray.length ? h('button.stack', { onclick: toggleTray }, h('b', {}, String(tray.length)), 'ZUM', h('br'), 'EINKLEBEN') : h('div'),
       tray.length ? h('button.btn.small', { onclick: pasteAll }, 'Alle') : h('div'),
       h('button.circle-btn', { onclick: () => flip(1), disabled: cur === SPREADS.length - 1, 'aria-label': 'Weiterblättern' }, '›'));
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797029417').then(({ modal }) => modal((box, close) => {
-      box.append(h('h2.display.title', {}, 'Springe zu'), h('div.list', { style: { marginTop: '12px' } },
-        SPREADS.map((sp, i) => h('button.row', { onclick: () => { close(); jump(i); } },
-          h('div.grow', {}, sp.title), h('span.muted.small', {}, sp.slots.length ? `${sp.slots.filter((s) => isPasted(s[0])).length}/${sp.slots.length}` : '')))));
+    import('./ui.js?v=1797192344').then(({ modal }) => modal((box, close) => {
+      box.classList.add('toc');
+      const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
+      const groups = [];
+      SPREADS.forEach((sp, i) => { const g = group(i); let G = groups.find((x) => x.name === g); if (!G) groups.push(G = { name: g, items: [] }); G.items.push(i); });
+      box.append(h('h2.display.title', {}, 'INHALT'),
+        h('div.toc-groups', {}, groups.map((G) => h('div.toc-group', {}, h('div.label', {}, G.name.toUpperCase()),
+          h('div.toc-grid', {}, G.items.map((i) => {
+            const sp = SPREADS[i], n = sp.slots.length, have = sp.slots.filter((t) => isPasted(t[0])).length;
+            return h('button.toc-item' + (i === cur ? '.on' : '') + (n && have === n ? '.full' : ''), { onclick: () => { close(); jump(i); } },
+              h('b', {}, sp.title), n ? h('div.toc-bar', {}, h('i', { style: { width: Math.round(have / n * 100) + '%' } })) : null,
+              h('small', {}, n ? `${have}/${n}` : 'Seite ' + (i + 1)));
+          }))))));
     }));
   }
 
@@ -145,7 +156,7 @@ export function albumScreen(nav) {
     preload(cur, bw); preload(cur + 1, bw); preload(cur - 1, bw);
   }
 
-  async function flip(dir, ms = 900) {
+  async function flip(dir, ms = 650) {
     const target = cur + dir;
     if (busy || target < 0 || target >= SPREADS.length) return;
     busy = true;
@@ -155,7 +166,7 @@ export function albumScreen(nav) {
     sfx('flip', 0.6);
     await animateLeaf(leaf, 0, 1, ms);
     detach(leaf);
-    cur = target;
+    cur = target; remember();
     renderBase();
     renderSides();
     busy = false;
@@ -170,7 +181,7 @@ export function albumScreen(nav) {
     sfx('flip', 0.5);
     base.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.then(() => {});
     await sleep(150);
-    cur = target;
+    cur = target; remember();
     renderBase();
     base.animate([{ opacity: 0, transform: `translateX(${dir * 30}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
     renderSides();
@@ -212,7 +223,7 @@ export function albumScreen(nav) {
     const done = d.p > 0.33;
     await animateLeaf(leaf, d.p, done ? 1 : 0, done ? 520 : 300);
     detach(leaf);
-    if (done) cur = d.target;
+    if (done) { cur = d.target; remember(); }
     renderBase();
     renderSides();
     busy = false;
@@ -220,6 +231,22 @@ export function albumScreen(nav) {
   };
   book.addEventListener('pointerup', end);
   book.addEventListener('pointercancel', end);
+  // Antippen am linken/rechten Rand blättert (nicht auf einem Sticker)
+  book.addEventListener('click', (e) => {
+    if (busy || Date.now() - lastDrag < 350 || e.target.closest('.slot')) return;
+    const r = book.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
+    if (fx < 0.12) flip(-1); else if (fx > 0.88) flip(1);
+  });
+  const onKey = (e) => { if (!root.isConnected) return document.removeEventListener('keydown', onKey); if (e.key === 'ArrowRight') flip(1); else if (e.key === 'ArrowLeft') flip(-1); };
+  document.addEventListener('keydown', onKey);
+  let wheelAcc = 0, wheelT = 0;
+  book.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    if (performance.now() - wheelT > 400) wheelAcc = 0;
+    wheelT = performance.now(); wheelAcc += e.deltaX;
+    if (Math.abs(wheelAcc) > 80) { flip(wheelAcc > 0 ? 1 : -1); wheelAcc = -1e9 * Math.sign(wheelAcc); }
+  }, { passive: false });
 
   // ---------------------------------------------------------- Einkleben
   function hideTray() { if (trayEl) { trayEl.remove(); trayEl = null; } }
@@ -262,6 +289,7 @@ export function albumScreen(nav) {
     if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
     else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
     if (isShiny(m.kind)) slot.classList.add('shiny');
+    if (fxOf(id)) slot.dataset.fx = fxOf(id);
     slot.classList.add('hit');
     if (sound) { sfx('paste', 0.7); buzz(15); }
   }

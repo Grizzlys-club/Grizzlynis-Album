@@ -1,20 +1,21 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797029417';
-import { GOOGLE_LOGIN } from './config.js?v=1797029417';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797029417';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797029417';
-import { TOTAL, CHALLENGES } from './data.js?v=1797029417';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797029417';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797029417';
-import { albumScreen, openAt } from './album.js?v=1797029417';
-import { packsScreen } from './packs.js?v=1797029417';
-import { playIntro } from './intro.js?v=1797029417';
-import * as screens from './screens.js?v=1797029417';
-import { adminScreen } from './admin.js?v=1797029417';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797029417';
-import { skillScreen } from './skill.js?v=1797029417';
-import * as social from './social.js?v=1797029417';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797029417';
+import * as sb from './sb.js?v=1797192344';
+import { GOOGLE_LOGIN } from './config.js?v=1797192344';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797192344';
+import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797192344';
+import { TOTAL, CHALLENGES } from './data.js?v=1797192344';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797192344';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797192344';
+import { albumScreen, openAt } from './album.js?v=1797192344';
+import { packsScreen } from './packs.js?v=1797192344';
+import { playIntro } from './intro.js?v=1797192344';
+import * as screens from './screens.js?v=1797192344';
+import { adminScreen } from './admin.js?v=1797192344';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797192344';
+import { skillScreen } from './skill.js?v=1797192344';
+import { tradeScreen } from './trade.js?v=1797192344';
+import * as social from './social.js?v=1797192344';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797192344';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -270,8 +271,9 @@ const NO_TABS = new Set(['album', 'packs', 'quiz', 'wheel', 'admin']);
 
 function nav(name, opts = {}) {
   if (current && current.cleanup) current.cleanup();
+  document.querySelectorAll('body > .walkout').forEach((x) => x.remove());   // nie eine alte Einblendung stehen lassen
   const map = {
-    home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: screens.tradeScreen,
+    home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: tradeScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
     leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
     admin: adminScreen,
@@ -310,9 +312,8 @@ function homeScreen(nav, opts = {}) {
   const oo = (S.state.oneOfOne || [])[0];
   const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null,
     S.state.event ? `Event ${S.state.event.title}: Event-Sticker in den Päckli!` : null,
-    oo ? (oo.mine ? 'DU hast die 1-von-1-Karte!' : `Die 1-von-1-Karte hat ${oo.owner}!`) : 'Die 1-von-1-Karte ist noch zu haben …',
-    `${badgeCount()}/${BADGES.length} Abzeichen`, 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli',
-    'Fizzy Bros Trio: der seltenste Sticker im Album', 'Neu: 9 Gold-Sticker in der Gold-Kollektion', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
+    oo && oo.mine ? 'DU hast den ultra-seltenen Raphael Moor!' : 'Raphael Moor: nur in etwa 1 von 2000 Päckli',
+    `${badgeCount()}/${BADGES.length} Abzeichen`, 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli', 'Neu: Trainingscamp-Doppelseite', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
     .filter(Boolean).join('     ●     ');
 
   const top = h('div.topbar', {},
@@ -400,7 +401,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797029417').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797192344').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }

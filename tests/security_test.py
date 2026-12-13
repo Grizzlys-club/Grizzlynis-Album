@@ -112,9 +112,9 @@ expect("alice Bild loeschen", True, "delete from storage.objects where name='sti
 o = run("select count(*) from storage.objects where name='stickers/001.jpg';")[1]
 print("     Bild 001 noch da:", o, "(soll 1)")
 expect("alice get_state", True, "select public.get_state()->>'packs';", role="authenticated", sub=alice)
-for i in range(3):
+for i in range(1):
     expect(f"alice oeffnet Paeckli {i+1}", True, "select jsonb_array_length(public.open_pack()->'cards');", role="authenticated", sub=alice)
-expect("alice 4. Paeckli (keins mehr)", False, "select public.open_pack();", role="authenticated", sub=alice)
+expect("alice 2. Paeckli (nur 1 pro Tag)", False, "select public.open_pack();", role="authenticated", sub=alice)
 expect("alice holt Challenge first-pack", True, "select public.claim_challenge('first-pack')->>'reward';", role="authenticated", sub=alice)
 expect("alice holt sie nochmals", False, "select public.claim_challenge('first-pack');", role="authenticated", sub=alice)
 expect("alice holt 'complete' ohne Album", False, "select public.claim_challenge('complete');", role="authenticated", sub=alice)
@@ -174,10 +174,10 @@ o = run(f"select private.try_one_of_one('{carol}', 1.0);")[1]
 print("     carol zieht 1-von-1:", o, "(soll 176)")
 assert o == "176", o
 o = run(f"select coalesce(private.try_one_of_one('{admin}', 1.0)::text, 'null');")[1]
-print("     admin danach:", o, "(soll null, es gibt sie nur einmal)")
-assert o == "null", o
+print("     admin danach:", o, "(soll 176, jetzt kann ihn jeder ziehen)")
+assert o == "176", o
 o = run("select count(*) from public.one_of_one;")[1]
-assert o == "1", o
+assert o == "2", o
 expect("one_of_one direkt lesen gesperrt", False, "select count(*) from public.one_of_one;", role="authenticated", sub=carol)
 expect("feed direkt lesen gesperrt", False, "select count(*) from public.feed;", role="authenticated", sub=carol)
 expect("anon liest keine Events", False, "select count(*) from public.events;", role="anon")
@@ -248,6 +248,43 @@ assert int(o) >= 1
 expect("Push-Warteschlange nicht lesbar", False, "select count(*) from public.push_queue;", role="authenticated", sub=carol)
 o = run("select private.weekly_prize();")[1]
 print("     Wochenpreis vergeben an:", o)
+
+print("\n== 009: Tauschen mehrfach, Profil-Aenderung, Paeckli, Raphael ==")
+run(f"insert into public.user_stickers(user_id, sticker_id, count) values ('{carol}', 5, 3), ('{carol}', 6, 2), ('{admin}', 7, 2), ('{admin}', 8, 2) on conflict (user_id, sticker_id) do update set count = excluded.count;")
+expect("Tausch: fremde Doppelte vorgeben", False, f"select public.create_trade_multi('{admin}', array[9], array[7], null);", role="authenticated", sub=carol)
+expect("Tausch: Partner hat keinen Doppelten", False, f"select public.create_trade_multi('{admin}', array[5], array[9], null);", role="authenticated", sub=carol)
+expect("Tausch: gleiche Nummer zweimal", False, f"select public.create_trade_multi('{admin}', array[5,5], array[7], null);", role="authenticated", sub=carol)
+expect("Tausch: mehr als 5", False, f"select public.create_trade_multi('{admin}', array[1,2,3,4,5,6], array[7], null);", role="authenticated", sub=carol)
+expect("Tausch: Raphael nicht tauschbar", False, f"select public.create_trade_multi('{admin}', array[176], array[7], null);", role="authenticated", sub=carol)
+expect("Tausch 2 gegen 2", True, f"select jsonb_array_length(public.create_trade_multi('{admin}', array[5,6], array[7,8], null)) > 0;", role="authenticated", sub=carol)
+tid = run(f"select id from public.trades where from_user = '{carol}' and status = 'offen' order by created_at desc limit 1;")[1]
+expect("Gegenangebot nur vom Empfaenger", False, f"select public.create_trade_multi('{admin}', array[5], array[7], '{tid}');", role="authenticated", sub=carol)
+expect("Gegenangebot", True, f"select jsonb_array_length(public.create_trade_multi('{carol}', array[7], array[5], '{tid}')) > 0;", role="authenticated", sub=admin)
+o = run(f"select status from public.trades where id = '{tid}';")[1]
+print("     altes Angebot:", o); assert o == "gegenangebot"
+tid2 = run(f"select id from public.trades where parent = '{tid}';")[1]
+expect("Gegenangebot annehmen", True, f"select jsonb_array_length(public.respond_trade('{tid2}', true)) > 0;", role="authenticated", sub=carol)
+o = run(f"select (select count from public.user_stickers where user_id='{carol}' and sticker_id=7)::text || '/' || (select count from public.user_stickers where user_id='{admin}' and sticker_id=5)::text;")[1]
+print("     nach Tausch:", o)
+expect("Profil-Aenderung zu kurz", False, "select public.request_profile_change('A', 'U11');", role="authenticated", sub=carol)
+expect("Profil-Aenderung mit HTML", False, "select public.request_profile_change('<b>x</b>', 'U11');", role="authenticated", sub=carol)
+expect("Profil-Aenderung", True, "select (public.request_profile_change('Carola', 'U13')->>'status') = 'offen';", role="authenticated", sub=carol)
+expect("Profil-Aenderung nur Admin bestaetigt", False, "select public.admin_profile_changes();", role="authenticated", sub=carol, aal="aal2")
+cid = run(f"select id from public.profile_changes where user_id = '{carol}' and status = 'offen';")[1]
+expect("Profil-Aenderung Admin ohne 2FA", False, f"select public.admin_decide_profile_change('{cid}', true);", role="authenticated", sub=admin)
+expect("Profil-Aenderung Admin", True, f"select jsonb_array_length(public.admin_decide_profile_change('{cid}', true)) = 0;", role="authenticated", sub=admin, aal="aal2")
+o = run(f"select display_name || '/' || team from public.profiles where id = '{carol}';")[1]
+print("     neues Profil:", o); assert o == "Carola/U13"
+expect("Profil-Tabelle nicht direkt lesbar", False, "select count(*) from public.profile_changes;", role="authenticated", sub=carol)
+run(f"update public.user_state set last_day = null, packs = 0 where user_id = '{carol}';")
+o = run(f"select (private.daily('{carol}')).packs;")[1]
+print("     Gratis-Paeckli neuer Tag:", o); assert o == "1"
+run(f"update public.user_state set last_day = (now() at time zone 'Europe/Zurich')::date - 1, packs = 3 where user_id = '{carol}';")
+o = run(f"select (private.daily('{carol}')).packs;")[1]
+print("     max. 3 gespeichert:", o); assert o == "3"
+n = run("select count(*) from generate_series(1, 20000) g where private.try_one_of_one((select id from public.profiles where status = 'approved' limit 1), 1.0 / 2000) is not null;")[1]
+print("     Raphael in 20000 Versuchen:", n, "(erwartet etwa 10)")
+assert 0 < int(n) < 30
 
 print("\n== Spezial-Sticker und Zuruecksetzen ==")
 o = run("select count(distinct private.random_special()) from generate_series(1,3000);")[1]

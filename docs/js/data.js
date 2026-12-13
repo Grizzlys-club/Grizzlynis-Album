@@ -26,12 +26,13 @@ export const HOLO_IDS = Object.keys(HOLO_BASE).map(Number);
 export const LEGEND_IDS = [190, 191, 192, 193, 194, 195, 196, 197, 198];
 export const ONE_OF_ONE = 176;
 // Spieler-Event-Sticker: [Event-Nummer, normaler Spieler-Sticker] (Foto und Name kommen vom Spieler-Sticker)
-export const EVENT_PLAYERS = {'weihnachten': [[210, 13], [211, 32], [212, 40], [213, 61], [214, 72], [215, 82], [216, 97], [217, 112], [218, 147], [219, 15], [220, 25], [221, 39]], 'ostern': [[222, 56], [223, 67], [224, 91], [225, 107], [226, 118], [227, 145]], 'finale': [[228, 9], [229, 28], [230, 43], [231, 52], [232, 70], [233, 81]], 'fasnacht': [[234, 101], [235, 123], [236, 132], [237, 12], [238, 27], [239, 46]], 'turnier': [[240, 51], [241, 68], [242, 83], [243, 104], [244, 119], [245, 148]], 'sommer': [[246, 10], [247, 33], [248, 41], [249, 59], [250, 76], [251, 87]]};
-export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'turnier', 'ostern', 'finale', 'sommer'];
-const EVENT_BASE = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], finale: [186, 187, 188], fasnacht: [200, 201, 202], turnier: [203, 204, 205], sommer: [206, 207, 208] };
+export const EVENT_PLAYERS = {'weihnachten': [[210, 13], [211, 32], [212, 40], [213, 61], [214, 72], [215, 82], [216, 97], [217, 112], [218, 147], [219, 15], [220, 25], [221, 39]], 'ostern': [[222, 56], [223, 67], [224, 91], [225, 107], [226, 118], [227, 145]], 'fasnacht': [[234, 101], [235, 123], [236, 132], [237, 12], [238, 27], [239, 46]], 'turnier': [[240, 51], [241, 68], [242, 83], [243, 104], [244, 119], [245, 148]], 'sommer': [[246, 10], [247, 33], [248, 41], [249, 59], [250, 76], [251, 87]]};
+export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'turnier', 'ostern', 'sommer'];
+const EVENT_BASE = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], fasnacht: [200, 201, 202], turnier: [203, 204, 205], sommer: [206, 207, 208] };
 export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, [...EVENT_BASE[e], ...EVENT_PLAYERS[e].map((x) => x[0])]]));
 export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
-export const EXTRA_IDS = [...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE, ...ALL_EVENT_IDS];
+export const CAMP_IDS = [260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271];
+export const EXTRA_IDS = [...CAMP_IDS, ...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE, ...ALL_EVENT_IDS];
 /** Alle Sticker, die nicht im normalen Album (1-151) sind. */
 export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS];
 
@@ -51,12 +52,13 @@ export const SPREADS = [
   { image: 'spread10', title: 'U16 Schwerzi', section: 9, kind: 'spread', slots: [[138,0.0248,0.0497,0.1239,0.2418],[139,0.1874,0.0497,0.1239,0.2418],[140,0.0248,0.7138,0.1239,0.2418],[141,0.1874,0.7138,0.1239,0.2418],[142,0.3507,0.7138,0.1239,0.2418],[143,0.5242,0.0497,0.1239,0.2418],[144,0.6874,0.0488,0.1239,0.2418],[145,0.8507,0.0497,0.1239,0.2418],[146,0.8507,0.3813,0.1239,0.2418],[147,0.5242,0.7138,0.1239,0.2418],[148,0.6874,0.7138,0.1239,0.2418],[149,0.8507,0.7138,0.1239,0.2418]] },
   { image: 'spread11', title: 'Grossfeld', section: 10, kind: 'spread', slots: [[150,0.1614,0.72,0.1765,0.1808],[151,0.6796,0.008,0.1765,0.1808]] },
   { image: 'spread12', title: 'Trainingscamp', section: -1, kind: 'spread', slots: [] },
+  { image: 'camp', title: 'Trainingscamp', section: -1, kind: 'camp', slots: [[260, 0.03, 0.035, 0.135, 0.138], [261, 0.18, 0.035, 0.135, 0.138], [262, 0.33, 0.035, 0.135, 0.138], [263, 0.535, 0.035, 0.135, 0.138], [264, 0.685, 0.035, 0.135, 0.138], [265, 0.835, 0.035, 0.135, 0.138], [266, 0.03, 0.8, 0.135, 0.138], [267, 0.18, 0.8, 0.135, 0.138], [268, 0.33, 0.8, 0.135, 0.138], [269, 0.535, 0.8, 0.135, 0.138], [270, 0.685, 0.8, 0.135, 0.138], [271, 0.835, 0.8, 0.135, 0.138]] },
   { image: 'special', title: 'Spezial', section: -1, kind: 'special', slots: [[152,0.088,0.215,0.088,0.1718],[153,0.206,0.215,0.088,0.1718],[154,0.324,0.215,0.088,0.1718],[155,0.088,0.425,0.088,0.1718],[160,0.206,0.425,0.088,0.1718],[161,0.324,0.425,0.088,0.1718],[162,0.088,0.635,0.088,0.1718],[163,0.206,0.635,0.088,0.1718],[164,0.324,0.635,0.088,0.1718],[156,0.548,0.55,0.128,0.2499],[157,0.686,0.55,0.128,0.2499],[158,0.824,0.55,0.128,0.2499],[159,0.62,0.205,0.26,0.2661]] },
   { image: 'legends', title: 'Legenden', section: -1, kind: 'legends', slots: [[190,0.088,0.215,0.088,0.1718],[191,0.206,0.215,0.088,0.1718],[192,0.324,0.215,0.088,0.1718],[193,0.088,0.425,0.088,0.1718],[194,0.206,0.425,0.088,0.1718],[195,0.324,0.425,0.088,0.1718],[196,0.088,0.635,0.088,0.1718],[197,0.206,0.635,0.088,0.1718],[198,0.324,0.635,0.088,0.1718],[176,0.64,0.24,0.22,0.4296]] },
   { image: 'back', title: 'Rückseite', section: -1, kind: 'back', slots: [] }
 ];
 // Event-Seiten: links die 3 Event-Sticker, rechts die Spieler-Edition
-export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', finale: 'Saisonfinale', sommer: 'Sommer' };
+export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', sommer: 'Sommer' };
 function eventSlots(ev) {
   const base = EVENT_BASE[ev], pl = EVENT_PLAYERS[ev].map((x) => x[0]);
   const slots = base.map((id, i) => [id, 0.065 + i * 0.135, 0.4, 0.1, 0.1953]);
@@ -80,30 +82,30 @@ export function firstSpreadOfSection(i) {
 }
 
 export const CHALLENGES = [
-  { id: 'first-pack', title: 'Erstes Päckli öffnen', detail: 'Reisse ein Päckli auf.', reward: 1 },
-  { id: 'paste-10', title: '10 Sticker einkleben', detail: 'Klebe 10 Sticker ins Album.', reward: 2 },
-  { id: 'team-complete', title: 'Ein Team komplett', detail: 'Fülle eine Teamseite ganz aus.', reward: 3 },
-  { id: 'streak-7', title: '7 Tage in Folge', detail: 'Öffne die App 7 Tage hintereinander.', reward: 3 },
-  { id: 'dream-team', title: 'Traumteam komplett', detail: 'Stelle alle 6 Positionen auf.', reward: 1 },
-  { id: 'half', title: 'Halbes Album', detail: '76 Sticker eingeklebt.', reward: 5 },
-  { id: 'complete', title: 'Album komplett', detail: 'Alle 151 Sticker eingeklebt.', reward: 10 },
+  { id: 'first-pack', title: 'Erstes Päckli öffnen', detail: 'Reisse ein Päckli auf.', reward: 50 },
+  { id: 'paste-10', title: '10 Sticker einkleben', detail: 'Klebe 10 Sticker ins Album.', reward: 100 },
+  { id: 'team-complete', title: 'Ein Team komplett', detail: 'Fülle eine Teamseite ganz aus.', reward: 150 },
+  { id: 'streak-7', title: '7 Tage in Folge', detail: 'Öffne die App 7 Tage hintereinander.', reward: 150 },
+  { id: 'dream-team', title: 'Traumteam komplett', detail: 'Stelle alle 6 Positionen auf.', reward: 50 },
+  { id: 'half', title: 'Halbes Album', detail: '76 Sticker eingeklebt.', reward: 300 },
+  { id: 'complete', title: 'Album komplett', detail: 'Alle 151 Sticker eingeklebt.', reward: 1000 },
   ...SECTIONS.map((s) => ({
     id: 'badge-' + s.id, title: 'Abzeichen ' + s.title, badge: true,
-    detail: `Alle ${s.range[1] - s.range[0] + 1} Sticker eingeklebt.`, reward: 1,
+    detail: `Alle ${s.range[1] - s.range[0] + 1} Sticker eingeklebt.`, reward: 50,
   })),
 ];
 
 export const WHEEL = [
-  { label: '1 Päckli', icon: '📦' }, { label: '+100 XP', icon: '⚡' }, { label: '2 Päckli', icon: '📦' },
-  { label: 'Glanz', icon: '✨' }, { label: '1 Päckli', icon: '📦' }, { label: '+250 XP', icon: '⚡' },
-  { label: '3 Päckli', icon: '📦' }, { label: 'SPEZIAL', icon: '👑' },
+  { label: '1 Päckli', icon: '📦' }, { label: '+100 XP', icon: '⚡' }, { label: '+150 XP', icon: '⚡' },
+  { label: 'Glanz', icon: '✨' }, { label: 'Sticker', icon: '🎴' }, { label: '+250 XP', icon: '⚡' },
+  { label: 'Camp', icon: '⛰️' }, { label: 'SPEZIAL', icon: '👑' },
 ];
 
 export const DREAM_POSITIONS = ['Torhüter', 'Verteidiger', 'Verteidiger', 'Stürmer', 'Stürmer', 'Stürmer'];
 
 export function isShiny(kind) {
   return kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy'
-    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event';
+    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event' || kind === 'camp';
 }
 
 // Holo-Felder liegen genau ueber dem echten Teamfoto (gleiche Position, danach gezeichnet -> obendrauf)
@@ -112,5 +114,16 @@ for (const [holo, base] of Object.entries(HOLO_BASE)) {
   if (sp) { const b = sp.slots.find((t) => t[0] === base); sp.slots.push([+holo, b[1], b[2], b[3], b[4]]); }
 }
 export const isHolo = (id) => id in HOLO_BASE;
+/** Welcher bewegte Effekt gehört zu diesem Sticker? (CSS: [data-fx]) */
+export function fxOf(id) {
+  if (GOLD_IDS.includes(id)) return 'gold';
+  if (id >= 156 && id <= 159) return 'fizzy';
+  if (id === ONE_OF_ONE) return 'ultra';
+  if (LEGEND_IDS.includes(id)) return 'legend';
+  if (id in HOLO_BASE) return 'holo';
+  if (CAMP_IDS.includes(id)) return 'camp';
+  for (const [ev, ids] of Object.entries(EVENT_IDS)) if (ids.includes(id)) return ev;
+  return '';
+}
 /** Sondersticker-Seiten haben eigene Hintergruende (keine gedruckte Seite). */
 export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || String(kind).startsWith('ev:');

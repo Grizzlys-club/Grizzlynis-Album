@@ -1,7 +1,7 @@
-import { h, modal } from './ui.js?v=1797029417';
-import { S, meta, count } from './store.js?v=1797029417';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797029417';
-import { isShiny, SECTIONS, sectionOf, TOTAL } from './data.js?v=1797029417';
+import { h, modal } from './ui.js?v=1797192344';
+import { S, meta, count } from './store.js?v=1797192344';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797192344';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf } from './data.js?v=1797192344';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -10,6 +10,7 @@ export function stickerThumb(id, opts = {}) {
   const el = h('div.stk' + (m.landscape ? '.land' : '') + (owned && isShiny(m.kind) ? '.shiny' : ''), {
     onclick: opts.onClick, style: opts.height ? { height: opts.height + 'px' } : undefined,
   });
+  if (owned && fxOf(id)) el.dataset.fx = fxOf(id);
   if (owned) {
     if (m.has_image === false) el.append(h('div.missing-img', {}, 'Bild folgt'));
     else el.append(fill(h('img', { alt: '' }), stickerUrl(id, m)));
@@ -66,7 +67,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797029417';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797192344';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

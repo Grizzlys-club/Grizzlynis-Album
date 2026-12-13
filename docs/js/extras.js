@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797029417';
-import { rpc } from './sb.js?v=1797029417';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797029417';
-import { header, stickerThumb } from './components.js?v=1797029417';
-import { SECTIONS, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797029417';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797192344';
+import { rpc } from './sb.js?v=1797192344';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797192344';
+import { header, stickerThumb } from './components.js?v=1797192344';
+import { SECTIONS, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797192344';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {
@@ -11,17 +11,16 @@ export function dailyReward(nav) {
   const pos = ((st - 1) % 7) + 1;
   modal((box, close) => {
     const days = Array.from({ length: 7 }, (_, i) => {
-      const d = i + 1, done = d < pos, now = d === pos, big = d === 7;
-      return h('div.dr-day' + (done ? '.done' : '') + (now ? '.now' : '') + (big ? '.big' : ''), {},
-        h('small', {}, 'TAG ' + d), h('b', {}, big ? '★' : '3×'), h('span', {}, big ? 'Spezial' : 'Päckli'));
+      const d = i + 1, done = d < pos, now = d === pos;
+      return h('div.dr-day' + (done ? '.done' : '') + (now ? '.now' : ''), {},
+        h('small', {}, 'TAG ' + d), h('b', {}, '1×'), h('span', {}, 'Päckli'));
     });
     box.classList.add('daily');
     box.append(
       h('div.label', { style: { color: 'var(--orange-hot)' } }, 'TÄGLICHE BELOHNUNG'),
       h('h2.display.title', {}, `TAG ${st} IN FOLGE 🔥`),
       h('div.dr-row', {}, days),
-      h('p.muted', {}, pos === 7 ? 'Wahnsinn! 7 Tage am Stück: du hast ein SPEZIAL-PÄCKLI mit garantiertem Spezial-Sticker!'
-        : `Noch ${7 - pos} Tag${7 - pos === 1 ? '' : 'e'} bis zum Spezial-Päckli. Komm jeden Tag vorbei!`),
+      h('p.muted', {}, 'Jeden Tag 1 Gratis-Päckli. Dazu je 1 Päckli für das Quiz (ab 4 richtig) und die Skill-Challenge – und mit Glück am Glücksrad.'),
       h('div', { style: { display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' } },
         S.state.specialPacks > 0 ? h('button.btn.gold', { onclick: () => { close(); nav('packs', { special: true }); } }, '★ Spezial-Päckli öffnen') : null,
         h('button.btn', { onclick: () => { close(); nav('packs'); } }, 'Päckli öffnen ⚡')));
@@ -44,7 +43,7 @@ export const BADGES = [
   ['🫧', 'Fizzy-Fan', 'Ein Fizzy-Bros-Sticker', () => [Math.min(1, has([156, 157, 158, 159])), 1]],
   ['🌈', 'Holo-Held', 'Ein Holo-Teamfoto', () => [Math.min(1, has(HOLO_IDS)), 1]],
   ['🔥', 'Legenden-Fan', 'Eine Legende eingeklebt', () => [Math.min(1, has(LEGEND_IDS)), 1]],
-  ['💎', '1 von 1', 'Die einmalige Karte', () => [has([ONE_OF_ONE]), 1]],
+  ['💎', 'Ultra-selten', 'Raphael Moor gezogen (1 von 2000)', () => [has([ONE_OF_ONE]), 1]],
   ['🎄', 'Weihnachts-Sammler', 'Alle Weihnachts-Sticker', () => [has(EVENT_IDS.weihnachten), 3]],
   ['📅', 'Treue Woche', '7 Tage in Folge', () => [Math.min(7, S.state.streak), 7]],
   ['🗓️', 'Treuer Grizzly', '30 Tage in Folge', () => [Math.min(30, S.state.streak), 30]],

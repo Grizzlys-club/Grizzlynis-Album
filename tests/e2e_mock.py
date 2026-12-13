@@ -5,7 +5,7 @@ Supabase (Auth, REST, Storage) wird im Browser abgefangen und nachgebildet. Die 
 Funktionen laufen echt als Rolle «authenticated» mit JWT-Claims, die Rechte werden also wirklich geprueft.
 Aufruf: python3 tests/e2e_mock.py <web-ordner> <bilder-ordner> <screenshot-ordner>
 """
-import base64, json, os, re, subprocess, sys, time, uuid, threading, http.server, functools
+import base64, glob, json, os, re, subprocess, sys, time, uuid, threading, http.server, functools
 from urllib.parse import urlparse, parse_qs, unquote
 from playwright.sync_api import sync_playwright
 
@@ -54,6 +54,7 @@ def lit(v):
     if isinstance(v, bool): return "true" if v else "false"
     if isinstance(v, (int, float)): return str(v)
     if isinstance(v, list): return "array[" + ",".join(lit(x) for x in v) + "]::int[]"
+    if isinstance(v, dict): return "'" + json.dumps(v).replace("'", "''") + "'::jsonb"
     return "'" + str(v).replace("'", "''") + "'"
 
 
@@ -144,8 +145,13 @@ def handle(route, request):
         if not ok or out.strip() != "1":
             return J({"statusCode": "404", "error": "not_found", "message": "Object not found"}, 400)
         folder, file = name.split("/", 1)
-        src = os.path.join(MEDIA, {"stickers": "Stickers", "spreads": "Spreads", "specials": "Specials"}[folder], file)
-        return route.fulfill(status=200, content_type="image/jpeg", body=open(src, "rb").read())
+        PRIV = "/home/claude/private"
+        if folder == "cut": src = os.path.join(PRIV, "cut3", file)
+        elif folder == "camp": src = os.path.join(PRIV, "camp", "camp_bg.jpg" if file == "bg.jpg" else "camp_%02d.jpg" % (int(file[:3]) - 259))
+        elif name == "spreads/camp.jpg": src = "/mnt/user-data/outputs/up/spread_camp.jpg"
+        else: src = os.path.join(MEDIA, {"stickers": "Stickers", "spreads": "Spreads", "specials": "Specials"}[folder], file)
+        ct = "image/webp" if file.endswith(".webp") else "image/jpeg"
+        return route.fulfill(status=200, content_type=ct, body=open(src, "rb").read())
     if path == "/storage/v1/object/list/album":
         ok, out, _ = sql(f"select coalesce(json_agg(json_build_object('name', name)), '[]') from storage.objects where bucket_id='album' and name like '{body.get('prefix','')}%';", c)
         return route.fulfill(status=200, content_type="application/json", body=out.strip() or "[]")
@@ -170,6 +176,8 @@ def seed_images():
     names += [f"spreads/{n}.jpg" for n in ["cover", "back", "hall"] + [f"spread{i}" for i in range(13)]]
     names += [f"specials/{n}.jpg" for n in ["fizzy_bg", "fizzy_jarin", "fizzy_levin", "fizzy_joris"]]
     names += [f"specials/fizzy_{n}_cut.png" for n in ["jarin", "levin", "joris"]]
+    names += [f"cut/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/cut3/*.webp")]
+    names += [f"camp/{i}.jpg" for i in range(260, 272)] + ["camp/bg.jpg", "spreads/camp.jpg"]
     sql("delete from storage.objects; insert into storage.objects(bucket_id, name) values " + ",".join(f"('album','{n}')" for n in names) + ";")
 
 

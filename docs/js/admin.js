@@ -1,10 +1,10 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797029417';
-import { rpc, uploadImage, listImages } from './sb.js?v=1797029417';
-import { errText } from './store.js?v=1797029417';
-import { header } from './components.js?v=1797029417';
-import { clearImages } from './images.js?v=1797029417';
-import { statsPanel, eventsPanel } from './social.js?v=1797029417';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797192344';
+import { rpc, uploadImage, listImages } from './sb.js?v=1797192344';
+import { errText } from './store.js?v=1797192344';
+import { header } from './components.js?v=1797192344';
+import { clearImages } from './images.js?v=1797192344';
+import { statsPanel, eventsPanel } from './social.js?v=1797192344';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -15,11 +15,11 @@ export function adminScreen(nav) {
   const seg = h('div.segmented');
   const body = h('div.page.scroll');
   root.append(header('Admin', { back: () => nav('more'), right: seg }), body);
-  let users = [];
+  let users = [], changes = [];
 
   const tabs = [['requests', 'Anfragen'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['log', 'Protokoll']];
   function renderTabs() {
-    const pending = users.filter((u) => u.status === 'pending').length;
+    const pending = users.filter((u) => u.status === 'pending').length + changes.length;
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));
   }
 
@@ -29,7 +29,10 @@ export function adminScreen(nav) {
     renderTabs();
     clear(body).append(h('div.muted', {}, 'Lade …'));
     try {
-      if (t === 'requests' || t === 'members') { const u = await rpc('admin_users'); if (my !== seq) return; users = u; renderTabs(); renderUsers(); }
+      if (t === 'requests' || t === 'members') {
+        const [u, ch] = await Promise.all([rpc('admin_users'), t === 'requests' ? rpc('admin_profile_changes').catch(() => []) : []]);
+        if (my !== seq) return; users = u; changes = ch; renderTabs(); renderUsers();
+      }
       else if (t === 'codes') { const c = await rpc('admin_codes'); if (my === seq) renderCodes(c); }
       else if (t === 'images') renderImages();
       else if (t === 'stats') { if (my === seq) await statsPanel(body); }
@@ -42,6 +45,11 @@ export function adminScreen(nav) {
     const verb = { approved: 'freigeben', blocked: 'sperren', pending: 'zurück auf wartend setzen' }[status];
     if (status !== 'approved' && !(await confirmBox(`${u.name || u.email} ${verb}?`, status === 'blocked' ? 'Die Person sieht sofort keine Bilder und Namen mehr.' : '', 'Ja', status === 'blocked'))) return;
     try { users = await rpc('admin_set_status', { p_user: u.id, p_status: status }); sfx('pop'); toast('Gespeichert'); renderUsers(); renderTabs(); }
+    catch (e) { toast(errText(e)); }
+  }
+
+  async function decide(c, ok) {
+    try { changes = await rpc('admin_decide_profile_change', { p_id: c.id, p_ok: ok }); toast(ok ? 'Name/Team geändert' : 'Abgelehnt'); sfx('pop'); users = await rpc('admin_users'); renderUsers(); renderTabs(); }
     catch (e) { toast(errText(e)); }
   }
 
@@ -70,7 +78,15 @@ export function adminScreen(nav) {
 
   function renderUsers() {
     const list = tab === 'requests' ? users.filter((u) => u.status === 'pending') : users.filter((u) => u.status !== 'pending');
-    clear(body).append(
+    const changeBox = tab === 'requests' && changes.length ? h('div.panel', { style: { padding: '12px 14px', marginBottom: '14px' } },
+      h('div.label', {}, `NAME / TEAM ÄNDERN · ${changes.length}`),
+      h('div.list', { style: { marginTop: '8px' } }, changes.map((c) => h('div.row', {},
+        h('div.grow', {},
+          h('div', {}, h('s.muted', {}, c.old_name || '–'), ' → ', h('b', {}, c.new_name)),
+          h('div.small.muted', {}, `Team: ${c.old_team || '–'} → ${c.new_team || '–'} · ${c.email}`)),
+        h('button.btn.green.small', { onclick: guard(() => decide(c, true)) }, 'Freigeben'),
+        h('button.btn.ghost.small', { onclick: guard(() => decide(c, false)) }, 'Ablehnen'))))) : null;
+    clear(body).append(changeBox,
       tab === 'requests' ? h('p.muted', {}, 'Gib nur Personen frei, die du kennst (Spieler/innen, Eltern, Trainer/innen der Grizzlys). Erst nach der Freigabe sehen sie Fotos und Namen.') : null,
       list.length ? h('div.list', {}, list.map(userRow)) : h('div.muted', { style: { padding: '20px' } }, tab === 'requests' ? 'Keine offenen Anfragen. 👍' : 'Noch keine Mitglieder.'),
       h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: render }, 'Aktualisieren'),

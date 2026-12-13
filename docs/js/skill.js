@@ -3,10 +3,10 @@
 //   1. Videolaenge  2. Tagescode (Finger am Anfang)  3. Du bist zu sehen  4. Bewegung  5. Ball bzw. Dauer
 // Das Video wird nirgends gespeichert und nie hochgeladen. Der Server vergibt Aufgabe, Code und
 // Einmal-Schluessel, zaehlt die Versuche (3 pro Tag) und prueft die Messwerte noch einmal selbst.
-import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1797029417';
-import { rpc } from './sb.js?v=1797029417';
-import { S, apply, errText } from './store.js?v=1797029417';
-import { header } from './components.js?v=1797029417';
+import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1797192344';
+import { rpc } from './sb.js?v=1797192344';
+import { S, apply, errText } from './store.js?v=1797192344';
+import { header } from './components.js?v=1797192344';
 
 export const TASKS = [
   ['Ball hochhalten', 'Ball 10 Mal mit der Schaufel hochhalten, ohne dass er den Boden berührt.', 'Die KI zählt die Ballflüge: mindestens 10.', '⤴︎'],
@@ -31,20 +31,34 @@ function loadAI(onStep) {
     const mp = await import('../vendor/mediapipe/vision_bundle.mjs');
     onStep && onStep('KI-Motor startet …');
     const files = await mp.FilesetResolver.forVisionTasks(base);
-    const make = async (Cls, model, extra, delegate) => Cls.createFromOptions(files, {
+    const make = (Cls, model, extra, delegate) => Cls.createFromOptions(files, {
       baseOptions: { modelAssetPath: `${base}/${model}`, delegate }, runningMode: 'VIDEO', ...extra,
     });
-    onStep && onStep('Körper-Erkennung wird geladen …');
-    let pose, hands;
-    try { pose = await make(mp.PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 }, 'GPU'); }
-    catch { pose = await make(mp.PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: 1 }, 'CPU'); }
-    onStep && onStep('Hand-Erkennung wird geladen …');
-    try { hands = await make(mp.HandLandmarker, 'hand_landmarker.task', { numHands: 2, minHandDetectionConfidence: 0.5 }, 'GPU'); }
-    catch { hands = await make(mp.HandLandmarker, 'hand_landmarker.task', { numHands: 2 }, 'CPU'); }
-    return { pose, hands };
+    // Probebild: die erste Berechnung ist auf iPhone/iPad sehr langsam (Grafikkarte wird eingerichtet).
+    // Das passiert jetzt hier beim Laden und nicht erst nach dem Countdown.
+    const probe = document.createElement('canvas'); probe.width = 96; probe.height = 96;
+    const pc = probe.getContext('2d'); pc.fillStyle = '#777'; pc.fillRect(0, 0, 96, 96);
+    let tstamp = 1;
+    const ready = async (Cls, model, extra, label) => {
+      onStep && onStep(label);
+      for (const delegate of ['GPU', 'CPU']) {
+        try {
+          const m = await make(Cls, model, extra, delegate);
+          const t = performance.now();
+          m.detectForVideo(probe, tstamp++);
+          if (delegate === 'GPU' && performance.now() - t > 4000) { m.close(); continue; }   // viel zu langsam -> CPU
+          return m;
+        } catch { /* nächste Variante */ }
+      }
+      throw new Error('ki_startet_nicht');
+    };
+    const pose = await ready(mp.PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 }, 'Körper-Erkennung wird vorbereitet …');
+    const hands = await ready(mp.HandLandmarker, 'hand_landmarker.task', { numHands: 2, minHandDetectionConfidence: 0.5 }, 'Hand-Erkennung wird vorbereitet …');
+    return { pose, hands, ts: tstamp };
   })().catch((e) => { aiP = null; throw e; });
   return aiP;
 }
+export function preloadSkillAI() { loadAI().catch(() => {}); }
 
 // ---------------------------------------------------------------- Finger zaehlen (wie in der App)
 function fingerCount(lm) {
@@ -142,6 +156,7 @@ export function skillScreen(nav) {
 
   async function intro() {
     clear(body).append(h('div.muted', { style: { padding: '30px' } }, 'Lade Aufgabe …'));
+    loadAI().catch(() => {});   // KI schon im Hintergrund laden, dann startet die Aufnahme sofort
     try { info = await rpc('skill_info'); } catch (e) { clear(body).append(h('div.error', {}, errText(e))); return; }
     const [title, text, tip, icon] = TASKS[info.task];
     const rule = info.rule;
@@ -150,7 +165,8 @@ export function skillScreen(nav) {
       ['✋', 'Tagescode', 'Am Anfang die Finger zeigen'],
       ['🧍', 'Du bist zu sehen', 'Von Kopf bis Fuss, 70 % der Zeit'],
       ['🏃', 'Bewegung', 'Ohne lange Pausen'],
-      rule.check === 'flights' ? ['🟠', 'Ballflüge', `Mindestens ${rule.need}`] : ['⏳', 'Dauer', `Mindestens ${rule.min} Sekunden bei der Aufgabe`],
+      rule.check === 'flights' ? ['🏑', 'Schwünge mit dem Stock', 'Die KI sieht deine Schüsse/Pässe'] : ['🏑', 'Laufen mit dem Ball', 'Stock unten, du bewegst dich'],
+      rule.check === 'flights' ? ['🟠', 'Ballflüge', `Mindestens ${rule.need}, passend zu deinen Schwüngen`] : ['⏳', 'Dauer', `Mindestens ${rule.min} Sekunden bei der Aufgabe`],
     ];
     const bar = h('div.sk-att', {}, [0, 1, 2].map((i) => h('i' + (i < info.left ? '.on' : ''))),
       h('span', {}, info.done ? 'Heute geschafft' : info.left === 0 ? 'Keine Versuche mehr heute' : `Noch ${info.left} ${info.left === 1 ? 'Versuch' : 'Versuche'} heute`));
@@ -213,13 +229,20 @@ export function skillScreen(nav) {
     cam = { stop: () => { running = false; if (stream) stream.getTracks().forEach((t) => t.stop()); } };
     flip.addEventListener('click', async () => { if (t0) return; facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); } catch { /* */ } });
 
+    // erst wenn die Kamera wirklich Bilder liefert
+    for (let i = 0; i < 40 && video.readyState < 2; i++) await sleep(100);
+    if (video.readyState < 2) { toast('Die Kamera liefert kein Bild. Bitte nochmals versuchen.', 5000); cam.stop(); intro(); return; }
     // Countdown
     for (const n of [3, 2, 1]) { big.textContent = n; sfx('tick', 0.9); buzz(20); await sleep(900); }
     big.textContent = ''; sfx('pop');
     t0 = performance.now();
     const ctx = draw.getContext('2d');
     const ball = new BallTracker();
-    const poseSamples = []; let lastPose = 0, lastHand = 0, codeHits = 0, handSamples = 0, frames = 0, lastSec = -1;
+    const poseSamples = []; let lastPose = 0, lastHand = 0, lastBall = 0, codeHits = 0, handSamples = 0, frames = 0, lastSec = -1, errors = 0, bl = [];
+    let ts = ai.ts || 1;   // streng steigende Zeitstempel für die KI
+    const swings = []; let prevW = null, lastSwing = -9;
+    let hipPath = 0, prevHip = null, lowHands = 0, handChecks = 0;
+    const swingMin = att.task === 0 || att.task === 7 ? 0.9 : 1.6;   // Handgelenk-Tempo (Bildbreiten pro Sekunde)
     stopB.addEventListener('click', () => { running = false; });
 
     await new Promise((done) => {
@@ -227,33 +250,54 @@ export function skillScreen(nav) {
         if (!running) return done();
         const now = performance.now(), sec = (now - t0) / 1000;
         if (sec > 90) { running = false; return done(); }
-        if (Math.floor(sec) !== lastSec) { lastSec = Math.floor(sec); rec.lastChild.textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`; }
-        if (sec >= rule.min + 2) stopB.disabled = false;
-        if (sec > 6) codeCard.classList.add('small');
-        if (video.readyState >= 2) {
-          // Ball (jedes Bild)
-          const bl = ball.step(video, sec);
-          // Koerper (~7 mal pro Sekunde)
-          if (now - lastPose > 140) {
-            lastPose = now;
-            const r = ai.pose.detectForVideo(video, now);
-            const lm = r.landmarks && r.landmarks[0];
-            const vis = lm ? lm.filter((p) => (p.visibility ?? 1) > 0.5).length : 0;
-            const ok = !!lm && vis >= 10 && (lm[0].visibility ?? 1) > 0.5 && [25, 26, 27, 28].some((k) => (lm[k].visibility ?? 1) > 0.5);
-            poseSamples.push({ t: sec, ok, lm: ok ? [15, 16, 27, 28].map((k) => ({ x: lm[k].x, y: lm[k].y, v: lm[k].visibility ?? 1 })) : null });
-            ball.setBody(ok ? [15, 16, 19, 20, 27, 28, 31, 32].filter((k) => (lm[k].visibility ?? 1) > 0.4).map((k) => ({ x: lm[k].x, y: lm[k].y })) : null);
-            frames++;
-            drawPose(ctx, draw, video, lm, bl, facing === 'user');
+        try {
+          if (Math.floor(sec) !== lastSec) { lastSec = Math.floor(sec); rec.lastChild.textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`; }
+          if (sec >= rule.min + 2) stopB.disabled = false;
+          if (sec > 6) codeCard.classList.add('small');
+          if (video.readyState >= 2) {
+            // Ball (etwa 20 mal pro Sekunde, schont den Akku)
+            if (now - lastBall > 45) { lastBall = now; bl = ball.step(video, sec); }
+            // Körper (etwa 8 mal pro Sekunde)
+            if (now - lastPose > 120) {
+              lastPose = now;
+              const r = ai.pose.detectForVideo(video, ts++);
+              const lm = r.landmarks && r.landmarks[0];
+              const vis = lm ? lm.filter((p) => (p.visibility ?? 1) > 0.5).length : 0;
+              const ok = !!lm && vis >= 10 && (lm[0].visibility ?? 1) > 0.5 && [25, 26, 27, 28].some((k) => (lm[k].visibility ?? 1) > 0.5);
+              poseSamples.push({ t: sec, ok, lm: ok ? [15, 16, 27, 28].map((k) => ({ x: lm[k].x, y: lm[k].y, v: lm[k].visibility ?? 1 })) : null });
+              ball.setBody(ok ? [15, 16, 19, 20, 27, 28, 31, 32].filter((k) => (lm[k].visibility ?? 1) > 0.4).map((k) => ({ x: lm[k].x, y: lm[k].y })) : null);
+              if (ok) {
+                // Schwung: Handgelenke bewegen sich schnell (Schuss, Pass, Hochhalten)
+                const wr = [lm[15], lm[16]];
+                if (prevW) {
+                  const dt = Math.max(sec - prevW.t, 0.05);
+                  const v = Math.max(...wr.map((w, i) => Math.hypot(w.x - prevW.w[i].x, w.y - prevW.w[i].y) / dt));
+                  if (v > swingMin && sec - lastSwing > 0.35) { swings.push(sec); lastSwing = sec; }
+                }
+                prevW = { t: sec, w: wr.map((w) => ({ x: w.x, y: w.y })) };
+                // Laufweg der Hüfte und Stockhaltung (Hände unter den Schultern)
+                const hip = { x: (lm[23].x + lm[24].x) / 2, y: (lm[23].y + lm[24].y) / 2 };
+                if (prevHip) hipPath += Math.hypot(hip.x - prevHip.x, hip.y - prevHip.y);
+                prevHip = hip;
+                handChecks++; if (Math.min(lm[15].y, lm[16].y) > Math.min(lm[11].y, lm[12].y)) lowHands++;
+              }
+              frames++;
+              drawPose(ctx, draw, video, lm, bl, facing === 'user');
+            }
+            // Hände für den Tagescode (erste 6 Sekunden)
+            if (sec < 6 && now - lastHand > 220) {
+              lastHand = now;
+              const r = ai.hands.detectForVideo(video, ts++);
+              const counts = (r.landmarks || []).map(fingerCount);
+              if (counts.length) handSamples++;
+              if (counts.includes(att.fingers) || (counts.length === 2 && counts[0] + counts[1] === att.fingers)) { codeHits++; if (codeHits === 2) { sfx('shine', 0.6); codeCard.classList.add('ok'); } }
+            }
+            const shown = rule.check === 'flights' ? ball.flights.filter((f) => swings.some((w) => Math.abs(w - f) < 0.7)).length : 0;
+            live.textContent = rule.check === 'flights' ? `Ballflüge: ${shown} / ${rule.need}` : `In Bewegung: ${Math.floor(sec)} s / ${rule.min} s`;
           }
-          // Haende fuer den Tagescode (erste 6 Sekunden)
-          if (sec < 6 && now - lastHand > 220) {
-            lastHand = now;
-            const r = ai.hands.detectForVideo(video, now + 1);
-            const counts = (r.landmarks || []).map(fingerCount);
-            if (counts.length) handSamples++;
-            if (counts.includes(att.fingers) || (counts.length === 2 && counts[0] + counts[1] === att.fingers)) { codeHits++; if (codeHits === 2) { sfx('shine', 0.6); codeCard.classList.add('ok'); } }
-          }
-          live.textContent = rule.check === 'flights' ? `Ballflüge: ${ball.flights.length} / ${rule.need}` : `In Bewegung: ${Math.floor(sec)} s / ${rule.min} s`;
+        } catch (e) {
+          // Ein Fehler darf die Aufnahme nie anhalten
+          if (++errors > 25) { running = false; return done(); }
         }
         requestAnimationFrame(loop);
       };
@@ -277,7 +321,10 @@ export function skillScreen(nav) {
     }
     const movement = moves.length ? moves.reduce((a, b) => a + b, 0) / moves.length : 0;
     const activeShare = active / Math.max(spaced.length - 1, 1);
-    const report = { seconds: Math.round(seconds * 10) / 10, codeHits, visible: +visible.toFixed(3), active: +activeShare.toFixed(3), movement: +movement.toFixed(4), flights, frames };
+    // Nur Ballflüge zählen, die zu einem Schwung von dir passen (kein Zufall durch andere Bewegungen)
+    const matched = ball.flights.filter((f) => swings.some((w) => Math.abs(w - f) < 0.7)).length;
+    const report = { seconds: Math.round(seconds * 10) / 10, codeHits, visible: +visible.toFixed(3), active: +activeShare.toFixed(3), movement: +movement.toFixed(4),
+      flights: matched, rawFlights: flights, swings: swings.length, hipPath: +hipPath.toFixed(3), lowHands: handChecks ? +(lowHands / handChecks).toFixed(3) : 0, frames };
     judge(att, rule, report, title);
   }
 
@@ -292,7 +339,12 @@ export function skillScreen(nav) {
       ['Bewegung', rep.active >= 0.6 && rep.movement >= 0.025, `${Math.round(rep.active * 100)} % der Zeit aktiv (nötig: 60 %)`,
         'Da bewegt sich zu wenig oder es gibt lange Pausen. Mach die ganze Aufgabe ohne Unterbruch vor der Kamera.'],
       rule.check === 'flights'
-        ? ['Ballflüge', rep.flights >= rule.need, `${rep.flights} von ${rule.need}`, `Ich habe ${rep.flights} von ${rule.need} Ballflügen gezählt. Stell das Gerät fest hin, film von der Seite und sorge für gutes Licht.`]
+        ? ['Schwünge mit dem Stock', rep.swings >= Math.ceil(rule.need * 0.8), `${rep.swings} erkannt (nötig: ${Math.ceil(rule.need * 0.8)})`,
+          'Ich sehe zu wenige Bewegungen mit dem Stock. Mach die Übung so, dass man deine Arme gut sieht.']
+        : ['Laufen mit dem Ball', rep.hipPath >= 0.04 * rule.min && rep.lowHands >= 0.6, `Weg ${Math.round(rep.hipPath * 100)} · Stock unten ${Math.round(rep.lowHands * 100)} %`,
+          'Du musst dich bei der Übung richtig bewegen und den Stock unten am Ball führen.'],
+      rule.check === 'flights'
+        ? ['Ballflüge', rep.flights >= rule.need, `${rep.flights} von ${rule.need}`, `Ich habe ${rep.flights} von ${rule.need} Ballflügen gezählt, die zu deinen Schwüngen passen. Stell das Gerät fest hin, film von der Seite und sorge für gutes Licht.`]
         : ['Dauer der Übung', rep.seconds >= rule.min, `${Math.floor(rep.seconds)} s`, 'Zu kurz bei der Aufgabe.'],
     ];
     const list = h('div.sk-checks');

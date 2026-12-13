@@ -1,10 +1,10 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797029417';
-import { rpc } from './sb.js?v=1797029417';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1797029417';
-import { header, stickerThumb } from './components.js?v=1797029417';
-import { TOTAL, BONUS_IDS } from './data.js?v=1797029417';
-import { stickerUrl, fill } from './images.js?v=1797029417';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797192344';
+import { rpc } from './sb.js?v=1797192344';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1797192344';
+import { header, stickerThumb } from './components.js?v=1797192344';
+import { TOTAL, BONUS_IDS } from './data.js?v=1797192344';
+import { stickerUrl, fill } from './images.js?v=1797192344';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
@@ -173,7 +173,7 @@ export async function statsPanel(box) {
       h('div', {}, h('div.label', { style: { margin: '18px 0 8px' } }, 'TOP 10 SAMMLER'),
         h('div.list', {}, (s.top || []).map((t, i) => h('div.row', {}, h('b', { style: { width: '24px' } }, String(i + 1)), h('div.grow', {}, t.name || '–'), h('span.chip', {}, `${t.pasted}/${TOTAL}`), t.specials ? h('span.chip', {}, '★ ' + t.specials) : null)))),
       h('div', {}, h('div.label', { style: { margin: '18px 0 8px' } }, 'SELTENE ZÜGE'),
-        s.oneOfOne ? h('div.panel', { style: { padding: '10px', marginBottom: '8px' } }, '💎 1-von-1: ', h('b', {}, s.oneOfOne.owner)) : h('div.muted.small', {}, '💎 Die 1-von-1-Karte hat noch niemand.'),
+        s.oneOfOne ? h('div.panel', { style: { padding: '10px', marginBottom: '8px' } }, '💎 Raphael Moor (1/2000) gezogen von: ', h('b', {}, s.oneOfOne.owner)) : h('div.muted.small', {}, '💎 Raphael Moor hat noch niemand gezogen.'),
         h('div.list', {}, (s.rare || []).map((r) => h('div.row', {}, h('small.muted', {}, new Date(r.at).toLocaleDateString('de-CH')), h('div.grow', {}, r.name),
           h('span.chip', {}, r.kind === 'oneofone' ? '1/1' : r.kind.startsWith('weekly') ? '🏆 Woche' : (meta(r.sticker).full_name || meta(r.sticker).caption || '★'))))))));
 }

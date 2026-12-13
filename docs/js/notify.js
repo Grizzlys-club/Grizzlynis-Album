@@ -1,18 +1,17 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1797029417';
-import { rpc } from './sb.js?v=1797029417';
-import { S, apply, meta } from './store.js?v=1797029417';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797029417';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1797192344';
+import { rpc } from './sb.js?v=1797192344';
+import { S, apply, meta } from './store.js?v=1797192344';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797192344';
 
 const KEY = 'grz.notify';
 export const TYPES = [
   ['trade', '⇄', 'Tausch & Duelle', 'Neue Angebote, angenommene Tausche, Quiz-Duelle'],
-  ['packs', '🎁', 'Päckli', 'Neue Gratis-Päckli und Spezial-Päckli'],
-  ['news', '📣', 'Club-News', 'Seltene Züge und Wochen-Sieger'],
-  ['events', '🎄', 'Events', 'Wenn ein Event startet'],
+  ['packs', '🎁', 'Päckli-Erinnerung', 'Einmal am Morgen, nur wenn du noch nicht da warst'],
+  ['events', '🎄', 'Events', 'Wenn ein neues Event startet'],
 ];
-let prefs = { trade: true, packs: true, news: true, events: true, system: false };
+let prefs = { trade: true, packs: true, news: false, events: true, system: false };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* */ } };
 export const getPrefs = () => ({ ...prefs });
@@ -34,7 +33,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 // ---------------------------------------------------------------- Echte Push-Mitteilungen
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
-const serverPrefs = () => ({ trade: prefs.trade, packs: prefs.packs, news: prefs.news, events: prefs.events });
+const serverPrefs = () => ({ trade: prefs.trade, packs: prefs.packs, news: true, events: prefs.events });
 
 export async function pushStatus() {
   if (!pushSupported()) return 'nein';
@@ -109,34 +108,22 @@ export function startWatching() {
     if (!S.profile || S.profile.status !== 'approved') return;
     try {
       const st = await rpc('get_state');
-      const prev = last || { incoming: st.incoming, packs: st.packs, specialPacks: st.specialPacks, event: st.event && st.event.id, today: st.today };
-      if (st.incoming > prev.incoming) push('trade', 'Neues Tausch-Angebot!', `Du hast ${st.incoming} offene${st.incoming === 1 ? 's' : ''} Angebot${st.incoming === 1 ? '' : 'e'}.`, 'trade');
-      if (st.today !== prev.today && st.packs > 0) push('packs', 'Neue Gratis-Päckli! 🎁', `${st.packs} Päckli warten auf dich.`, 'packs');
-      if ((st.specialPacks || 0) > (prev.specialPacks || 0)) push('packs', '★ Spezial-Päckli!', '7 Tage in Folge – öffne dein Spezial-Päckli!', 'packs');
+      const prev = last || { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
+      // Nur das Wichtige: Angebote an mich, Duelle, angenommene Tausche, Event-Start
+      if (st.incoming > prev.incoming) push('trade', 'Neues Tausch-Angebot! ⇄', 'Jemand möchte mit dir tauschen.', 'trade');
+      if ((st.duelTurn || 0) > prev.duel) push('trade', '⚔️ Quiz-Duell', 'Du bist dran!', 'duel');
       if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Jetzt gibt es Event-Sticker in den Päckli.', 'packs');
-      last = { incoming: st.incoming, packs: st.packs, specialPacks: st.specialPacks, event: st.event && st.event.id, today: st.today };
+      last = { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
       apply(st);
-      // angenommene Tausche
       const trades = await rpc('my_trades');
       const seen = JSON.parse(localStorage.getItem(KEY + '.trades') || '{}');
       for (const t of trades) {
         if (!t.incoming && t.status === 'angenommen' && !seen[t.id]) {
-          if (Object.keys(seen).length) push('trade', 'Tausch angenommen! ⇄', `${t.partner} hat getauscht: du bekommst #${t.want}.`, 'stickers');
+          if (Object.keys(seen).length) push('trade', 'Tausch angenommen! ✅', `${t.partner} hat getauscht. Deine neuen Sticker warten.`, 'stickers');
           seen[t.id] = 1;
         }
       }
       localStorage.setItem(KEY + '.trades', JSON.stringify(seen));
-      // Club-News
-      const news = await rpc('club_news');
-      const lastNews = +(localStorage.getItem(KEY + '.news') || 0);
-      const fresh = news.filter((n) => new Date(n.at).getTime() > lastNews && !n.me);
-      if (lastNews) for (const n of fresh.slice(0, 3)) {
-        const m = meta(n.sticker);
-        push('news', n.kind === 'oneofone' ? '💎 DIE 1-VON-1-KARTE IST WEG!' : 'Seltener Zug! ✨',
-          n.kind === 'oneofone' ? `${n.name} hat ${m.full_name || m.caption} gezogen – die einzige im Club!` : `${n.name} hat ${m.full_name || m.caption} gezogen.`, 'home');
-      }
-      if (news.length) localStorage.setItem(KEY + '.news', String(Math.max(lastNews, ...news.map((n) => new Date(n.at).getTime()))));
-      else if (!lastNews) localStorage.setItem(KEY + '.news', String(Date.now()));
     } catch { /* still */ }
   };
   check();

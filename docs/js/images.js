@@ -1,7 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797029417';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES } from './data.js?v=1797029417';
+import { downloadImage } from './sb.js?v=1797192344';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS } from './data.js?v=1797192344';
+import { drawCard, drawCamp } from './cards.js?v=1797192344';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -92,8 +93,9 @@ function text(ctx, s, font, color, x, y, spacing = 0, shadow = true) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
 
-function canvasUrl(c) {
-  return new Promise((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), 'image/jpeg', 0.9));
+function canvasUrl(c, type = 'image/jpeg') {
+  // WebP behält die Transparenz der Kartenform (Safari liefert dafür automatisch PNG)
+  return new Promise((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), type, 0.92));
 }
 
 // Quellen wie in der App (Specials.swift): Gold aus den normalen Fotos, Fizzy aus eigenen Bildern.
@@ -126,9 +128,9 @@ const SPECIAL_SRC = {
   200: { kind: 'event', ev: 'fasnacht', n: 0 }, 201: { kind: 'event', ev: 'fasnacht', n: 1, team: 150 }, 202: { kind: 'event', ev: 'fasnacht', n: 2 },
   203: { kind: 'event', ev: 'turnier', n: 0 }, 204: { kind: 'event', ev: 'turnier', n: 1, team: 151 }, 205: { kind: 'event', ev: 'turnier', n: 2 },
   206: { kind: 'event', ev: 'sommer', n: 0 }, 207: { kind: 'event', ev: 'sommer', n: 1, team: 150 }, 208: { kind: 'event', ev: 'sommer', n: 2 },
-  186: { kind: 'event', ev: 'finale', n: 0 }, 187: { kind: 'event', ev: 'finale', n: 1, team: 151 }, 188: { kind: 'event', ev: 'finale', n: 2 },
 };
 for (const [ev, list] of Object.entries(EVENT_PLAYERS)) list.forEach(([id, base], i) => { SPECIAL_SRC[id] = { kind: 'evplayer', ev, base, n: i + 1, of: list.length, src: `stickers/${String(base).padStart(3, '0')}.jpg` }; });
+CAMP_IDS.forEach((id, i) => { SPECIAL_SRC[id] = { kind: 'camp', n: i + 1, src: `camp/${id}.jpg` }; });
 for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo', src: `stickers/${String(b).padStart(3, '0')}.jpg`, base: b };
 const FIZZY_FILES = ['jarin', 'levin', 'joris'];
 
@@ -146,6 +148,25 @@ function specialUrl(id, meta) {
       if (!def) return null;
       const name = ((meta && (meta.full_name || meta.caption)) || '').toUpperCase();
       let c;
+      // Neues Design: freigestellte Person in eigener Welt (falls der Freisteller schon da ist)
+      const NEW = { gold: 'gold', legend: 'legend', oneofone: 'ultra', evplayer: def.ev };
+      if (NEW[def.kind]) {
+        const cut = await loadPath(`cut/${id}.webp`);
+        if (cut) {
+          const full = ((meta && (meta.full_name || meta.caption)) || '').trim();
+          const parts = full.split(/\s+/);
+          const baseNo = def.base || (def.src ? parseInt(def.src.replace(/\D/g, ''), 10) : 0);
+          const sec = baseNo && baseNo <= 151 ? SECTIONS[sectionOf(baseNo)] : null;
+          const team = def.kind === 'oneofone' ? 'Trainer' : def.kind === 'legend' ? '' : (sec ? sec.title : '');
+          c = drawCard(NEW[def.kind], cut, { name: parts[0] || '', last: parts.slice(1).join(' '), team });
+          return canvasUrl(c, 'image/webp');
+        }
+      }
+      if (def.kind === 'camp') {
+        const base = await loadPath(def.src);
+        if (!base) return null;
+        return canvasUrl(drawCamp(base, (meta && meta.caption) || 'Trainingscamp', def.n, CAMP_IDS.length));
+      }
       if (def.kind === 'gold') {
         const base = await loadPath(def.src);
         if (!base) return null;
@@ -603,20 +624,23 @@ async function drawTrio() {
 export function drawSpecialPage(ctx, Wd, Hd) {
   const u = Hd / 340;   // App-Punkte -> Pixel (Album im Querformat ca. 340 pt hoch)
   const half = Wd / 2;
-  // Gold
-  let g = ctx.createLinearGradient(0, 0, 0, Hd);
-  g.addColorStop(0, 'rgb(41,26,5)'); g.addColorStop(1, '#000');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
-  g = ctx.createRadialGradient(half / 2, Hd / 2, 5 * u, half / 2, Hd / 2, 260 * u);
-  g.addColorStop(0, 'rgba(255,204,77,.35)'); g.addColorStop(1, 'rgba(255,204,77,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
+  // Gold: Strahlen, Goldstaub, Krone
+  let g = ctx.createRadialGradient(half / 2, Hd * 0.52, 10 * u, half / 2, Hd * 0.52, half * 0.95);
+  g.addColorStop(0, '#6b4700'); g.addColorStop(1, '#0b0600'); ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, half, Hd); ctx.clip(); ctx.translate(half / 2, Hd * 0.52);
+  for (let i = 0; i < 48; i++) { ctx.rotate(Math.PI / 24); ctx.fillStyle = i % 2 ? 'rgba(255,210,90,.13)' : 'rgba(255,210,90,.03)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30 * u, -Wd); ctx.lineTo(30 * u, -Wd); ctx.fill(); }
+  ctx.restore();
+  const gr = lcg(9);
+  for (let i = 0; i < 160; i++) { ctx.fillStyle = `rgba(255,${200 + gr() * 55 | 0},120,${.2 + gr() * .7})`; ctx.beginPath(); ctx.arc(gr() * half, gr() * Hd, (0.4 + gr() * 1.4) * u, 0, 7); ctx.fill(); }
+  ctx.save(); ctx.translate(half / 2, 24 * u); ctx.scale(u * 0.32, u * 0.32);
+  g = ctx.createLinearGradient(-60, -40, 60, 40); ['#fff6cc', '#ffcf40', '#a8700f', '#ffe680'].forEach((c2, i, a) => g.addColorStop(i / (a.length - 1), c2));
+  ctx.fillStyle = g; ctx.shadowColor = '#ffcc33'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.moveTo(-62, 30); ctx.lineTo(-72, -28); ctx.lineTo(-34, 2); ctx.lineTo(0, -40); ctx.lineTo(34, 2); ctx.lineTo(72, -28); ctx.lineTo(62, 30); ctx.closePath(); ctx.fill(); ctx.restore();
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.font = `900 ${Math.round(22 * u)}px ui-rounded, "SF Pro Rounded", ${SYS}`;
-  g = ctx.createLinearGradient(0, 14 * u, 0, 40 * u);
-  g.addColorStop(0, 'rgb(255,242,179)'); g.addColorStop(1, 'rgb(255,204,77)');
-  ctx.fillStyle = g; ctx.fillText('GOLD-KOLLEKTION', half / 2, 14 * u);
-  ctx.font = `700 ${Math.round(9 * u)}px ui-rounded, ${SYS}`;
-  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Die seltensten Sticker der Grizzlys', half / 2, 42 * u);
+  ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`;
+  g = ctx.createLinearGradient(0, 36 * u, 0, 62 * u); g.addColorStop(0, '#fff6cc'); g.addColorStop(1, '#ffcf40');
+  ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 16 * u; ctx.fillStyle = g; ctx.fillText('GOLD-KOLLEKTION', half / 2, 36 * u); ctx.shadowBlur = 0;
+  ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
+  ctx.fillStyle = 'rgba(255,236,170,.85)'; ctx.fillText('DIE SELTENSTEN SPIELER-STICKER', half / 2, 63 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   // Fizzy
   g = ctx.createLinearGradient(half, 0, Wd, Hd);
   g.addColorStop(0, 'rgb(184,230,255)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgb(158,219,255)');
@@ -1076,28 +1100,34 @@ async function drawEvent(def, caption) {
 
 // ---------------- Albumseiten fuer Legenden und Events
 export function drawLegendsPage(ctx, Wd, Hd) {
-  const u = Hd / 340, half = Wd / 2;
-  let g = ctx.createLinearGradient(0, 0, 0, Hd);
-  g.addColorStop(0, '#1c0f06'); g.addColorStop(1, '#040302');
+  const u = Hd / 340, half = Wd / 2, r = rand(7);
+  // links: Legenden – Galaxie mit violetten Flammen
+  let g = ctx.createLinearGradient(0, 0, 0, Hd); g.addColorStop(0, '#170638'); g.addColorStop(.6, '#2a0b5e'); g.addColorStop(1, '#06010f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
-  g = ctx.createRadialGradient(half / 2, Hd * 0.5, 5, half / 2, Hd * 0.5, half * 0.8);
-  g.addColorStop(0, 'rgba(255,107,0,.35)'); g.addColorStop(1, 'rgba(255,107,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
+  for (let i = 0; i < 6; i++) { g = ctx.createRadialGradient(r() * half, r() * Hd * .7, 0, r() * half, r() * Hd * .7, 140 * u); g.addColorStop(0, ['rgba(180,90,255,.3)', 'rgba(60,140,255,.2)', 'rgba(255,80,200,.2)'][i % 3]); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd); }
+  for (let i = 0; i < 260; i++) { ctx.fillStyle = `rgba(255,255,255,${r()})`; ctx.beginPath(); ctx.arc(r() * half, r() * Hd, r() * 1.2 * u, 0, 7); ctx.fill(); }
+  ctx.save(); ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 30; i++) { const fx = r() * half, fh = (60 + r() * 120) * u; g = ctx.createLinearGradient(0, Hd, 0, Hd - fh); g.addColorStop(0, 'rgba(160,80,255,.5)'); g.addColorStop(.6, 'rgba(255,120,220,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(fx - 18 * u, Hd); ctx.quadraticCurveTo(fx - 10 * u, Hd - fh * .6, fx, Hd - fh); ctx.quadraticCurveTo(fx + 12 * u, Hd - fh * .5, fx + 18 * u, Hd); ctx.fill(); }
+  ctx.restore();
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`;
-  g = ctx.createLinearGradient(0, 14 * u, 0, 42 * u); g.addColorStop(0, '#fff'); g.addColorStop(1, '#ff9e2e');
-  ctx.fillStyle = g; ctx.fillText('LEGENDEN', half / 2, 14 * u);
-  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Trainer und Ehemalige der Grizzlys', half / 2, 44 * u);
-  // rechts: 1 von 1
-  ctx.fillStyle = '#020204'; ctx.fillRect(half, 0, half, Hd);
-  const r = rand(5);
-  for (let i = 0; i < 260; i++) { ctx.fillStyle = `rgba(255,255,255,${r() * 0.8})`; ctx.fillRect(half + r() * half, r() * Hd, 1.2 * u, 1.2 * u); }
-  g = ctx.createRadialGradient(half * 1.5, Hd * 0.48, 5, half * 1.5, Hd * 0.5, half * 0.7);
-  g.addColorStop(0, 'rgba(160,220,255,.28)'); g.addColorStop(1, 'rgba(160,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(half, 0, half, Hd);
   ctx.font = `italic 900 ${Math.round(26 * u)}px "Arial Narrow", ${SYS}`;
-  g = ctx.createLinearGradient(half, 0, Wd, 0); ['#b8e9ff', '#ffc8f2', '#fff3c2', '#c9f7ff'].forEach((col, i, a) => g.addColorStop(i / (a.length - 1), col));
-  ctx.fillStyle = g; ctx.fillText('1 VON 1', half * 1.5, 12 * u);
-  ctx.font = `700 ${Math.round(9 * u)}px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.7)';
-  ctx.fillText('Es gibt sie nur EINMAL im ganzen Club', half * 1.5, 42 * u);
+  ctx.shadowColor = '#b57bff'; ctx.shadowBlur = 18 * u; ctx.fillStyle = '#fff'; ctx.fillText('LEGENDEN', half / 2, 14 * u); ctx.shadowBlur = 0;
+  ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
+  ctx.fillStyle = '#ffd970'; ctx.fillText('★ TRAINER UND EHEMALIGE DER GRIZZLYS ★', half / 2, 44 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  // rechts: Raphael Moor – Obsidian, Prisma-Splitter, «1/2000»
+  ctx.save(); ctx.beginPath(); ctx.rect(half, 0, half, Hd); ctx.clip();
+  ctx.fillStyle = '#030306'; ctx.fillRect(half, 0, half, Hd);
+  const IR = ['#ff6ad5', '#c774e8', '#94d0ff', '#8affc1', '#fff38a', '#ff9a8b'];
+  for (let i = 0; i < 30; i++) { ctx.globalAlpha = .12 + r() * .2; ctx.fillStyle = IR[i % 6]; ctx.beginPath(); const cx = half + r() * half, cy = r() * Hd; ctx.moveTo(cx, cy); ctx.lineTo(cx + (r() - .5) * 200 * u, cy + (r() - .5) * 200 * u); ctx.lineTo(cx + (r() - .5) * 200 * u, cy + (r() - .5) * 200 * u); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = .8 * u;
+  for (let i = 0; i < 14; i++) { ctx.beginPath(); let px = half * 1.5, py = Hd * .5; ctx.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - .5) * 140 * u; py += (r() - .5) * 140 * u; ctx.lineTo(px, py); } ctx.stroke(); }
+  g = ctx.createRadialGradient(half * 1.5, Hd * .5, 0, half * 1.5, Hd * .5, 160 * u); g.addColorStop(0, 'rgba(200,170,255,.35)'); g.addColorStop(1, 'rgba(200,170,255,0)'); ctx.fillStyle = g; ctx.fillRect(half, 0, half, Hd);
+  ctx.font = `italic 900 ${Math.round(58 * u)}px "Arial Narrow", ${SYS}`; ctx.textAlign = 'center';
+  g = ctx.createLinearGradient(half, 0, Wd, 0); IR.forEach((c2, i) => g.addColorStop(i / 5, c2)); ctx.globalAlpha = .18; ctx.fillStyle = g; ctx.fillText('1/2000', half * 1.5, Hd * .74); ctx.globalAlpha = 1;
+  ctx.font = `italic 900 ${Math.round(22 * u)}px "Arial Narrow", ${SYS}`; ctx.fillStyle = g; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10 * u; ctx.fillText('ULTRA-SELTEN', half * 1.5, 14 * u); ctx.shadowBlur = 0;
+  ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('NUR ETWA 1 VON 2000 PÄCKLI', half * 1.5, 40 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.restore();
 }
 
 export function drawEventsPage(ctx, Wd, Hd) {

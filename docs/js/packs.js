@@ -1,10 +1,10 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797029417';
-import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1797029417';
-import { rpc } from './sb.js?v=1797029417';
-import { stickerUrl, fill } from './images.js?v=1797029417';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797029417';
-import { isShiny, TOTAL, SECTIONS, sectionOf } from './data.js?v=1797029417';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797192344';
+import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1797192344';
+import { rpc } from './sb.js?v=1797192344';
+import { stickerUrl, fill } from './images.js?v=1797192344';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797192344';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf } from './data.js?v=1797192344';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -97,6 +97,7 @@ export function packsScreen(nav, opts = {}) {
         h('div.cb-logo', {}, h('img', { alt: '', src: 'icons/icon-512.png' })),
         h('div.cb-txt.display', {}, 'GRIZZLYS'));
       const front = h('div.side.front' + (isShiny(m.kind) ? '.shiny' : ''));
+      if (fxOf(card.id)) front.dataset.fx = fxOf(card.id);
       if (m.has_image === false) front.append(h('div.missing-img', {}, 'Bild folgt'));
       else front.append(fill(h('img', { alt: '' }), stickerUrl(card.id, m)));
       const stamp = h('div.stamp.display.' + (card.id > TOTAL ? 'spe' : card.isNew ? 'neu' : 'dop'), {},
@@ -108,7 +109,7 @@ export function packsScreen(nav, opts = {}) {
       big.addEventListener('click', async () => {
         if (!opened) {
           opened = true;
-          if (card.id > TOTAL) {
+          if (card.id > TOTAL && m.kind !== 'camp') {
             big.classList.add('tremble');
             for (let k = 0; k < 4; k++) { buzz(20 + k * 15); await sleep(130); }
             big.classList.remove('tremble');
@@ -155,7 +156,7 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1797029417').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1797192344').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((pastedCount() / TOTAL) * 100);
@@ -185,13 +186,15 @@ export function walkout(id, m) {
       fizzy: ['#3dc7ff', id === 159 ? 'FIZZY TRIO!' : 'FIZZY BROS!', id === 159 ? 'Ultra selten · der seltenste Fizzy-Sticker' : 'Spezial-Sticker · nur ganz selten im Päckli'],
       holo: ['#7df9ff', 'HOLO-TEAMFOTO!', 'Kleb es über das echte Teamfoto im Album'],
       legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
-      oneofone: ['#e8f6ff', '1 VON 1 !!!', 'Es gibt sie nur EINMAL im ganzen Club – und jetzt gehört sie DIR'],
+      oneofone: ['#e8d8ff', 'ULTRA-SELTEN !!!', 'Nur etwa 1 von 2000 Päckli – du hast ihn!'],
+      camp: ['#ff8a1f', 'TRAININGSCAMP!', 'Ein Moment aus dem Trainingscamp 2026'],
       event: ['#ffffff', 'EVENT-STICKER!', 'Gibt es nur während des Events'],
     }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];
     const [color, head, subline] = K;
     const gold = m.kind === 'gold';
     const img = fill(h('img', { alt: '' }), stickerUrl(id, m));
     const card = h('div.wo-card' + (m.landscape ? '.land' : ''), { style: { '--c': color } }, img, h('div.wo-foil'));
+    if (fxOf(id)) card.dataset.fx = fxOf(id);
     const txt = h('div.wo-txt', {},
       h('div.wo-title', { style: { color, textShadow: `0 0 24px ${color}` } }, head),
       h('div.wo-name', {}, m.full_name || m.caption),

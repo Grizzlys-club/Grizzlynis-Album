@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1797029417';
-import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797029417';
+import { rpc, select } from './sb.js?v=1797192344';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797192344';
 
 export const S = {
   profile: null,
@@ -96,6 +96,11 @@ const MSG = {
   aufgebraucht: 'Dieser Code ist aufgebraucht.',
   heute_schon_gedreht: 'Du hast heute schon gedreht. Morgen wieder!',
   kein_doppelter: 'Du kannst nur doppelte Sticker tauschen.',
+  name_ungueltig: 'Bitte gib einen gültigen Namen ein (2 bis 40 Zeichen).',
+  zu_viele: 'Zu viele Versuche heute. Morgen wieder!',
+  partner_kein_doppelter: 'Die andere Person hat einen dieser Sticker nicht mehr doppelt.',
+  sticker_ungueltig: 'Diese Auswahl geht nicht (je 1 bis 5 verschiedene Sticker).',
+  nicht_gefunden: 'Dieses Angebot gibt es nicht mehr.',
   nicht_mehr_doppelt: 'Der Tausch geht nicht mehr: ein Sticker ist nicht mehr doppelt.',
   zu_viele_angebote: 'Du hast schon 10 offene Angebote.',
   nicht_freigegeben: 'Dein Zugang ist (noch) nicht freigegeben.',
