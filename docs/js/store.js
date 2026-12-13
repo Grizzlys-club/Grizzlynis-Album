@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1797192777';
-import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797192777';
+import { rpc, select } from './sb.js?v=1797193017';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797193017';
 
 export const S = {
   profile: null,

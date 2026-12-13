@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797192777';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS } from './data.js?v=1797192777';
-import { drawCard, drawCamp } from './cards.js?v=1797192777';
+import { downloadImage } from './sb.js?v=1797193017';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS } from './data.js?v=1797193017';
+import { drawCard, drawCamp } from './cards.js?v=1797193017';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
