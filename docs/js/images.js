@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797193502';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS } from './data.js?v=1797193502';
-import { drawCard, drawCamp } from './cards.js?v=1797193502';
+import { downloadImage } from './sb.js?v=1797233195';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS } from './data.js?v=1797233195';
+import { drawCard, drawCamp } from './cards.js?v=1797233195';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -47,6 +47,7 @@ export const spreadUrl = (name) => imageUrl(`spreads/${name}.jpg`);
 /** Setzt ein Bild auf ein <img>, sobald es geladen ist. */
 export function fill(img, promise) {
   img.draggable = false;
+  img.decoding = 'async';   // Dekodieren blockiert die Anzeige nicht
   promise.then((u) => { if (u) { img.src = u; img.classList.add('ready'); } else img.classList.add('missing'); });
   return img;
 }

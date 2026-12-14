@@ -1,11 +1,11 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797193502';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf } from './data.js?v=1797193502';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797193502';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797193502';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797193502';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1797193502';
+import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797233195';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf } from './data.js?v=1797233195';
+import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797233195';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797233195';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797233195';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1797233195';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -102,7 +102,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797193502').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797233195').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

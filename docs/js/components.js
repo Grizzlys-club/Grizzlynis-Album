@@ -1,7 +1,7 @@
-import { h, modal } from './ui.js?v=1797193502';
-import { S, meta, count } from './store.js?v=1797193502';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797193502';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf } from './data.js?v=1797193502';
+import { h, modal } from './ui.js?v=1797233195';
+import { S, meta, count } from './store.js?v=1797233195';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797233195';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf } from './data.js?v=1797233195';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -13,7 +13,7 @@ export function stickerThumb(id, opts = {}) {
   if (owned && fxOf(id)) el.dataset.fx = fxOf(id);
   if (owned) {
     if (m.has_image === false) el.append(h('div.missing-img', {}, 'Bild folgt'));
-    else el.append(fill(h('img', { alt: '' }), stickerUrl(id, m)));
+    else el.append(fill(h('img', opts.lazy ? { alt: '', loading: 'lazy' } : { alt: '' }), stickerUrl(id, m)));
   } else {
     el.classList.add('empty');
     el.append(h('b', {}, id > TOTAL ? '★' : pad3(id)));
@@ -67,7 +67,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797193502';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797233195';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {
@@ -82,33 +82,38 @@ export function tvBackground({ photo = false, embers = true } = {}) {
 }
 
 function emberCanvas() {
+  // Glut-Funken: Grösse nur bei Änderung messen (ResizeObserver), 15 Bilder pro Sekunde,
+  // pausiert, wenn die App im Hintergrund ist. Spart viel Rechenzeit auf iPhone/iPad.
   const c = h('canvas.embers');
   const ctx = c.getContext('2d');
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, w = 0, hh = 0;
   const fract = (v) => v - Math.floor(v);
+  const ro = new ResizeObserver(([e]) => {
+    w = Math.round(e.contentRect.width); hh = Math.round(e.contentRect.height);
+    c.width = w; c.height = hh;
+  });
+  ro.observe(c);
+  const P = Array.from({ length: 18 }, (_, i) => {
+    const seed = i * 12.9898;
+    return { seed, speed: 0.02 + (Math.sin(seed) * 0.5 + 0.5) * 0.04, off: fract(seed * 0.618), fx: fract(seed * 0.377), r: 0.9 + fract(seed * 0.91) * 1.8, gold: i % 3 === 0 };
+  });
   function frame(now) {
-    if (!c.isConnected) { cancelAnimationFrame(raf); return; }
+    if (!c.isConnected) { cancelAnimationFrame(raf); ro.disconnect(); return; }
     raf = requestAnimationFrame(frame);
-    if (now - last < 50) return;   // 20 Bilder pro Sekunde reichen
+    if (now - last < 66 || document.hidden || !w) return;
     last = now;
-    const w = c.clientWidth, hh = c.clientHeight;
-    if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; }
     ctx.clearRect(0, 0, w, hh);
     const t = now / 1000;
-    for (let i = 0; i < 18; i++) {
-      const seed = i * 12.9898;
-      const speed = 0.02 + (Math.sin(seed) * 0.5 + 0.5) * 0.04;
-      const phase = fract(t * speed + fract(seed * 0.618));
-      const x = fract(seed * 0.377) * w + Math.sin(t * 0.5 + seed) * 18;
+    for (const p of P) {
+      const phase = fract(t * p.speed + p.off);
+      const x = p.fx * w + Math.sin(t * 0.5 + p.seed) * 18;
       const y = hh * (1.05 - phase * 1.15);
-      const r = 0.9 + fract(seed * 0.91) * 1.8;
       const a = Math.sin(phase * Math.PI) * 0.7;
-      const col = i % 3 === 0 ? '245,219,168' : '255,158,46';
-      ctx.fillStyle = `rgba(${col},${a * 0.15})`;
-      ctx.beginPath(); ctx.arc(x, y, r * 3.5, 0, 6.283); ctx.fill();
-      ctx.fillStyle = `rgba(${col},${a})`;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+      ctx.fillStyle = p.gold ? '#f5dba8' : '#ff9e2e';
+      ctx.globalAlpha = a * 0.15; ctx.beginPath(); ctx.arc(x, y, p.r * 3.5, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, p.r, 0, 6.283); ctx.fill();
     }
+    ctx.globalAlpha = 1;
   }
   raf = requestAnimationFrame(frame);
   return c;
