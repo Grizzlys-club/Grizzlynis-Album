@@ -1,10 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797416936';
-import { rpc, signOut } from './sb.js?v=1797416936';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797416936';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797416936';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS } from './data.js?v=1797416936';
-import { spreadUrl, fill } from './images.js?v=1797416936';
-import { marketPanel } from './extras.js?v=1797416936';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797420088';
+import { rpc, signOut } from './sb.js?v=1797420088';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797420088';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797420088';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797420088';
+import { spreadUrl, fill } from './images.js?v=1797420088';
+import { marketPanel } from './extras.js?v=1797420088';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -13,7 +13,7 @@ export function stickersScreen(nav) {
   const body = h('div.page.scroll', { style: { padding: '14px calc(60px + var(--safe-r)) 20px calc(60px + var(--safe-l))' } });
   const seg = h('div.ios-seg');
   function render() {
-    const tabs = [['tray', `Neu (${trayIds().length})`], ['doubles', `Tauschen (${duplicates().length})`], ['missing', `Fehlen (${missing().length})`], ['all', `Alle (${[...S.counts.keys()].length})`]];
+    const tabs = [['tray', `Neu (${trayIds().length})`], ['doubles', `Tauschen (${duplicates().length})`], ['missing', `Fehlen (${missingFields()})`], ['all', `Alle (${[...S.counts.keys()].length})`]];
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l)));
     let ids;
     if (tab === 'missing') ids = missing();
@@ -24,7 +24,7 @@ export function stickersScreen(nav) {
     const empty = { tray: 'Nichts zum Einkleben. Öffne ein Päckli!', doubles: 'Noch keine doppelten Sticker.', missing: 'Dir fehlt nichts mehr. Album komplett! 🏆', all: 'Noch keine Sticker. Öffne ein Päckli!' }[tab];
     clear(body).append(seg,
       h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', margin: '14px 0 12px' } },
-        ids.length ? h('div.muted', {}, `${ids.length} Sticker`) : h('div.muted', { style: { fontSize: '17px' } }, empty),
+        ids.length ? h('div.muted', {}, `${ids.length} Sticker` + (tab === 'missing' && goldMissing() ? ` + ${goldMissing()} freie Felder auf der Gold-Seite` : '')) : h('div.muted', { style: { fontSize: '17px' } }, tab === 'missing' && goldMissing() ? `Nur noch ${goldMissing()} freie Felder auf der Gold-Seite – dafür brauchst du Gold-Sticker.` : empty),
         h('div.spacer'),
         copy && ids.length ? h('button.btn.ghost.small', { onclick: () => copyList(ids) }, 'Liste kopieren') : null,
         tab === 'tray' && ids.length ? h('button.btn.small', { onclick: () => nav('album', { pasteAll: true }) }, 'Alle einkleben') : null),
@@ -33,14 +33,15 @@ export function stickersScreen(nav) {
   // Abteile: jede Mannschaft mit eigenem Bild-Banner und Fortschritt
   function groups(ids) {
     const set = new Set(ids);
-    const parts = SECTIONS.map((sec, idx) => ({ title: sec.title, idx, range: sec.range, ids: ids.filter((i) => i >= sec.range[0] && i <= sec.range[1]) }));
-    parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, all: SPECIAL_IDS, kicker: 'Gold · Fizzy Bros', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
+    const parts = SECTIONS.map((sec, idx) => ({ title: sec.title, idx, range: sec.range, all: secIds(idx), ids: ids.filter((i) => i >= sec.range[0] && i <= sec.range[1]) }));
+    parts.push({ title: 'Trainingscamp', idx: -5, range: null, all: CAMP_IDS, kicker: 'Camp-Doppelseite', ids: ids.filter((i) => CAMP_IDS.includes(i)) });
+    parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, all: FIZZY_IDS, kicker: 'Fizzy Bros', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
     parts.push({ title: 'Holo-Teamfotos', idx: -2, range: null, all: HOLO_IDS, kicker: 'Über das echte Teamfoto kleben', ids: ids.filter((i) => HOLO_IDS.includes(i)) });
     parts.push({ title: 'Legenden & Ultra', idx: -3, range: null, all: [...LEGEND_IDS, ONE_OF_ONE], kicker: 'Mega selten', ids: ids.filter((i) => LEGEND_IDS.includes(i) || i === ONE_OF_ONE) });
-    parts.push({ title: 'Event-Sticker', idx: -4, range: null, all: ALL_EVENT_IDS, kicker: 'Nur während Events', ids: ids.filter((i) => ALL_EVENT_IDS.includes(i)) });
+    parts.push({ title: 'Event-Sticker', idx: -4, range: null, all: ALL_EVENT_IDS, kicker: 'Bei Events · danach selten in Päckli', ids: ids.filter((i) => ALL_EVENT_IDS.includes(i)) });
     return h('div.sgroups', {}, parts.filter((p) => p.ids.length).map((p) => {
-      const all = p.range ? p.range[1] - p.range[0] + 1 : p.all.length;
-      const have = p.range ? Array.from({ length: all }, (_, k) => p.range[0] + k).filter(isPasted).length : p.all.filter(isPasted).length;
+      const all = p.all.length;
+      const have = p.idx >= 0 ? ownedIn(p.idx) : p.all.filter(isPasted).length;
       const sp = SPREADS.find((x) => x.section === p.idx && x.kind === 'spread');
       const banner = h('div.sgroup-head' + (p.idx < 0 ? '.special' : ''), {},
         sp ? fill(h('img.sg-bg', { alt: '' }), spreadUrl(sp.image)) : null,
@@ -70,8 +71,7 @@ export function myTeamScreen(nav) {
   const body = h('div.page.scroll');
   function render() {
     const t = S.state.team || 1;
-    const [a, b] = SECTIONS[t].range;
-    const ids = []; for (let i = a; i <= b; i++) ids.push(i);
+    const ids = secIds(t);
     const owned = ownedIn(t);
     clear(body).append(
       h('div.list', { style: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: '14px' } },
@@ -217,10 +217,10 @@ export function challengeReady(c) {
     case 'complete': return n >= 151;
     case 'streak-7': return S.state.streak >= 7;
     case 'dream-team': return S.state.dreamTeam.every((x) => x);
-    case 'team-complete': return SECTIONS.some((s, i) => i >= 1 && i <= 9 && ownedIn(i) === s.range[1] - s.range[0] + 1);
+    case 'team-complete': return SECTIONS.some((s, i) => i >= 1 && i <= 9 && ownedIn(i) === secIds(i).length);
     default: {
       const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
-      return i >= 0 && ownedIn(i) === SECTIONS[i].range[1] - SECTIONS[i].range[0] + 1;
+      return i >= 0 && ownedIn(i) === secIds(i).length;
     }
 }
   }
@@ -234,9 +234,9 @@ export function challengesScreen(nav) {
     const n = pastedCount();
     const m = { 'first-pack': [Math.min(1, S.state.opened), 1], 'paste-10': [Math.min(10, n), 10], half: [Math.min(76, n), 76], complete: [n, 151], 'streak-7': [Math.min(7, S.state.streak), 7], 'dream-team': [S.state.dreamTeam.filter((x) => x).length, 6] };
     if (m[c.id]) return m[c.id];
-    if (c.id === 'team-complete') { const best = Math.max(...SECTIONS.slice(1, 10).map((s, i) => ownedIn(i + 1) / (s.range[1] - s.range[0] + 1))); return [Math.round(best * 100), 100]; }
+    if (c.id === 'team-complete') { const best = Math.max(...SECTIONS.slice(1, 10).map((s, i) => ownedIn(i + 1) / secIds(i + 1).length)); return [Math.round(best * 100), 100]; }
     const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
-    return [ownedIn(i), SECTIONS[i].range[1] - SECTIONS[i].range[0] + 1];
+    return [ownedIn(i), secIds(i).length];
   }
   async function claim(c, el) {
     try {
@@ -506,7 +506,7 @@ export function moreScreen(nav) {
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797416936').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797420088').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

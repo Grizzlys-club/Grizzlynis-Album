@@ -829,3 +829,24 @@ body { background: var(--bg); }
 .goldplace-box { width: min(520px, 100%); display: grid; gap: 10px; text-align: center; }
 .goldplace-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .goldplace-opts .btn { display: grid; gap: 4px; padding: 14px 10px; } .goldplace-opts .btn small { font-weight: 700; opacity: .85; text-transform: none; letter-spacing: 0; }
+
+.slot.retired { display: grid; place-items: center; align-content: center; gap: 6%; border-radius: 3px; z-index: 2;
+  background: radial-gradient(circle at 50% 35%, #2a2b33, #111216); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.slot.retired img { width: 62%; aspect-ratio: 1; object-fit: contain; opacity: .9; }
+.slot.retired span { font: italic 900 clamp(6px, 1vw, 13px)/1 "Arial Narrow", system-ui; color: #ff8a1f; letter-spacing: .08em; }
+
+.guess-box { width: min(560px, 100%); max-height: 94vh; display: grid; gap: 10px; justify-items: center; overflow-y: auto; }
+.guess-stage { height: min(300px, 40vh); aspect-ratio: 341 / 471; }
+.guess-card { width: 100%; height: 100%; overflow: hidden; border-radius: 8px; }
+.guess-card .stk { width: 100%; height: 100% !important; transition: filter .5s; }
+.guess-card.blur .stk { filter: blur(11px) saturate(1.2); }
+.guess-card { position: relative; }
+.guess-card.blur::after { content: '???'; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; display: grid; place-items: center;
+  background: linear-gradient(#1b1c22, #101116); color: #ff8a1f; font: italic 900 22px/1 "Arial Narrow", system-ui; letter-spacing: .2em; }
+.guess-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.guess-opts .btn.wrong { background: #7a1d1d; border-color: #ff3b30; }
+@media (max-height: 460px) { .guess-stage { height: 36vh; } }
+
+.tip-box { width: min(460px, 100%); display: grid; gap: 10px; justify-items: center; text-align: center; }
+.tip-ic { font-size: 44px; line-height: 1; }
+.tip-list { text-align: left; display: grid; gap: 8px; margin: 0; padding-left: 20px; font: 600 14px/1.4 system-ui; }

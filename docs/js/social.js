@@ -1,10 +1,10 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1797416936';
-import { header, stickerThumb } from './components.js?v=1797416936';
-import { TOTAL, BONUS_IDS } from './data.js?v=1797416936';
-import { stickerUrl, fill } from './images.js?v=1797416936';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1797420088';
+import { header, stickerThumb } from './components.js?v=1797420088';
+import { TOTAL, BONUS_IDS, SECTIONS } from './data.js?v=1797420088';
+import { stickerUrl, fill } from './images.js?v=1797420088';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
@@ -35,10 +35,13 @@ export function leaderScreen(nav) {
   let tab = 'all', data = null;
   const tabs = h('div.seg', {},
     h('button.on', { onclick: (e) => setTab('all', e) }, 'Gesamt'),
-    h('button', { onclick: (e) => setTab('week', e) }, 'Diese Woche 🏆'));
+    h('button', { onclick: (e) => setTab('week', e) }, 'Diese Woche 🏆'),
+    h('button', { onclick: (e) => setTab('teams', e) }, 'Teams 🏑'));
+  let teams = null;
   function setTab(t, e) { tab = t; [...tabs.children].forEach((b) => b.classList.toggle('on', b === e.currentTarget)); render(); }
   function render() {
     if (!data) return;
+    if (tab === 'teams') return renderTeams();
     const rows = data[tab] || [];
     clear(body).append(tabs,
       tab === 'week' ? h('div.panel.week-info', {},
@@ -53,6 +56,22 @@ export function leaderScreen(nav) {
         h('div.display.num', { style: { fontSize: '24px' } }, tab === 'week' ? `+${r.pasted}` : `${r.pasted}/${TOTAL}`))))
         : h('div.muted', { style: { padding: '20px' } }, 'Diese Woche hat noch niemand eingeklebt. Sei der Erste!'),
       h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: () => pickAvatar(load) }, '🖼 Mein Profilbild ändern'));
+  }
+  async function renderTeams() {
+    if (!teams) {
+      clear(body).append(tabs, h('div.muted', { style: { padding: '20px' } }, 'Lade …'));
+      try { teams = await rpc('team_ranking'); } catch (e) { clear(body).append(tabs, h('div.error', {}, errText(e))); return; }
+      if (tab !== 'teams') return;
+    }
+    clear(body).append(tabs,
+      h('div.panel.week-info', {}, h('div', {}, h('b', {}, 'Team-Rangliste'),
+        h('small', {}, 'Welche Mannschaft ist am weitesten? Gezählt wird, wie voll die Alben der Mitglieder im Schnitt sind. Dein Team wählst du unter «Mein Team».'))),
+      teams.length ? h('div.list', {}, teams.map((t, i) => h('div.row.lb' + (t.mine ? '.sel' : ''), {},
+        h('div.display', { style: { fontSize: '28px', width: '42px', color: i < 3 ? 'var(--gold)' : '#fff' } }, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)),
+        h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, ((SECTIONS[t.team] || {}).title || 'Team') + (t.mine ? ' (dein Team)' : '')),
+          h('div.small.muted', {}, `${t.members} ${t.members === 1 ? 'Mitglied' : 'Mitglieder'} · ${t.pasted} Sticker eingeklebt`)),
+        h('div.display.num', { style: { fontSize: '24px' } }, `${Math.round(t.pct)}%`))))
+        : h('div.muted', { style: { padding: '20px' } }, 'Noch hat niemand ein Team gewählt.'));
   }
   async function load() { try { data = await rpc('leaderboard'); if (Array.isArray(data)) data = { all: data, week: [] }; render(); } catch (e) { toast(errText(e)); } }
   root.append(header('Rangliste'), body);
@@ -153,7 +172,8 @@ export function duelScreen(nav) {
 export async function statsPanel(box) {
   clear(box).append(h('div.muted', {}, 'Lade Statistik …'));
   let s;
-  try { s = await rpc('admin_stats'); } catch (e) { clear(box).append(h('div.error', {}, errText(e))); return; }
+  let f = {};
+  try { [s, f] = await Promise.all([rpc('admin_stats'), rpc('admin_fun_stats').catch(() => ({}))]); } catch (e) { clear(box).append(h('div.error', {}, errText(e))); return; }
   const m = s.members || {};
   const tile = (n, l, c) => h('div.st-tile', {}, h('div.display', { style: { color: c || '#fff' } }, String(n ?? 0)), h('small', {}, l));
   const maxP = Math.max(1, ...s.days.map((d) => d.packs));
@@ -175,7 +195,17 @@ export async function statsPanel(box) {
       h('div', {}, h('div.label', { style: { margin: '18px 0 8px' } }, 'SELTENE ZÜGE'),
         s.oneOfOne ? h('div.panel', { style: { padding: '10px', marginBottom: '8px' } }, '💎 Raphael Moor (1/2000) gezogen von: ', h('b', {}, s.oneOfOne.owner)) : h('div.muted.small', {}, '💎 Raphael Moor hat noch niemand gezogen.'),
         h('div.list', {}, (s.rare || []).map((r) => h('div.row', {}, h('small.muted', {}, new Date(r.at).toLocaleDateString('de-CH')), h('div.grow', {}, r.name),
-          h('span.chip', {}, r.kind === 'oneofone' ? '1/1' : r.kind.startsWith('weekly') ? '🏆 Woche' : (meta(r.sticker).full_name || meta(r.sticker).caption || '★'))))))));
+          h('span.chip', {}, r.kind === 'oneofone' ? '1/1' : r.kind.startsWith('weekly') ? '🏆 Woche' : (meta(r.sticker).full_name || meta(r.sticker).caption || '★')))))))),
+    h('div.label', { style: { margin: '18px 0 8px' } }, 'GRIZZLY-PASS, GOLD & SPIELE'),
+    h('div.st-grid', {},
+      tile(f.goldOwned, 'Gold-Sticker im Umlauf', 'var(--gold)'), tile(f.goldOnPage, 'davon auf der Gold-Seite'),
+      tile(f.kings, 'Grizzly-Könige (Stufe 50)', 'var(--gold)'), tile(f.wishesOpen, 'Wunsch-Sticker offen'),
+      tile(f.luckyToday, 'Glückssticker heute gezogen', 'var(--lime)'),
+      tile(Object.values(f.gamesToday || {}).reduce((a, b) => a + b, 0), 'Spiele heute'),
+      tile(`${(f.gamesTotal || {}).penalty || 0} / ${(f.gamesTotal || {}).memory || 0} / ${(f.gamesTotal || {}).guess || 0}`, 'Penalty / Memory / Wer ist das? total')),
+    h('div.label', { style: { margin: '18px 0 8px' } }, 'PASS-STUFEN DER MITGLIEDER'),
+    h('div.list', {}, Object.entries(f.passLevels || {}).sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+      .map(([k, n]) => h('div.row', {}, h('div.grow', {}, 'Stufe ' + k), h('span.chip', {}, n + ' Personen'))));
 }
 
 export async function eventsPanel(box) {

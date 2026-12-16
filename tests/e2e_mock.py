@@ -206,6 +206,11 @@ with sync_playwright() as p:
     def shot(pg, name):
         pg.screenshot(path=os.path.join(OUT, name + ".png"))
         print("  📸", name)
+        if "home" in name: pg.wait_for_timeout(2000)
+        if "intro" not in name:   # Pass-Belohnung (Level-Up) wegschliessen
+            try:
+                if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click(timeout=3000); pg.wait_for_timeout(500)
+            except Exception: pass
 
     def login(pg, email):
         pg.goto("http://127.0.0.1:8765/")
@@ -252,6 +257,8 @@ with sync_playwright() as p:
       adm.wait_for_selector("text=Mein Album")
       nap(0.8)
       shot(adm, "06_home_admin")
+      adm.wait_for_timeout(2000)
+      if adm.locator(".reward-box").count(): adm.locator(".reward-box button", has_text="OK").click(); adm.wait_for_timeout(500)
       adm.locator(".level").click()
       adm.get_by_text("Zugänge freigeben").click()
       adm.wait_for_selector("text=Lea Muster")
@@ -285,13 +292,18 @@ with sync_playwright() as p:
       kid.wait_for_selector(".bigcard")
       nap(0.5)
       shot(kid, "13_karte_verdeckt")
+      def walk():   # seltene Walkouts (Gold, Spezial) wegtippen
+          for _ in range(3):
+              if kid.locator(".walkout").count(): kid.locator(".walkout").first.click(force=True); nap(0.8)
       for i in range(5):
-          kid.locator(".bigcard").click()
+          walk(); kid.locator(".bigcard").click(force=True)
           nap(1.6 if i == 0 else 1.2)
+          walk()
           if i == 0:
               shot(kid, "14_karte_offen")
-          kid.locator(".bigcard").click()
+          if kid.locator(".bigcard").count(): kid.locator(".bigcard").click(force=True)
           nap(0.6)
+      walk()
       kid.wait_for_selector("text=Alle einkleben")
       nap(0.7)
       shot(kid, "15_zusammenfassung")
@@ -299,6 +311,8 @@ with sync_playwright() as p:
       kid.wait_for_selector(".book")
       nap(6)
       shot(kid, "16_album_eingeklebt")
+      kid.wait_for_timeout(1600)
+      if kid.locator(".reward-box").count(): kid.locator(".reward-box button", has_text="OK").click(); kid.wait_for_timeout(500)
       kid.locator(".album-side.right .circle-btn").click()
       kid.wait_for_selector(".curl", timeout=8000)
       for k in range(4):
@@ -332,7 +346,7 @@ with sync_playwright() as p:
       nap(0.3)
       kid.locator(".navbar .back").first.click()
       # Challenges
-      kid.locator(".htab").nth(0).click()
+      kid.locator(".htab", has_text="Challenges").click()
       kid.wait_for_selector(".goal")
       nap(0.8)
       shot(kid, "22_challenges")
@@ -340,7 +354,7 @@ with sync_playwright() as p:
       if rdy.count():
           rdy.first.click(); nap(0.8)
       # Sticker-Liste
-      kid.locator(".navbar .back").click(); kid.locator(".htab").nth(5).click()
+      kid.locator(".navbar .back").click(); kid.locator(".htab", has_text="Mein Team").click()
       nap(1)
       shot(kid, "23_sticker")
       kid.locator(".grid .stk").first.click()
@@ -348,15 +362,15 @@ with sync_playwright() as p:
       shot(kid, "24_sticker_gross")
       kid.keyboard.press("Escape")
       # Tauschen
-      kid.locator(".navbar .back").click(); kid.locator(".htab").nth(1).click()
+      kid.locator(".navbar .back").click(); kid.locator(".htab", has_text="Tauschen").click()
       nap(1.2)
       shot(kid, "25_tauschen")
       # Mehr / Rangliste / Traumteam / Urkunde
       kid.locator(".navbar .back").click(); kid.locator(".level").click()
       nap(0.5)
       shot(kid, "26_mehr")
-      kid.locator(".navbar .back").click(); kid.locator(".htab").nth(2).click(); nap(1); shot(kid, "27_rangliste")
-      kid.locator(".navbar .back").click(); kid.locator(".htab").nth(3).click(); nap(0.6); shot(kid, "28_traumteam")
+      kid.locator(".navbar .back").click(); kid.locator(".htab", has_text="Rangliste").click(); nap(1); shot(kid, "27_rangliste")
+      kid.locator(".navbar .back").click(); kid.locator(".htab", has_text="Traumteam").click(); nap(0.6); shot(kid, "28_traumteam")
       kid.locator(".navbar .back").click(); kid.locator(".level").click()
       kid.get_by_text("Urkunde").first.click(); nap(0.6); shot(kid, "29_urkunde")
       # Kind ist kein Admin

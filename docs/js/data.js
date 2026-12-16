@@ -2,10 +2,12 @@
 // die Beschriftungen kommen nur fuer freigegebene Konten aus der Datenbank.
 
 /** Normale Album-Sticker: 1-151 (gedrucktes Album) und 301-399 (U18 und Herren). */
-export const isAlbum = (id) => (id >= 1 && id <= 151) || (id >= 301 && id <= 399);
+/** Entfernte Sticker (kein Foto vorhanden): Feld bleibt mit Club-Logo belegt, zählt nicht, kommt nicht in Päckli. */
+export const REMOVED_IDS = [11, 332];
+export const isAlbum = (id) => ((id >= 1 && id <= 151) || (id >= 301 && id <= 399)) && !REMOVED_IDS.includes(id);
 export const U18_IDS = Array.from({ length: 16 }, (_, i) => 301 + i);
-export const HERREN_IDS = Array.from({ length: 13 }, (_, i) => 321 + i);
-export const ALBUM_IDS = [...Array.from({ length: 151 }, (_, i) => i + 1), ...U18_IDS, ...HERREN_IDS];
+export const HERREN_IDS = Array.from({ length: 13 }, (_, i) => 321 + i).filter(isAlbum);
+export const ALBUM_IDS = [...Array.from({ length: 151 }, (_, i) => i + 1), ...U18_IDS, ...HERREN_IDS].filter(isAlbum);
 export const TOTAL = ALBUM_IDS.length;
 /** Gold-Variante: Nummer + 1000, liegt genau über dem normalen Feld. */
 export const GOLDV = 1000;
@@ -109,6 +111,8 @@ SPREADS.splice(SPREADS.length - 1, 0, ...EVENT_ORDER.map((ev) => ({ image: 'ev_'
 export function sectionOf(id) {
   return SECTIONS.findIndex((s) => id >= s.range[0] && id <= s.range[1]);
 }
+/** Alle Sticker-Nummern einer Mannschaft (ohne entfernte). */
+export function secIds(i) { const [a, b] = SECTIONS[i].range; const out = []; for (let k = a; k <= b; k++) if (isAlbum(k)) out.push(k); return out; }
 
 export function spreadOf(id) {
   return SPREADS.findIndex((s) => s.slots.some((x) => x[0] === id));
@@ -128,9 +132,9 @@ export const CHALLENGES = [
   { id: 'dream-team', title: 'Traumteam komplett', detail: 'Stelle alle 6 Positionen auf.', reward: 50 },
   { id: 'half', title: 'Halbes Album', detail: '76 Sticker eingeklebt.', reward: 300 },
   { id: 'complete', title: 'Album komplett', detail: `Alle ${TOTAL} Sticker eingeklebt.`, reward: 1000 },
-  ...SECTIONS.map((s) => ({
+  ...SECTIONS.map((s, i) => ({
     id: 'badge-' + s.id, title: 'Abzeichen ' + s.title, badge: true,
-    detail: `Alle ${s.range[1] - s.range[0] + 1} Sticker eingeklebt.`, reward: 50,
+    detail: `Alle ${secIds(i).length} Sticker eingeklebt.`, reward: 50,
   })),
 ];
 
@@ -168,5 +172,7 @@ export function fxOf(id) {
 export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || String(kind).startsWith('ev:') || String(kind).startsWith('team:');
 
 /** Alle Felder, die man ohne Überkleben füllen kann (ohne Holo-/Gold-Overlays) + die 12 freien Felder der Gold-Seite. */
-export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id));
+// Raphael Moor (1 von 2000) ist ein Bonus-Feld und zählt nicht, damit 100 % für alle erreichbar sind.
+export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE);
+export const FIZZY_IDS = SPECIAL_IDS.filter((id) => !GOLD_IDS.includes(id));
 export const FIELD_TOTAL = FIELD_IDS.length + GOLD_FREE.length;

@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1797416936';
-import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE } from './data.js?v=1797416936';
+import { rpc, select } from './sb.js?v=1797420088';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1797420088';
 
 export const S = {
   profile: null,
@@ -46,7 +46,14 @@ export function pastedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotP
 export function collectedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotHave(id)) n++; return n; }
 export function trayIds() { return [...S.counts].filter(([, v]) => v.c > 0 && !v.p).map(([id]) => id).sort((a, b) => a - b); }
 export function duplicates() { return [...S.counts].filter(([id, v]) => isAlbum(id) && v.c > 1).map(([id, v]) => ({ id, extra: v.c - 1 })); }
-export function missing() { return ALBUM_IDS.filter((i) => !slotHave(i)); }
+/** Alle Felder, für die man noch keinen Sticker hat (Teams, Camp, Fizzy, Legenden, Events). */
+export function missing() { return FIELD_IDS.filter((i) => isAlbum(i) ? !slotHave(i) : count(i) === 0); }
+/** Freie Felder der Gold-Seite, für die man noch keine Gold-Variante übrig hat. */
+export function goldMissing() {
+  let free = 0; for (const id of GOLDV_IDS) if (count(id) > 0 && !(isPasted(id) && !onGoldPage(id))) free++;
+  return Math.max(0, GOLD_FREE.length - free);
+}
+export const missingFields = () => missing().length + goldMissing();
 export function duplicateTotal() { return duplicates().reduce((a, d) => a + d.extra, 0); }
 /** Gefüllte Felder im ganzen Album (Teams, Spezial, Camp, Legenden, Events, Gold-Seite). */
 export function fieldCount() {
@@ -56,13 +63,16 @@ export function fieldCount() {
 }
 export { FIELD_TOTAL };
 export function progress() { return pastedCount() / TOTAL; }
-export function ownedIn(section) { const [a, b] = SECTIONS[section].range; let n = 0; for (let i = a; i <= b; i++) if (slotPasted(i)) n++; return n; }
+export function ownedIn(section) { let n = 0; for (const i of secIds(section)) if (slotPasted(i)) n++; return n; }
 
 export function xp() {
   const specials = BONUS_IDS.filter(isPasted).length;
   return pastedCount() * 10 + specials * 100 + S.state.opened * 5 + S.state.claimed.length * 25 + S.state.streak * 10 + S.state.bonusXP;
 }
 export const level = () => Math.min(50, 1 + Math.floor(Math.sqrt(xp() / 40)));
+/** Nach Stufe 50: alle 4000 XP eine Bonus-Stufe (51, 52, …). */
+export const BONUS_STEP = 4000;
+export const passLevel = () => level() < 50 ? level() : 50 + Math.max(0, Math.floor((xp() - (49 * 49 * 40)) / BONUS_STEP));
 export const xpNeeded = (l) => (l - 1) * (l - 1) * 40;
 export function levelProgress() {
   const l = level();

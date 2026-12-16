@@ -1,8 +1,8 @@
-import { h, modal, toast } from './ui.js?v=1797416936';
-import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797416936';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV } from './data.js?v=1797416936';
+import { h, modal, toast } from './ui.js?v=1797420088';
+import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797420088';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV } from './data.js?v=1797420088';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -73,7 +73,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797416936';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797420088';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {
@@ -207,4 +207,19 @@ export function progressRing(value, size = 62, stroke = 5, label) {
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#ff6b00" stroke-linecap="round" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.max(0, Math.min(1, value)))}"/></svg>`;
   el.append(h('span', {}, label));
   return el;
+}
+
+/** Kurze Erklärung beim ersten Öffnen eines Bereichs (danach nie wieder). */
+export function firstTip(key, icon, title, lines) {
+  const k = 'grz.tip.' + key;
+  try {
+    if (location.hostname === '127.0.0.1' && !localStorage.getItem('grz.tiptest')) return;   // lokale Tests: nur auf Wunsch
+    if (localStorage.getItem(k)) return; localStorage.setItem(k, '1');
+  } catch { return; }
+  setTimeout(() => modal((box, close) => {
+    box.classList.add('tip-box');
+    box.append(h('div.tip-ic', {}, icon), h('div.display', { style: { fontSize: '24px' } }, title),
+      h('ul.tip-list', {}, lines.map((l) => h('li', {}, l))),
+      h('button.btn', { onclick: close }, 'Alles klar!'));
+  }), 450);
 }

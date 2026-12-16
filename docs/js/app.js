@@ -1,23 +1,23 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797416936';
-import { GOOGLE_LOGIN } from './config.js?v=1797416936';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797416936';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797416936';
-import { TOTAL, CHALLENGES } from './data.js?v=1797416936';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797416936';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797416936';
-import { albumScreen, openAt } from './album.js?v=1797416936';
-import { packsScreen } from './packs.js?v=1797416936';
-import { playIntro } from './intro.js?v=1797416936';
-import * as screens from './screens.js?v=1797416936';
-import { adminScreen } from './admin.js?v=1797416936';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797416936';
-import { skillScreen } from './skill.js?v=1797416936';
-import { tradeScreen } from './trade.js?v=1797416936';
-import { passScreen, rewardDialog } from './pass.js?v=1797416936';
-import { gamesScreen, luckyDialog } from './games.js?v=1797416936';
-import * as social from './social.js?v=1797416936';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797416936';
+import * as sb from './sb.js?v=1797420088';
+import { GOOGLE_LOGIN } from './config.js?v=1797420088';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797420088';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797420088';
+import { TOTAL, CHALLENGES } from './data.js?v=1797420088';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797420088';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797420088';
+import { albumScreen, openAt } from './album.js?v=1797420088';
+import { packsScreen } from './packs.js?v=1797420088';
+import { playIntro } from './intro.js?v=1797420088';
+import * as screens from './screens.js?v=1797420088';
+import { adminScreen } from './admin.js?v=1797420088';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797420088';
+import { skillScreen } from './skill.js?v=1797420088';
+import { tradeScreen } from './trade.js?v=1797420088';
+import { passScreen, rewardDialog } from './pass.js?v=1797420088';
+import { gamesScreen, luckyDialog } from './games.js?v=1797420088';
+import * as social from './social.js?v=1797420088';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797420088';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -306,7 +306,7 @@ function homeScreen(nav, opts = {}) {
   const root = h('div.screen.home');
   const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
   const tray = trayIds().length;
-  const missingN = TOTAL - collectedCount();
+  const missingN = missingFields();
   const countdown = h('span', {}, fmtCountdown(msToZurichMidnight()));
   const t = setInterval(() => { countdown.textContent = fmtCountdown(msToZurichMidnight()); }, 1000);
 
@@ -407,7 +407,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797416936').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797420088').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -423,7 +423,7 @@ onChange(() => {
     toast(`LEVEL UP! Level ${l}`, 3000);
   }
   lastLevel = l;
-  claimLevelReward(l);
+  claimLevelReward(passLevel());
 });
 
 // Grizzly-Pass: jede neue Stufe bringt eine Belohnung – der Server rechnet nach und gibt sie nur einmal

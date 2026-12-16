@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797416936';
-import { header, stickerThumb } from './components.js?v=1797416936';
-import { SECTIONS, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797416936';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797420088';
+import { header, stickerThumb } from './components.js?v=1797420088';
+import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797420088';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {
@@ -31,7 +31,7 @@ export function dailyReward(nav) {
 
 // ---------------------------------------------------------------- Abzeichen
 const has = (ids) => ids.filter(isPasted).length;
-const sectionDone = () => SECTIONS.slice(1).filter((s) => { for (let i = s.range[0]; i <= s.range[1]; i++) if (!isPasted(i)) return false; return true; }).length;
+const sectionDone = () => SECTIONS.slice(1).filter((s, k) => secIds(k + 1).every((i) => isPasted(i) || isPasted(i + 1000))).length;
 export const BADGES = [
   ['🎁', 'Erstes Päckli', 'Öffne dein erstes Päckli', () => [Math.min(1, S.state.opened), 1]],
   ['📒', 'Sammler', '50 Sticker eingeklebt', () => [Math.min(50, pastedCount()), 50]],

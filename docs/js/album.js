@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797416936';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797416936';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797416936';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797416936';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1797416936';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797420088';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797420088';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797420088';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797420088';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797420088';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -27,7 +27,10 @@ function buildSpread(i) {
     if (isGoldV(id) && !isPasted(id) && count(id) === 0) continue;   // Gold-Feld nur zeigen, wenn man ihn hat
     if (isGoldV(id) && onGoldPage(id)) continue;                     // liegt auf der Gold-Seite
     const slot = h('div.slot', { 'data-id': id, style: { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: hh * 100 + '%' } });
-    if (isPasted(id)) {
+    if (REMOVED_IDS.includes(id)) {                                  // entfernter Sticker: Feld mit Club-Logo belegt
+      slot.classList.add('retired');
+      slot.append(h('img', { src: 'icons/icon-192.png', alt: '' }), h('span', {}, 'GRIZZLYS'));
+    } else if (isPasted(id)) {
       const m = meta(id);
       if (isHolo(id) || isGoldV(id)) slot.classList.add('holo-over');
       if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
@@ -51,7 +54,10 @@ function goldPageSlots() {
   return goldPageIds().map((id, i) => {
     const [x, y, w, hh] = GOLD_FREE[i];
     const slot = h('div.slot', { 'data-id': id, style: { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: hh * 100 + '%' } });
-    if (isPasted(id)) {
+    if (REMOVED_IDS.includes(id)) {                                  // entfernter Sticker: Feld mit Club-Logo belegt
+      slot.classList.add('retired');
+      slot.append(h('img', { src: 'icons/icon-192.png', alt: '' }), h('span', {}, 'GRIZZLYS'));
+    } else if (isPasted(id)) {
       const m = meta(id);
       slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
       slot.classList.add('shiny'); slot.dataset.fx = 'gold';
@@ -100,6 +106,11 @@ function specialBg(sp) {
 
 export function albumScreen(nav) {
   const root = h('div.screen');
+  firstTip('album', '📒', 'Dein Album', [
+    'Wische oder tippe auf die Pfeile, um umzublättern.',
+    'Rechts liegen deine neuen Sticker: antippen, und er fliegt an seinen Platz. «Alle» klebt alles auf einmal ein.',
+    'Gold-Sticker kannst du über den normalen Sticker kleben oder auf die Gold-Seite.',
+    'Die Prozent zeigen, wie viele Felder im ganzen Album schon voll sind.']);
   const wrap = h('div.album-wrap');
   const book = h('div.book');
   const base = h('div.page-layer');
@@ -146,7 +157,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797416936').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797420088').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

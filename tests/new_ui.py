@@ -109,7 +109,33 @@ with sync_playwright() as p:
         pg.locator(".game-card").nth(1).click(); pg.wait_for_timeout(1200); shot("16_memory")
         pg.locator(".mem-card").nth(0).click(); pg.locator(".mem-card").nth(1).click(); pg.wait_for_timeout(300); shot("17_memory_offen")
         pg.locator(".mem-box button", has_text="Beenden").click(); pg.wait_for_timeout(500)
+        # Wer ist das?
+        pg.locator(".game-card").nth(2).click(); pg.wait_for_timeout(1200); shot("17a_werist")
+        for k in range(5):
+            pg.locator(".guess-opts .btn").first.click(); pg.wait_for_timeout(1900)
+        shot("17b_werist_ende")
+        st = q(f"select score||'/'||xp from public.game_plays where user_id = '{uid}' and game = 'guess';")
+        print(name, "Wer-ist-das gespeichert:", st)
+        pg.locator(".guess-box button", has_text="Beenden").click(); pg.wait_for_timeout(500)
         pg.evaluate("window.__nav('leader')"); pg.wait_for_timeout(1500); shot("18_rangliste_rahmen")
+        q(f"update public.user_state set team = 9 where user_id = '{uid}';")
+        pg.locator(".seg button", has_text="Teams").click(); pg.wait_for_timeout(1500); shot("19_team_rangliste")
+        # entfernter Sticker Nr. 11: Feld mit Club-Logo; Fehlen-Zahl
+        pg.evaluate("window.__nav('album')"); pg.wait_for_timeout(1500)
+        for _ in range(30):
+            bb = pg.locator('button[aria-label="Zurückblättern"]:visible').first
+            if bb.is_disabled(): break
+            bb.click(force=True); pg.wait_for_timeout(700)
+        for _ in range(2):
+            pg.locator('button[aria-label="Weiterblättern"]:visible').first.click(force=True); pg.wait_for_timeout(900)
+        shot("20_u9_ohne_11")
+        print(name, "Feld 11 mit Logo:", pg.locator('.slot.retired[data-id="11"]').count())
+        pg.evaluate("window.__nav('stickers')"); pg.wait_for_timeout(1200)
+        if pg.locator(".ios-seg button", has_text="Fehlen").count(): pg.locator(".ios-seg button", has_text="Fehlen").click(); pg.wait_for_timeout(800)
+        shot("21_fehlen")
+        # Erklärung beim ersten Öffnen
+        pg.evaluate("localStorage.setItem('grz.tiptest','1')"); pg.evaluate("window.__nav('pass')"); pg.wait_for_timeout(1500); shot("22_tipp_pass")
+        pg.locator(".tip-box button").click(); pg.wait_for_timeout(400); pg.evaluate("localStorage.removeItem('grz.tiptest')")
         res[name] = errs
         c.close()
     b.close()

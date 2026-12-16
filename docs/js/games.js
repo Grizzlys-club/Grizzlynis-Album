@@ -1,10 +1,10 @@
-// Mini-Spiele (Penalty, Memory) und Glückssticker des Tages.
+// Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1797416936';
-import { header, stickerThumb } from './components.js?v=1797416936';
-import { ALBUM_IDS, SECTIONS, sectionOf } from './data.js?v=1797416936';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1797420088';
+import { header, stickerThumb, firstTip } from './components.js?v=1797420088';
+import { ALBUM_IDS, SECTIONS, sectionOf } from './data.js?v=1797420088';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -30,12 +30,16 @@ export function gamesScreen(nav) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.games-page');
   root.append(header('Mini-Spiele'), body);
+  firstTip('games', '🎮', 'Mini-Spiele', [
+    'Jedes Spiel bringt einmal pro Tag XP – bis zu +100 XP.',
+    'Danach kannst du so oft du willst zum Spass weiterspielen.',
+    'Die XP helfen dir im Grizzly-Pass weiter.']);
   function render() {
     const g = S.state.games || {};
     const card = (key, icon, title, text, done, start) => h('button.panel.game-card' + (done ? '.done' : ''), { onclick: start },
       h('div.game-ic', {}, icon),
       h('div', {}, h('div.display', { style: { fontSize: '22px' } }, title), h('small.muted', {}, text),
-        h('div.game-state', {}, done ? `✓ Heute gespielt · XP abgeholt (${key === 'penalty' ? g.penalty + ' Tore' : '★'.repeat(g.memory)}). Du kannst nochmals zum Spass spielen.` : 'Heute noch XP holen!')));
+        h('div.game-state', {}, done ? `✓ Heute gespielt · XP abgeholt (${key === 'penalty' ? g.penalty + ' Tore' : key === 'guess' ? g.guess + ' von 5 richtig' : '★'.repeat(g.memory)}). Du kannst nochmals zum Spass spielen.` : 'Heute noch XP holen!')));
     const lv = level();
     clear(body).append(
       h('div.panel.xp-info', {},
@@ -43,7 +47,8 @@ export function gamesScreen(nav) {
         h('button.btn.ghost.small', { onclick: () => nav('pass'), style: { marginLeft: 'auto' } }, 'Zum Pass ›')),
       h('div.games-grid', {},
         card('penalty', '🥅', 'Penalty-Schiessen', '5 Schüsse. Ziel antippen, dann im richtigen Moment schiessen. Bis +100 XP.', g.penalty != null, () => penalty(render)),
-        card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare aus deinen Stickern. Je weniger Züge, desto mehr Sterne. Bis +100 XP.', g.memory != null, () => memory(render))));
+        card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare aus deinen Stickern. Je weniger Züge, desto mehr Sterne. Bis +100 XP.', g.memory != null, () => memory(render)),
+        card('guess', '🕵️', 'Wer ist das?', 'Ein Sticker ist verschwommen – wer ist es? 5 Fragen, je +20 XP. Bis +100 XP.', g.guess != null, () => guess(render))));
   }
   render();
   return root;
@@ -168,5 +173,46 @@ function memory(back) {
       info.textContent = `Geschafft in ${moves} Zügen ${'★'.repeat(stars)}` + (r ? (r.xp ? ` · +${r.xp} XP` : ' · XP heute schon abgeholt') : '');
       box.append(h('button.btn', { onclick: () => { close(); back(); memory(back); } }, 'Nochmals'));
     }
+  }, { closable: false });
+}
+
+// ------------------------------------------------------------------ Wer ist das?
+function guess(back) {
+  const players = ALBUM_IDS.filter((id) => { const m = meta(id); return m.kind === 'player' && m.has_image !== false && m.caption && m.caption !== 'Spieler'; });
+  if (players.length < 8) { toast('Noch nicht genug Spieler-Sticker freigeschaltet.'); return; }
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // bevorzugt Sticker, die man selbst hat
+  const own = shuffle(players.filter((id) => count(id) > 0)), rest = shuffle(players.filter((id) => count(id) === 0));
+  const rounds = [...own, ...rest].slice(0, 5);
+  let round = 0, right = 0, lock = false;
+  modal((box, close) => {
+    box.classList.add('guess-box');
+    const top = h('div.pen-top', {}, h('div.display', { style: { fontSize: '22px' } }, '🕵️ WER IST DAS?'), h('div.mem-info'));
+    const stage = h('div.guess-stage'), opts = h('div.guess-opts'), msg = h('div.pen-msg');
+    box.append(top, stage, msg, opts, h('button.btn.ghost.small', { onclick: () => { close(); back(); } }, 'Beenden'));
+    function show() {
+      lock = false; msg.textContent = '';
+      top.lastChild.textContent = `Frage ${round + 1} von 5 · ${right} richtig`;
+      const id = rounds[round], name = meta(id).caption;
+      const others = shuffle([...new Set(players.filter((x) => x !== id).map((x) => meta(x).caption))].filter((c) => c !== name)).slice(0, 3);
+      const card = h('div.guess-card.blur', {}, stickerThumb(id, { forceShow: true, number: false }));
+      clear(stage).append(card);
+      clear(opts).append(...shuffle([name, ...others]).map((c) => h('button.btn', { onclick: (e) => answer(e.currentTarget, c === name, card) }, c)));
+    }
+    async function answer(btn, ok, card) {
+      if (lock) return; lock = true;
+      card.classList.remove('blur');
+      if (ok) { right++; btn.classList.add('gold'); sfx('shine', 0.5); buzz(20); msg.textContent = '✓ Richtig!'; }
+      else { btn.classList.add('wrong'); sfx('tick', 0.4); msg.textContent = '✗ Leider nicht – das ist ' + meta(rounds[round]).caption; }
+      top.lastChild.textContent = `Frage ${round + 1} von 5 · ${right} richtig`;
+      await sleep(1500);
+      round++;
+      if (round < 5) return show();
+      const r = await finish('guess', right);
+      if (right >= 3) { sparks(innerWidth / 2, innerHeight / 2, { count: 90 }); sfx('win'); }
+      msg.textContent = `${right} von 5 richtig` + (r ? (r.xp ? ` · +${r.xp} XP` : ' · XP heute schon abgeholt') : '');
+      clear(opts).append(h('button.btn', { onclick: () => { close(); back(); guess(back); } }, 'Nochmals'));
+    }
+    show();
   }, { closable: false });
 }

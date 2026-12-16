@@ -3,11 +3,11 @@
 //  2. Antippen, was du willst und was du gibst (passende zuerst, Rest eingeklappt)
 //  3. Unten siehst du immer deine Auswahl, prüfst sie und sendest
 // Beim Antippen wird nichts neu aufgebaut: kein Flackern, die Liste bleibt, wo sie ist.
-import { h, clear, toast, sfx, buzz, guard, confirmBox, modal } from './ui.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { S, apply, meta, count, errText } from './store.js?v=1797416936';
-import { stickerThumb, header } from './components.js?v=1797416936';
-import { TOTAL, ONE_OF_ONE, isAlbum } from './data.js?v=1797416936';
+import { h, clear, toast, sfx, buzz, guard, confirmBox, modal } from './ui.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { S, apply, meta, count, errText } from './store.js?v=1797420088';
+import { stickerThumb, header } from './components.js?v=1797420088';
+import { TOTAL, ONE_OF_ONE, isAlbum } from './data.js?v=1797420088';
 
 const MAX = 5;
 const myDoubles = () => [...S.counts].filter(([id, v]) => v.c > 1 && id !== ONE_OF_ONE).map(([id]) => id).sort((a, b) => a - b);

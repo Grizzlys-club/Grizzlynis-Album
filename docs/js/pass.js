@@ -1,16 +1,17 @@
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { S, apply, meta, count, level, xp, xpNeeded, errText } from './store.js?v=1797416936';
-import { header, stickerThumb } from './components.js?v=1797416936';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1797416936';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1797420088';
+import { header, stickerThumb, firstTip } from './components.js?v=1797420088';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1797420088';
 
 export const PLAN_INFO = {
   pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
   sticker: ['🎴', 'Sticker'], event2: ['🎄', '2 Event-Sticker'], legend: ['🔥', 'Legende'], special: ['👑', 'Spezial-Päckli'],
   holo: ['🌈', 'Holo-Teamfoto'], camp: ['⛰️', 'Camp-Sticker'], wheel: ['🎡', 'Extra-Glücksrad'], wish: ['🎯', 'Wunsch-Sticker'],
   goldwish: ['🌟', 'Gold nach Wahl'], mega: ['💥', 'Mega-Päckli'], booster: ['💎', 'Raphael-Booster'], king: ['👑', 'Grizzly-König'],
+  bonus: ['🎁', 'Bonus-Päckli'], bonusspecial: ['👑', 'Bonus-Spezial-Päckli'],
   'frame:bronze': ['🥉', 'Bronze-Rahmen'], 'frame:silber': ['🥈', 'Silber-Rahmen'], 'frame:gold': ['🥇', 'Gold-Rahmen'], 'frame:flamme': ['🔥', 'Flammen-Rahmen'],
 };
 const parts = (plan) => plan.split('+').map((p) => PLAN_INFO[p] || ['🎁', p]);
@@ -26,6 +27,11 @@ export function passScreen(nav) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.pass-page');
   root.append(header('Grizzly-Pass'), body);
+  firstTip('pass', '🎖️', 'So funktioniert der Pass', [
+    'Mit XP steigst du Stufe für Stufe auf – XP gibt es fürs Einkleben, Päckli, Challenges, Mini-Spiele und den Glückssticker.',
+    'Jede Stufe bringt automatisch eine Belohnung: Päckli, Gold-Sticker, Legenden, Rahmen und mehr.',
+    'Wunsch-Sticker: Du suchst dir selbst einen fehlenden Sticker aus.',
+    'Nach Stufe 50 gibt es alle 4000 XP eine Bonus-Stufe.']);
 
   async function render() {
     let t;
@@ -35,7 +41,8 @@ export function passScreen(nav) {
     const wishes = S.state.wishes || 0, goldWishes = S.state.goldWishes || 0;
     const head = h('div.panel.pass-head', {},
       h('div', {}, h('div.label', {}, 'DEINE STUFE'), h('div.display', { style: { fontSize: '44px', lineHeight: 1 } }, String(lv)),
-        h('small.muted', {}, lv < 50 ? `noch ${nextXp} XP bis Stufe ${lv + 1}` : 'Ganz oben – Grizzly-König!')),
+        h('small.muted', {}, lv < 50 ? `noch ${nextXp} XP bis Stufe ${lv + 1}` : (() => { const b = passLevel() - 50, rest = 49 * 49 * 40 + (b + 1) * BONUS_STEP - xp();
+          return `Grizzly-König! Bonus-Stufe ${b} · noch ${rest} XP bis zur nächsten (1 Päckli, jede 5. ein Spezial-Päckli)`; })())),
       h('div.pass-how', {},
         h('b', {}, 'So bekommst du XP'),
         h('small', {}, 'Sticker einkleben (+10) · Spezial einkleben (+100) · Päckli öffnen (+5) · Challenges · Tage in Folge · Glückssticker (+150) · Mini-Spiele (bis +100 pro Tag) · Duell gewinnen (+50)')),

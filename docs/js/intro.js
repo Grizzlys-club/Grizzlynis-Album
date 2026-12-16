@@ -3,9 +3,9 @@
 // 2) Das Album fliegt aus der Tiefe heran, leuchtet golden, zittert, Licht dringt aus den Kanten.
 // 3) Der Deckel springt auf, Lichtstrahlen explodieren, die echten Albumseiten flattern im Sturm.
 // 4) Titel mit Glanz, dann zieht ein Lichtwirbel einen ins Buch und aus dem Weiss erscheint die Startseite.
-import { h, buzz, sleep, soundEnabled } from './ui.js?v=1797416936';
-import { spreadUrl, fill } from './images.js?v=1797416936';
-import { playIntroScore } from './audio.js?v=1797416936';
+import { h, buzz, sleep, soundEnabled } from './ui.js?v=1797420088';
+import { spreadUrl, fill } from './images.js?v=1797420088';
+import { playIntroScore } from './audio.js?v=1797420088';
 
 const PAGES = 6;
 

@@ -1,10 +1,10 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797416936';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797416936';
-import { rpc } from './sb.js?v=1797416936';
-import { stickerUrl, fill } from './images.js?v=1797416936';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797416936';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum } from './data.js?v=1797416936';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797420088';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797420088';
+import { rpc } from './sb.js?v=1797420088';
+import { stickerUrl, fill } from './images.js?v=1797420088';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797420088';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum } from './data.js?v=1797420088';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -166,7 +166,7 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1797416936').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1797420088').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
@@ -193,7 +193,7 @@ export function walkout(id, m) {
   return new Promise((done) => {
     const K = {
       gold: ['#ffcc4d', 'GOLD-STICKER!', 'Spezial-Sticker · nur ganz selten im Päckli'],
-      goldv: ['#ffcc4d', 'GOLD-VARIANTE!', 'Kleb ihn über den normalen Sticker – das Feld glänzt golden'],
+      goldv: ['#ffcc4d', 'GOLD-VARIANTE!', 'Über den normalen Sticker oder auf die Gold-Seite kleben'],
       fizzy: ['#3dc7ff', id === 159 ? 'FIZZY TRIO!' : 'FIZZY BROS!', id === 159 ? 'Ultra selten · der seltenste Fizzy-Sticker' : 'Spezial-Sticker · nur ganz selten im Päckli'],
       holo: ['#7df9ff', 'HOLO-TEAMFOTO!', 'Kleb es über das echte Teamfoto im Album'],
       legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
