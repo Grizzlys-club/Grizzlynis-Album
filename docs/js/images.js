@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797433635';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC } from './data.js?v=1797433635';
-import { drawCard, drawCamp } from './cards.js?v=1797433635';
+import { downloadImage } from './sb.js?v=1797437410';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC } from './data.js?v=1797437410';
+import { drawCard, drawCamp } from './cards.js?v=1797437410';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -136,7 +136,8 @@ CAMP_IDS.forEach((id, i) => { SPECIAL_SRC[id] = { kind: 'camp', n: i + 1, src: `
 for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo', src: `stickers/${String(b).padStart(3, '0')}.jpg`, base: b };
 // Gold-Varianten: aus dem normalen Foto (gedrucktes Album) bzw. dem RudelCheck-Porträt (U18/Herren)
 // Fotobereich eines gedruckten Stickers (ohne Streifen/Wappen links und ohne Namensfeld unten)
-const PRINTED_PHOTO = [92 / 341, 0, 249 / 341, 372 / 471];
+// gleicher Ausschnitt wie gedruckt: die alte Nummer liegt danach genau unter dem neuen Nummernfeld
+const PRINTED_PHOTO = [72 / 341, 0, 269 / 341, 372 / 471];
 for (const b of ALBUM_IDS) SPECIAL_SRC[b + GOLDV] = b <= 151
   ? { kind: 'goldv', base: b, src: `stickers/${String(b).padStart(3, '0')}.jpg` }
   : b === 301 ? { kind: 'goldv', base: b, pair: ['rc2/301a.jpg', 'rc2/301b.jpg'] }
@@ -1477,18 +1478,19 @@ export function drawPageEmpty(pageKind, m, X, Y, SW, SH, u) {
 // =====================================================================
 /** Gedruckte Nummer oben rechts übermalen (Hintergrundfarbe daneben), damit nur das Foto bleibt. */
 function maskPrintedNumber(img) {
+  // Rand des alten Wappens (ragt links ein paar Pixel ins Foto) mit dem Fotohintergrund übermalen
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, sx = w / 341, sy = h / 471;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-  const p = x.getImageData(Math.round(246 * sx), Math.round(52 * sy), 1, 1).data;
-  const q = x.getImageData(Math.round(330 * sx), Math.round(52 * sy), 1, 1).data;
-  const g = x.createLinearGradient(254 * sx, 0, 324 * sx, 0);
-  g.addColorStop(0, `rgb(${p[0]},${p[1]},${p[2]})`); g.addColorStop(1, `rgb(${q[0]},${q[1]},${q[2]})`);
-  x.fillStyle = g; x.fillRect(254 * sx, 22 * sy, 70 * sx, 60 * sy);
-  // Kanten weich überblenden, damit kein Viereck sichtbar bleibt
+  const strip = x.getImageData(Math.round(104 * sx), Math.round(20 * sy), 1, Math.round(100 * sy));
+  for (let yy = 0; yy < strip.height; yy++) {
+    const d = strip.data, k = yy * 4;
+    x.fillStyle = `rgb(${d[k]},${d[k + 1]},${d[k + 2]})`;
+    x.fillRect(70 * sx, 20 * sy + yy, 32 * sx, 1);
+  }
   const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c, 0, 0);
-  x.save(); x.filter = `blur(${Math.round(7 * sx)}px)`;
-  x.drawImage(t, 240 * sx, 10 * sy, 100 * sx, 86 * sy, 240 * sx, 10 * sy, 100 * sx, 86 * sy); x.restore();
+  x.save(); x.filter = `blur(${Math.max(2, Math.round(3 * sx))}px)`;
+  x.drawImage(t, 66 * sx, 16 * sy, 42 * sx, 108 * sy, 66 * sx, 16 * sy, 42 * sx, 108 * sy); x.restore();
   return c;
 }
 
@@ -1533,24 +1535,14 @@ function drawTeamSticker(img, id, meta, crop) {
   const sx0 = qx * sw, sy0 = qy * sh, sw0 = qw * sw, sh0 = qh * sh;
   const dw = W - BAND, dh = PH, want = dw / dh;
   let cw = sw0, ch = sw0 / want; if (ch > sh0) { ch = sh0; cw = sh0 * want; }
-  ctx.drawImage(img, sx0 + (sw0 - cw) / 2, sy0 + Math.max(0, Math.min(sh0 - ch, sh0 * 0.02)), cw, ch, BAND, 0, dw, dh);
-  // orange Pinselstriche hinter/über dem Fotohintergrund (oben rechts, wie gedruckt)
-  ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = OR;
-  for (const [x, y, w2] of [[250, 60, 170], [300, 150, 150], [205, 20, 110], [320, 250, 90]]) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-1.0); ctx.fillRect(-w2 / 2, -10, w2, 20); ctx.restore();
-  }
-  ctx.restore();
-  // Streifen links und Namensfeld unten, darin dunklere Pinselspuren
+  ctx.drawImage(img, sx0 + (sw0 - cw) / 2, sy0 + (crop ? 0 : Math.max(0, Math.min(sh0 - ch, sh0 * 0.02))), cw, ch, BAND, 0, dw, dh);
+  // Streifen links und Namensfeld unten (glatt, ohne Striche)
   ctx.fillStyle = OR; ctx.fillRect(0, 0, BAND, H); ctx.fillRect(0, PH, W, H - PH);
-  ctx.save(); ctx.fillStyle = DARK; ctx.globalAlpha = 0.55;
-  const rnd = lcg(id * 31 + 7);
-  for (let k = 0; k < 10; k++) { ctx.save(); ctx.translate(rnd() * W, PH + 10 + rnd() * 90); ctx.rotate(-0.6); ctx.fillRect(-70, -2, 140 + rnd() * 90, 3 + rnd() * 6); ctx.restore(); }
-  for (let k = 0; k < 7; k++) { ctx.save(); ctx.translate(rnd() * BAND, 300 + rnd() * 80); ctx.rotate(-0.6); ctx.fillRect(-40, -2, 80 + rnd() * 40, 3 + rnd() * 5); ctx.restore(); }
-  ctx.restore();
+  ctx.fillStyle = DARK; ctx.fillRect(0, PH, W, 3);
   let g = ctx.createLinearGradient(BAND, 0, BAND + 8, 0); g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(BAND, 0, 8, PH);
   // Teamname senkrecht (schwarz, von unten nach oben, im oberen Teil des Streifens wie gedruckt)
-  const team = (id <= 320 ? 'U18 GROSSFELD' : 'HERREN') + (id === 321 ? ' · TRAINER' : '');
+  const team = (id <= 330 ? 'U18 GROSSFELD' : 'HERREN') + (id === 341 ? ' · TRAINER' : '');
   ctx.save(); ctx.translate(BAND / 2 + 1, 292); ctx.rotate(-Math.PI / 2);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#16110c';
   let tp = 27; const tf = (p) => `800 ${p}px GrzCond, "Arial Narrow", ${SYS}`;
@@ -1730,10 +1722,7 @@ function drawTeamCoachLand(a, b, id, meta) {
   const OR = 'rgb(234,81,31)', BAND = 60, PH = 245;
   ctx.fillStyle = OR; ctx.fillRect(0, 0, LW, LH);
   ctx.drawImage(pairPhoto(a, b, LW - BAND, PH), BAND, 0, LW - BAND, PH);
-  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = 'rgb(150,45,10)';
-  const rnd = lcg(id * 17 + 3);
-  for (let k = 0; k < 8; k++) { ctx.save(); ctx.translate(rnd() * LW, PH + 15 + rnd() * 70); ctx.rotate(-0.5); ctx.fillRect(-60, -3, 120 + rnd() * 80, 4 + rnd() * 5); ctx.restore(); }
-  ctx.restore();
+  ctx.fillStyle = 'rgb(190,62,14)'; ctx.fillRect(0, PH, LW, 3);
   let g = ctx.createLinearGradient(BAND, 0, BAND + 10, 0); g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(BAND, 0, 10, PH);
   // Band links: U18 · TRAINER

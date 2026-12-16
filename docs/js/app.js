@@ -1,24 +1,24 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797433635';
-import { GOOGLE_LOGIN } from './config.js?v=1797433635';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797433635';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797433635';
-import { TOTAL, CHALLENGES } from './data.js?v=1797433635';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797433635';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797433635';
-import { albumScreen, openAt } from './album.js?v=1797433635';
-import { packsScreen } from './packs.js?v=1797433635';
-import { playIntro } from './intro.js?v=1797433635';
-import * as screens from './screens.js?v=1797433635';
-import { adminScreen } from './admin.js?v=1797433635';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797433635';
-import { skillScreen } from './skill.js?v=1797433635';
-import { tradeScreen } from './trade.js?v=1797433635';
-import { passScreen, rewardDialog } from './pass.js?v=1797433635';
-import { gamesScreen, luckyDialog } from './games.js?v=1797433635';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1797433635';
-import * as social from './social.js?v=1797433635';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797433635';
+import * as sb from './sb.js?v=1797437410';
+import { GOOGLE_LOGIN } from './config.js?v=1797437410';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797437410';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797437410';
+import { TOTAL, CHALLENGES } from './data.js?v=1797437410';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797437410';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797437410';
+import { albumScreen, openAt } from './album.js?v=1797437410';
+import { packsScreen } from './packs.js?v=1797437410';
+import { playIntro } from './intro.js?v=1797437410';
+import * as screens from './screens.js?v=1797437410';
+import { adminScreen } from './admin.js?v=1797437410';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797437410';
+import { skillScreen } from './skill.js?v=1797437410';
+import { tradeScreen } from './trade.js?v=1797437410';
+import { passScreen, rewardDialog } from './pass.js?v=1797437410';
+import { gamesScreen, luckyDialog } from './games.js?v=1797437410';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1797437410';
+import * as social from './social.js?v=1797437410';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797437410';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -412,7 +412,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797433635').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797437410').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
