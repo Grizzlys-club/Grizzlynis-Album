@@ -3,11 +3,11 @@
 //  2. Antippen, was du willst und was du gibst (passende zuerst, Rest eingeklappt)
 //  3. Unten siehst du immer deine Auswahl, prüfst sie und sendest
 // Beim Antippen wird nichts neu aufgebaut: kein Flackern, die Liste bleibt, wo sie ist.
-import { h, clear, toast, sfx, buzz, guard, confirmBox, modal } from './ui.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { S, apply, meta, count, errText } from './store.js?v=1797429770';
-import { stickerThumb, header } from './components.js?v=1797429770';
-import { TOTAL, ONE_OF_ONE, isAlbum } from './data.js?v=1797429770';
+import { h, clear, toast, sfx, buzz, guard, confirmBox, modal } from './ui.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { S, apply, meta, count, errText } from './store.js?v=1797433635';
+import { stickerThumb, header } from './components.js?v=1797433635';
+import { TOTAL, ONE_OF_ONE, isAlbum } from './data.js?v=1797433635';
 
 const MAX = 5;
 const myDoubles = () => [...S.counts].filter(([id, v]) => v.c > 1 && id !== ONE_OF_ONE).map(([id]) => id).sort((a, b) => a - b);
@@ -185,7 +185,7 @@ export function tradeScreen(nav) {
       clear(barGive).append(...chips(give, 'give'));
       clear(barWant).append(...chips(want, 'want'));
       const ready = give.length > 0 && want.length > 0;
-      fair.textContent = !ready ? '' : give.length === want.length ? '⚖️ fair' : give.length > want.length ? 'du gibst mehr' : 'du bekommst mehr';
+      fair.textContent = !ready ? '' : give.length === want.length ? 'fair' : give.length > want.length ? 'du gibst mehr' : 'du bekommst mehr';
       fair.className = 'bb-fair' + (ready && give.length === want.length ? ' ok' : '');
       sendBtn.disabled = !ready;
       sendBtn.classList.toggle('ghost', !ready);

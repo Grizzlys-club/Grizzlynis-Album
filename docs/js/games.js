@@ -1,10 +1,10 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1797429770';
-import { header, stickerThumb, firstTip } from './components.js?v=1797429770';
-import { ALBUM_IDS, SECTIONS, sectionOf } from './data.js?v=1797429770';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1797433635';
+import { header, stickerThumb, firstTip } from './components.js?v=1797433635';
+import { ALBUM_IDS, SECTIONS, sectionOf } from './data.js?v=1797433635';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -111,8 +111,8 @@ function penalty(back) {
       await sleep(480);
       const saved = !over && guess === aim;
       const scored = !over && !saved;
-      if (scored) { goals++; sfx('win', 0.7); sparks(fr.left + tx, fr.top + ty, { count: 50 }); msg.textContent = 'TOOOR! 🎉'; }
-      else msg.textContent = over ? 'Drüber! Zu viel Kraft.' : 'Gehalten! 🧤';
+      if (scored) { goals++; sfx('win', 0.7); sparks(fr.left + tx, fr.top + ty, { count: 50 }); msg.textContent = 'TOOOR!'; }
+      else msg.textContent = over ? 'Drüber! Zu viel Kraft.' : 'Gehalten!';
       dots.children[shot].className = scored ? 'goal' : 'miss';
       shot++;
       await sleep(1100);

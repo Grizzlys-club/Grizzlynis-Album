@@ -1,10 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797429770';
-import { rpc, signOut } from './sb.js?v=1797429770';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797429770';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797429770';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797429770';
-import { spreadUrl, fill } from './images.js?v=1797429770';
-import { marketPanel } from './extras.js?v=1797429770';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797433635';
+import { rpc, signOut } from './sb.js?v=1797433635';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797433635';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797433635';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797433635';
+import { spreadUrl, fill } from './images.js?v=1797433635';
+import { marketPanel } from './extras.js?v=1797433635';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -362,7 +362,7 @@ export function wheelScreen(nav) {
   });
   svg += `<circle r="104" fill="none" stroke="url(#wr)" stroke-width="8"/>`;
   for (let i = 0; i < 16; i++) { const a = (i * 22.5) * Math.PI / 180; svg += `<circle cx="${104 * Math.cos(a)}" cy="${104 * Math.sin(a)}" r="2.6" fill="#fff"/>`; }
-  svg += `<circle r="22" fill="url(#wc)" stroke="#ffcc4d" stroke-width="2"/><text text-anchor="middle" y="7" font-size="20">🐾</text></svg>`;
+  svg += `<circle r="22" fill="url(#wc)" stroke="#ffcc4d" stroke-width="2"/><text text-anchor="middle" y="7" font-size="18" fill="#ff8a1f">★</text></svg>`;
   const wheel = h('div.wheel-wrap');
   wheel.innerHTML = svg;
   wheel.prepend(h('div.pin'));
@@ -505,7 +505,7 @@ export function moreScreen(nav) {
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797429770').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797433635').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

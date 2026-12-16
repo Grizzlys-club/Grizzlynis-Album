@@ -1,3 +1,7 @@
+/* Schmale Schrift wie im gedruckten Album (Roboto Condensed / Anton, OFL-Lizenz, siehe fonts/) */
+@font-face { font-family: GrzCond; font-weight: 600; font-display: swap; src: url('../fonts/grz-cond600.woff') format('woff'); }
+@font-face { font-family: GrzCond; font-weight: 800; font-display: swap; src: url('../fonts/grz-cond800.woff') format('woff'); }
+@font-face { font-family: GrzNum; font-weight: 400; font-display: swap; src: url('../fonts/grz-num.woff') format('woff'); }
 /* =====================================================================
    1:1-Design der iPhone-App (TVDesign.swift): Premium Sport-TV
    ===================================================================== */
@@ -822,7 +826,7 @@ body { background: var(--bg); }
 .mem-front { transform: rotateY(180deg); } .mem-front .stk { width: 100%; height: 100% !important; }
 .mem-card.up .mem-back { transform: rotateY(180deg); } .mem-card.up .mem-front { transform: rotateY(360deg); }
 .mem-card.found .mem-front { box-shadow: 0 0 0 3px #7dff5a; }
-.avatar[data-crown]::after { content: '👑'; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 16px; }
+.avatar[data-crown]::after { content: '♛'; color: #f5c542; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 16px; }
 .avatar { position: relative; overflow: visible; }
 @media (max-width: 900px) { .hometabs { gap: 4px; } .hometabs .htab span { font-size: 8.5px; } }
 @media (max-width: 760px) { .topbar .chip-t { display: none; } .topbar .chip { padding-left: 8px; padding-right: 8px; } }
@@ -887,3 +891,19 @@ body { background: var(--bg); }
 .cal-door.opening { animation: calopen .5s ease-in forwards; }
 @keyframes calopen { to { transform: perspective(500px) rotateY(-75deg); opacity: .4; } }
 @media (max-width: 560px) { .cal-grid { grid-template-columns: repeat(4, 1fr); gap: 7px; } .cal-no { font-size: 18px; } .cal-bow { font-size: 22px; } }
+
+/* ---------- eigene Symbole (statt Emojis) ---------- */
+.ico { width: 1.12em; height: 1.12em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round; flex: none; margin: 0 .3em 0 .05em; overflow: visible; }
+.ico:last-child { margin-right: 0; }
+.ico.ico-fill { stroke-width: 1.4; }
+.htab .i .ico, .tile .ic .ico, .more-item .ico { margin: 0; }
+.cal-wrap { flex: 1; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+@media (max-height: 520px) {
+  .cal-grid { grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .cal-door { aspect-ratio: 1.15; } .cal-door.big { aspect-ratio: 2.3; }
+  .cal-no { font-size: 15px; left: 6px; top: 4px; } .cal-bow, .cal-in-ic { font-size: 18px; } .cal-in small { font-size: 9px; } .cal-in { padding-top: 16px; }
+  .cal-door::before { width: 6px; } .cal-door::after { height: 6px; }
+  .cal-head { padding: 8px 12px; } .cal-head .display { font-size: 20px !important; } .cal-ic { font-size: 30px; }
+  .cal-wrap { gap: 8px; padding-top: 8px; }
+}

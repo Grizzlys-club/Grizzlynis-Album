@@ -1,9 +1,9 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { S, apply, meta } from './store.js?v=1797429770';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797429770';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { S, apply, meta } from './store.js?v=1797433635';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797433635';
 
 const KEY = 'grz.notify';
 export const TYPES = [
@@ -111,7 +111,7 @@ export function startWatching() {
       const prev = last || { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
       // Nur das Wichtige: Angebote an mich, Duelle, angenommene Tausche, Event-Start
       if (st.incoming > prev.incoming) push('trade', 'Neues Tausch-Angebot! ⇄', 'Jemand möchte mit dir tauschen.', 'trade');
-      if ((st.duelTurn || 0) > prev.duel) push('trade', '⚔️ Quiz-Duell', 'Du bist dran!', 'duel');
+      if ((st.duelTurn || 0) > prev.duel) push('trade', 'Quiz-Duell', 'Du bist dran!', 'duel');
       if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Der Event-Kalender ist offen – jeden Tag ein Türchen!', 'packs');
       last = { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
       apply(st);
@@ -119,7 +119,7 @@ export function startWatching() {
       const seen = JSON.parse(localStorage.getItem(KEY + '.trades') || '{}');
       for (const t of trades) {
         if (!t.incoming && t.status === 'angenommen' && !seen[t.id]) {
-          if (Object.keys(seen).length) push('trade', 'Tausch angenommen! ✅', `${t.partner} hat getauscht. Deine neuen Sticker warten.`, 'stickers');
+          if (Object.keys(seen).length) push('trade', 'Tausch angenommen!', `${t.partner} hat getauscht. Deine neuen Sticker warten.`, 'stickers');
           seen[t.id] = 1;
         }
       }
@@ -168,7 +168,7 @@ export function settings() {
         sys.disabled = true;
         try {
           if (pushOn) { await disablePush(); pushOn = false; toast('Push-Mitteilungen aus.'); }
-          else { await enablePush(); pushOn = true; push('packs', 'Push-Mitteilungen sind an! 🔔', 'Du bekommst jetzt Infos – auch wenn die App zu ist.'); }
+          else { await enablePush(); pushOn = true; push('packs', 'Push-Mitteilungen sind an!', 'Du bekommst jetzt Infos – auch wenn die App zu ist.'); }
         } catch (e) {
           const m = String(e.message || e);
           toast(m.includes('ios_homescreen') ? 'Auf dem iPhone/iPad: zuerst unten auf «Teilen» → «Zum Home-Bildschirm», dann die App von dort öffnen und hier erlauben.'
@@ -178,7 +178,7 @@ export function settings() {
         sys.disabled = false; upd();
       },
     });
-    const upd = () => { sys.textContent = pushOn ? 'Push-Mitteilungen AUSschalten' : '🔔 Push-Mitteilungen einschalten'; sys.classList.toggle('ghost', pushOn);
+    const upd = () => { sys.textContent = pushOn ? 'Push-Mitteilungen AUSschalten' : 'Push-Mitteilungen einschalten'; sys.classList.toggle('ghost', pushOn);
       state.textContent = pushOn ? '✔︎ Aktiv auf diesem Gerät – du bekommst Mitteilungen auch, wenn die App geschlossen ist.' : 'Aus – du siehst Mitteilungen nur, solange die App offen ist.'; };
     pushStatus().then((st) => { pushOn = st === 'an'; upd(); });
     box.append(h('h2.display.title', {}, 'MITTEILUNGEN'),

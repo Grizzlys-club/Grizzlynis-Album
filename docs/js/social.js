@@ -1,16 +1,17 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1797429770';
-import { header, stickerThumb } from './components.js?v=1797429770';
-import { TOTAL, BONUS_IDS, SECTIONS } from './data.js?v=1797429770';
-import { stickerUrl, fill } from './images.js?v=1797429770';
+import { ico } from './icons.js?v=1797433635';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1797433635';
+import { header, stickerThumb } from './components.js?v=1797433635';
+import { TOTAL, BONUS_IDS, SECTIONS } from './data.js?v=1797433635';
+import { stickerUrl, fill } from './images.js?v=1797433635';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
   const el = h('div.avatar', { style: { width: size + 'px', height: size + 'px' } });
   if (id) { const img = h('img', { alt: '' }); el.append(img); fill(img, stickerUrl(id, meta(id))); }
-  else el.textContent = '🐻';
+  else el.append(ico('paw'));
   return el;
 }
 
@@ -195,7 +196,7 @@ export async function statsPanel(box) {
       h('div', {}, h('div.label', { style: { margin: '18px 0 8px' } }, 'SELTENE ZÜGE'),
         s.oneOfOne ? h('div.panel', { style: { padding: '10px', marginBottom: '8px' } }, '💎 Raphael Moor (1/2000) gezogen von: ', h('b', {}, s.oneOfOne.owner)) : h('div.muted.small', {}, '💎 Raphael Moor hat noch niemand gezogen.'),
         h('div.list', {}, (s.rare || []).map((r) => h('div.row', {}, h('small.muted', {}, new Date(r.at).toLocaleDateString('de-CH')), h('div.grow', {}, r.name),
-          h('span.chip', {}, r.kind === 'oneofone' ? '1/1' : r.kind.startsWith('weekly') ? '🏆 Woche' : (meta(r.sticker).full_name || meta(r.sticker).caption || '★')))))))),
+          h('span.chip', {}, r.kind === 'oneofone' ? '💎 Raphael' : r.kind.startsWith('weekly') ? '🏆 Woche' : (meta(r.sticker).full_name || meta(r.sticker).caption || '★')))))))),
     h('div.label', { style: { margin: '18px 0 8px' } }, 'GRIZZLY-PASS, GOLD & SPIELE'),
     h('div.st-grid', {},
       tile(f.goldOwned, 'Gold-Sticker im Umlauf', 'var(--gold)'), tile(f.goldOnPage, 'davon auf der Gold-Seite'),

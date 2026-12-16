@@ -4,10 +4,21 @@
 /** Normale Album-Sticker: 1-151 (gedrucktes Album), 301-313 (U18) und 321-335 (Herren). */
 /** Entfernte Sticker (kein Foto vorhanden): Feld bleibt mit Club-Logo belegt, zählt nicht, kommt nicht in Päckli. */
 export const REMOVED_IDS = [11];
-export const isAlbum = (id) => ((id >= 1 && id <= 151) || (id >= 301 && id <= 313) || (id >= 321 && id <= 335)) && !REMOVED_IDS.includes(id);
+export const isAlbum = (id) => ((id >= 1 && id <= 151) || (id >= 301 && id <= 314) || (id >= 321 && id <= 340)) && !REMOVED_IDS.includes(id);
 // Reihenfolge wie bei den anderen Teams: Trainerkarte, dann Torhüter, dann Spieler
-export const U18_IDS = Array.from({ length: 13 }, (_, i) => 301 + i);
-export const HERREN_IDS = Array.from({ length: 15 }, (_, i) => 321 + i);
+export const U18_IDS = Array.from({ length: 14 }, (_, i) => 301 + i);
+export const HERREN_IDS = Array.from({ length: 20 }, (_, i) => 321 + i);
+/** Doppel-Spieler: Foto-Quelle für Sticker, die eine Person in einem zweiten Team zeigen.
+ *  printed: Nummer des gedruckten Stickers (U16-Foto), rc: Nummer des U18-Stickers (RudelCheck-Foto). */
+export const TEAM_PHOTO_SRC = {
+  // U18: 305 spielt auch U16 (Foto vom gedruckten U16-Sticker), der Rest RudelCheck-Fotos
+  305: { printed: 130 }, 306: { rc: 305 }, 307: { rc: 306 }, 308: { rc: 307 }, 309: { rc: 308 }, 310: { rc: 309 },
+  311: { rc: 310 }, 312: { rc: 311 }, 313: { rc: 312 }, 314: { rc: 313 },
+  // Herren: 323, 324, 327, 328, 329 spielen auch U18 (gleiches Foto wie dort)
+  323: { rc: 302 }, 324: { rc: 304 }, 325: { rc: 324 }, 326: { rc: 325 }, 327: { rc: '301b' }, 328: { rc: 305 }, 329: { rc: 306 },
+  330: { rc: 326 }, 331: { rc: 327 }, 332: { rc: 323 }, 333: { rc: 328 }, 334: { rc: 329 }, 335: { rc: 330 },
+  336: { rc: 331 }, 337: { rc: 332 }, 338: { rc: 333 }, 339: { rc: 334 }, 340: { rc: 335 },
+};
 export const ALBUM_IDS = [...Array.from({ length: 151 }, (_, i) => i + 1), ...U18_IDS, ...HERREN_IDS].filter(isAlbum);
 export const TOTAL = ALBUM_IDS.length;
 /** Gold-Variante: Nummer + 1000, liegt genau über dem normalen Feld. */
@@ -27,8 +38,8 @@ export const SECTIONS = [
   { id: 'u16-faellanda', title: 'U16 Fällandä', range: [109, 123] },
   { id: 'u16-schwerzi', title: 'U16 Schwerzi', range: [124, 149] },
   { id: 'grossfeld', title: 'Grossfeld', range: [150, 151] },
-  { id: 'u18', title: 'U18', range: [301, 313] },
-  { id: 'herren', title: 'Herren', range: [321, 335] },
+  { id: 'u18', title: 'U18', range: [301, 314] },
+  { id: 'herren', title: 'Herren', range: [321, 340] },
 ];
 
 // Fizzy Bros und die zwei Gold-Trainer (Ausschnitte). Die übrigen alten Gold-Sticker sind jetzt Gold-Varianten.
@@ -84,27 +95,54 @@ function eventSlots(ev) {
   else pl.forEach((id, i) => slots.push([id, 0.57 + (i % 3) * 0.13, 0.2 + Math.floor(i / 3) * 0.36, 0.1, 0.1953]));
   return slots;
 }
-// U18 und Herren: gezeichnete Seiten direkt nach der U16. Teamfoto oben links (wie bei den anderen Teams),
-// daneben die Trainerkarte, darunter und rechts Torhüter und Spieler, bis 4 pro Reihe, mittig.
-function teamSlots(photo, coach, landscapeCoach, ids) {
-  const W = 0.095, H = 0.19, G = 0.014;
-  const out = [[photo, 0.035, 0.05, 0.2, 0.205]];
-  out.push(landscapeCoach ? [coach, 0.265, 0.05, 0.2, 0.205] : [coach, 0.3, 0.058, W, H]);
-  const left = ids.slice(0, 8), right = ids.slice(8);
-  [left, right].forEach((side, s) => {
-    const rows = []; for (let i = 0; i < side.length; i += 4) rows.push(side.slice(i, i + 4));
-    rows.forEach((row, r) => {
-      const width = row.length * W + (row.length - 1) * G, x0 = s * 0.5 + (0.5 - width) / 2;
-      row.forEach((id, k) => out.push([id, x0 + k * (W + G), 0.34 + r * 0.31, W, H]));
-    });
-  });
-  return out;
+// U18 und Herren: gezeichnete Seiten direkt nach der U16, genau im Raster der gedruckten Seiten
+// (gleiche Feldgrössen und Positionen wie z. B. U16 Schwerzi): Kasten oben links mit Teamfoto,
+// Trainer zuerst, dann Torhüter, dann Spieler. Hat ein Team mehr Sticker, als auf eine Doppelseite
+// passen, geht es auf einer Fortsetzungsseite weiter.
+const PW = 0.1239, PH = 0.2418, LW = 0.1765, LH = 0.1808;      // Hochformat / Querformat wie gedruckt
+const COLS_L = [0.0248, 0.1874, 0.3507], COLS_R = [0.5242, 0.6874, 0.8507];
+const ROW = [0.0488, 0.3813, 0.7138];
+function teamSpreads(base, title, section, photo, coach, coachLandscape, ids) {
+  const first = [[photo, 0.2606, 0.0918, LW, LH]];
+  const free = [];                                    // freie Hochformat-Plätze in Lese-Reihenfolge
+  if (coachLandscape) {
+    first.push([coach, 0.0242, 0.4055, LW, LH]);      // wie die Trainerkarte bei U16 Schwerzi
+    free.push([0.2406, 0.3821], [0.3720, 0.3821]);
+  } else {
+    free.push([COLS_L[0], 0.3821, true], [COLS_L[1], 0.3821], [COLS_L[2], 0.3821]);
+  }
+  for (const x of COLS_L) free.push([x, ROW[2]]);
+  for (const x of COLS_R) free.push([x, ROW[0]]);
+  for (const x of COLS_R) free.push([x, ROW[2]]);
+  const order = coachLandscape ? ids : [coach, ...ids];
+  // Mitte rechts zuletzt und rechtsbündig (wie gedruckt), aber von links nach rechts nummeriert
+  const mid = Math.max(0, Math.min(3, order.length - free.length));
+  for (const x of COLS_R.slice(3 - mid)) free.push([x, ROW[1]]);
+  const spreads = [{ image: base, title, section, kind: 'team:' + base.slice(5), slots: first }];
+  let k = 0;
+  for (const id of order) {
+    if (k < free.length) { const [x, y] = free[k++]; spreads[0].slots.push([id, x, y, PW, PH]); continue; }
+    // Fortsetzung: 3 x 3 Felder pro Seite
+    let sp = spreads[spreads.length - 1];
+    if (sp === spreads[0] || sp.slots.length >= 18) {
+      sp = { image: base + '_' + spreads.length, title: title + ' (Fortsetzung)', section, kind: 'team:' + base.slice(5) + ':2', slots: [] };
+      spreads.push(sp);
+    }
+    const n = sp.slots.length, side = n < 9 ? 0 : 1, c = n % 3, r = Math.floor((n % 9) / 3);
+    sp.slots.push([id, (side ? COLS_R : COLS_L)[c], ROW[r], PW, PH]);
+  }
+  // wenige Sticker auf der Fortsetzung: eine Reihe in der Mitte statt oben links
+  for (const sp of spreads.slice(1)) if (sp.slots.length <= 6) {
+    const xs = [...COLS_L, ...COLS_R];
+    sp.slots.forEach((t, i) => { t[1] = xs[i]; t[2] = ROW[1]; });
+  }
+  return spreads;
 }
 {
   const at = SPREADS.findIndex((x) => x.image === 'spread11');
   SPREADS.splice(at, 1,
-    { image: 'team_u18', title: 'U18', section: 11, kind: 'team:u18', slots: teamSlots(150, 301, true, U18_IDS.slice(1)) },
-    { image: 'team_herren', title: 'Herren', section: 12, kind: 'team:herren', slots: teamSlots(151, 321, false, HERREN_IDS.slice(1)) });
+    ...teamSpreads('team_u18', 'U18', 11, 150, 301, true, U18_IDS.slice(1)),
+    ...teamSpreads('team_herren', 'Herren', 12, 151, 321, false, HERREN_IDS.slice(1)));
 }
 // Gold-Varianten liegen genau über dem normalen Feld (wie Holo)
 for (const sp of SPREADS) for (const t of [...sp.slots]) if (isAlbum(t[0]) && sp.kind !== 'special') sp.slots.push([t[0] + GOLDV, t[1], t[2], t[3], t[4]]);

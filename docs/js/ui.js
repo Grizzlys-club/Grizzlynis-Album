@@ -1,5 +1,19 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
-import { play as playSynth, unlockAudio } from './audio.js?v=1797429770';
+import { play as playSynth, unlockAudio } from './audio.js?v=1797433635';
+import { EMOJI_ICON, ico } from './icons.js?v=1797433635';
+
+// Emojis im Text werden als eigene Symbole gezeichnet (einheitlich auf allen Geräten)
+const EMO_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s?', 'u');
+function textNodes(str) {
+  if (!EMO_RE.test(str)) return [document.createTextNode(str)];
+  const out = [];
+  for (const part of str.split(EMO_RE)) {
+    if (!part) continue;
+    if (EMOJI_ICON[part]) out.push(ico(EMOJI_ICON[part]));
+    else out.push(document.createTextNode(part));
+  }
+  return out;
+}
 
 export function h(tag, attrs = {}, ...children) {
   const [name, ...classes] = tag.split('.');
@@ -16,7 +30,7 @@ export function h(tag, attrs = {}, ...children) {
   }
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    if (c instanceof Node) el.append(c); else el.append(...textNodes(String(c)));
   }
   return el;
 }

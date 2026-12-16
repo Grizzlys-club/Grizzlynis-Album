@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797429770';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE } from './data.js?v=1797429770';
-import { drawCard, drawCamp } from './cards.js?v=1797429770';
+import { downloadImage } from './sb.js?v=1797433635';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC } from './data.js?v=1797433635';
+import { drawCard, drawCamp } from './cards.js?v=1797433635';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -135,11 +135,15 @@ for (const [ev, list] of Object.entries(EVENT_PLAYERS)) list.forEach(([id, base]
 CAMP_IDS.forEach((id, i) => { SPECIAL_SRC[id] = { kind: 'camp', n: i + 1, src: `camp/${id}.jpg` }; });
 for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo', src: `stickers/${String(b).padStart(3, '0')}.jpg`, base: b };
 // Gold-Varianten: aus dem normalen Foto (gedrucktes Album) bzw. dem RudelCheck-Porträt (U18/Herren)
+// Fotobereich eines gedruckten Stickers (ohne Streifen/Wappen links und ohne Namensfeld unten)
+const PRINTED_PHOTO = [92 / 341, 0, 249 / 341, 372 / 471];
 for (const b of ALBUM_IDS) SPECIAL_SRC[b + GOLDV] = b <= 151
   ? { kind: 'goldv', base: b, src: `stickers/${String(b).padStart(3, '0')}.jpg` }
   : b === 301 ? { kind: 'goldv', base: b, pair: ['rc2/301a.jpg', 'rc2/301b.jpg'] }
+  : TEAM_PHOTO_SRC[b] && TEAM_PHOTO_SRC[b].printed ? { kind: 'goldv', base: b, src: `stickers/${String(TEAM_PHOTO_SRC[b].printed).padStart(3, '0')}.jpg`, crop: PRINTED_PHOTO }
+  : TEAM_PHOTO_SRC[b] && TEAM_PHOTO_SRC[b].rc ? { kind: 'goldv', base: b, src: `rc2/${TEAM_PHOTO_SRC[b].rc}.jpg`, crop: [0.15, 0.02, 0.7, 0.98] }
   : { kind: 'goldv', base: b, src: `rc2/${b}.jpg`, crop: [0.15, 0.02, 0.7, 0.98] };
-// Raphael Moor 1/1: Porträt aus RudelCheck, eigenes Design
+// Raphael Moor (ultra-selten, etwa 1 von 2000 Päckli): Porträt aus RudelCheck, eigenes Design
 SPECIAL_SRC[176] = { kind: 'ultra176', src: 'rc2/raphael.jpg' };
 const FIZZY_FILES = ['jarin', 'levin', 'joris'];
 
@@ -716,7 +720,7 @@ export function drawSpecialEmpty(ctx, kind, caption, X, Y, SW, SH, u) {
   const col = gold ? 'rgb(255,204,77)' : 'rgb(13,102,217)';
   ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `700 ${Math.round(14 * u)}px ${SYS}`;
-  ctx.fillText(gold ? '★' : '🫧', X + SW / 2, Y + SH / 2 - 6 * u);
+  ctx.fillText(gold ? '★' : '◆', X + SW / 2, Y + SH / 2 - 6 * u);
   let px = 8 * u;
   ctx.font = `900 ${px}px ui-rounded, ${SYS}`;
   while (px > 4 && ctx.measureText(caption).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ui-rounded, ${SYS}`; }
@@ -1445,7 +1449,7 @@ export function drawExtraEmpty(ctx, kind, caption, X, Y, SW, SH, u) {
   ctx.setLineDash([5 * u, 3 * u]); ctx.lineWidth = 1.5 * u; ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `900 ${Math.round((kind === 'oneofone' ? 30 : 14) * u)}px ${SYS}`;
-  ctx.fillText(kind === 'oneofone' ? '1/1' : kind === 'legend' ? '★' : '✦', X + SW / 2, Y + SH / 2 - 6 * u);
+  ctx.fillText(kind === 'oneofone' ? '◆' : kind === 'legend' ? '★' : '✦', X + SW / 2, Y + SH / 2 - 6 * u);
   let px = 8 * u; ctx.font = `900 ${px}px ${SYS}`;
   while (px > 4 && ctx.measureText(caption).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ${SYS}`; }
   ctx.fillText(caption, X + SW / 2, Y + SH / 2 + (kind === 'oneofone' ? 26 : 9) * u);
@@ -1471,17 +1475,45 @@ export function drawPageEmpty(pageKind, m, X, Y, SW, SH, u) {
 // =====================================================================
 //  U18 und Herren: Sticker mit orangem Rand (ohne Dorf-Wappen), Seiten, leere Felder
 // =====================================================================
+/** Gedruckte Nummer oben rechts übermalen (Hintergrundfarbe daneben), damit nur das Foto bleibt. */
+function maskPrintedNumber(img) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, sx = w / 341, sy = h / 471;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const p = x.getImageData(Math.round(246 * sx), Math.round(52 * sy), 1, 1).data;
+  const q = x.getImageData(Math.round(330 * sx), Math.round(52 * sy), 1, 1).data;
+  const g = x.createLinearGradient(254 * sx, 0, 324 * sx, 0);
+  g.addColorStop(0, `rgb(${p[0]},${p[1]},${p[2]})`); g.addColorStop(1, `rgb(${q[0]},${q[1]},${q[2]})`);
+  x.fillStyle = g; x.fillRect(254 * sx, 22 * sy, 70 * sx, 60 * sy);
+  // Kanten weich überblenden, damit kein Viereck sichtbar bleibt
+  const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c, 0, 0);
+  x.save(); x.filter = `blur(${Math.round(7 * sx)}px)`;
+  x.drawImage(t, 240 * sx, 10 * sy, 100 * sx, 86 * sy, 240 * sx, 10 * sy, 100 * sx, 86 * sy); x.restore();
+  return c;
+}
+
+/** Wartet, bis die schmale Album-Schrift geladen ist (sonst zeichnet die Leinwand mit Ersatzschrift). */
+export const fontsReady = (typeof document !== 'undefined' && document.fonts)
+  ? Promise.all(['800 20px GrzCond', '600 20px GrzCond', '20px GrzNum'].map((f) => document.fonts.load(f))).catch(() => null)
+  : Promise.resolve();
+
 function teamUrl(id, meta) {
   const key = 'team:' + id;
   if (!cache.has(key)) {
     cache.set(key, (async () => {
       if (meta && meta.has_image === false) return null;
+      await fontsReady;
       if (id === 301) {                                  // U18-Trainerkarte: zwei Trainer, quer
         const [a, b] = await Promise.all([loadPath('rc2/301a.jpg'), loadPath('rc2/301b.jpg')]);
         if (!a || !b) return null;
         return canvasUrl(drawTeamCoachLand(a, b, id, meta));
       }
-      const img = await loadPath(`rc2/${id}.jpg`);
+      const src = TEAM_PHOTO_SRC[id];
+      if (src && src.printed) {                          // U16-Foto vom gedruckten Sticker, als U18-Sticker
+        const img = await loadPath(`stickers/${String(src.printed).padStart(3, '0')}.jpg`);
+        return img ? canvasUrl(drawTeamSticker(maskPrintedNumber(img), id, meta, PRINTED_PHOTO)) : null;
+      }
+      const img = await loadPath(`rc2/${src && src.rc ? src.rc : id}.jpg`);
       if (!img) return null;
       return canvasUrl(drawTeamSticker(img, id, meta));
     })().catch(() => { cache.delete(key); return null; }));
@@ -1489,65 +1521,61 @@ function teamUrl(id, meta) {
   return cache.get(key);
 }
 
-function drawTeamSticker(img, id, meta) {
-  // Genau wie die gedruckten Sticker (Schwerzi-Farben): oranger Streifen links mit Teamname,
-  // Foto, weisses Nummernfeld oben rechts, oranges Namensfeld unten. Ohne Dorf-Wappen.
+function drawTeamSticker(img, id, meta, crop) {
+  // Aufbau wie die gedruckten Schwerzi-Sticker (341 x 471): oranger Streifen links mit Teamname,
+  // Foto rechts davon, weisses Nummernfeld oben rechts, oranges Namensfeld unten mit Pinselstrichen.
   const [c, ctx] = canvas(W, H);
-  const OR = 'rgb(234,81,31)', BAND = 72, PH = 372;
+  const OR = 'rgb(232,98,28)', DARK = 'rgb(190,62,14)', BAND = 72, PH = 374;
   ctx.fillStyle = OR; ctx.fillRect(0, 0, W, H);
-  // Foto rechts vom Streifen (quadratisch -> zuschneiden, Kopf oben)
+  // Foto (Kopf oben, Bildmitte)
   const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+  const [qx, qy, qw, qh] = crop || [0, 0, 1, 1];
+  const sx0 = qx * sw, sy0 = qy * sh, sw0 = qw * sw, sh0 = qh * sh;
   const dw = W - BAND, dh = PH, want = dw / dh;
-  let cw = sw, ch = sw / want; if (ch > sh) { ch = sh; cw = sh * want; }
-  const cx = (sw - cw) / 2, cy = Math.max(0, Math.min(sh - ch, sh * 0.02));
-  ctx.drawImage(img, cx, cy, cw, ch, BAND, 0, dw, dh);
-  // orange Pinselstriche über dem Fotohintergrund (oben rechts, leicht)
-  ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = OR;
-  for (const [x, y, w2, rot] of [[230, 40, 140, -0.9], [270, 120, 120, -0.9], [200, 10, 90, -0.9]]) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillRect(-w2 / 2, -9, w2, 18); ctx.restore();
+  let cw = sw0, ch = sw0 / want; if (ch > sh0) { ch = sh0; cw = sh0 * want; }
+  ctx.drawImage(img, sx0 + (sw0 - cw) / 2, sy0 + Math.max(0, Math.min(sh0 - ch, sh0 * 0.02)), cw, ch, BAND, 0, dw, dh);
+  // orange Pinselstriche hinter/über dem Fotohintergrund (oben rechts, wie gedruckt)
+  ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = OR;
+  for (const [x, y, w2] of [[250, 60, 170], [300, 150, 150], [205, 20, 110], [320, 250, 90]]) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-1.0); ctx.fillRect(-w2 / 2, -10, w2, 20); ctx.restore();
   }
   ctx.restore();
-  // Streifen links und Namensfeld unten (mit dunkleren Pinselspuren wie gedruckt)
+  // Streifen links und Namensfeld unten, darin dunklere Pinselspuren
   ctx.fillStyle = OR; ctx.fillRect(0, 0, BAND, H); ctx.fillRect(0, PH, W, H - PH);
-  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = 'rgb(150,45,10)';
+  ctx.save(); ctx.fillStyle = DARK; ctx.globalAlpha = 0.55;
   const rnd = lcg(id * 31 + 7);
-  for (let k = 0; k < 9; k++) {
-    ctx.save(); ctx.translate(rnd() * W, PH + 20 + rnd() * 90); ctx.rotate(-0.55);
-    ctx.fillRect(-60, -3, 120 + rnd() * 80, 4 + rnd() * 5); ctx.restore();
-  }
-  for (let k = 0; k < 6; k++) {
-    ctx.save(); ctx.translate(rnd() * BAND, rnd() * H); ctx.rotate(-0.55);
-    ctx.fillRect(-30, -2, 60 + rnd() * 40, 3 + rnd() * 4); ctx.restore();
-  }
+  for (let k = 0; k < 10; k++) { ctx.save(); ctx.translate(rnd() * W, PH + 10 + rnd() * 90); ctx.rotate(-0.6); ctx.fillRect(-70, -2, 140 + rnd() * 90, 3 + rnd() * 6); ctx.restore(); }
+  for (let k = 0; k < 7; k++) { ctx.save(); ctx.translate(rnd() * BAND, 300 + rnd() * 80); ctx.rotate(-0.6); ctx.fillRect(-40, -2, 80 + rnd() * 40, 3 + rnd() * 5); ctx.restore(); }
   ctx.restore();
-  // feiner Schatten an der Kante Foto / Streifen
-  let g = ctx.createLinearGradient(BAND, 0, BAND + 10, 0); g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.fillRect(BAND, 0, 10, PH);
-  // Teamname senkrecht im Streifen (von unten nach oben)
+  let g = ctx.createLinearGradient(BAND, 0, BAND + 8, 0); g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(BAND, 0, 8, PH);
+  // Teamname senkrecht (schwarz, von unten nach oben, im oberen Teil des Streifens wie gedruckt)
   const team = (id <= 320 ? 'U18 GROSSFELD' : 'HERREN') + (id === 321 ? ' · TRAINER' : '');
-  ctx.save(); ctx.translate(BAND / 2 + 9, PH - 16); ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111';
-  let tp = 30; const tf = (p) => `900 ${p}px "Arial Narrow", "Helvetica Neue Condensed", ${SYS}`;
+  ctx.save(); ctx.translate(BAND / 2 + 1, 292); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#16110c';
+  let tp = 27; const tf = (p) => `800 ${p}px GrzCond, "Arial Narrow", ${SYS}`;
   ctx.font = tf(tp); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
-  while (tp > 16 && ctx.measureText(team).width > PH - 40) { tp--; ctx.font = tf(tp); }
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
+  while (tp > 15 && ctx.measureText(team).width > 250) { tp--; ctx.font = tf(tp); }
   ctx.fillText(team, 0, 0);
   ctx.restore();
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   // Nummernfeld oben rechts
-  ctx.fillStyle = '#fff'; rr(ctx, W - 66, 22, 40, 38, 7); ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#111'; ctx.stroke();
+  ctx.fillStyle = '#fff'; rr(ctx, 272, 33, 36, 37, 4); ctx.fill();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = '#111'; ctx.stroke();
   ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 ${String(id).length > 2 ? 16 : 19}px ${SYS}`; ctx.fillText(String(id), W - 46, 41.5);
-  // Name: Vorname gross, Nachname klein (schwarz, schmal, wie gedruckt)
+  ctx.font = `700 ${String(id).length > 2 ? 15 : 18}px ${SYS}`; ctx.fillText(String(id), 290, 52);
+  // Name: Vorname gross, Nachname klein (schwarz, schmal)
   const full = ((meta && (meta.full_name || meta.caption)) || '').trim();
   const parts = full.split(/\s+/), first = (parts[0] || '').toUpperCase(), last = parts.slice(1).join(' ').toUpperCase();
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#111';
-  let px = 46; const nf = (p) => `900 ${p}px "Arial Narrow", "Helvetica Neue Condensed", ${SYS}`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#16110c';
+  let px = 46; const nf = (p) => `800 ${p}px GrzCond, "Arial Narrow", ${SYS}`;
   ctx.font = nf(px); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
-  while (px > 22 && ctx.measureText(first).width > W - BAND - 26) { px--; ctx.font = nf(px); }
-  ctx.fillText(first, BAND + 12, PH + 50);
-  ctx.font = `600 15px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
-  let lt = last; while (lt.length > 3 && ctx.measureText(lt).width > W - BAND - 26) lt = lt.slice(0, -2) + '…';
-  ctx.fillText(lt, BAND + 13, PH + 80);
+  while (px > 22 && ctx.measureText(first).width > W - 82 - 16) { px--; ctx.font = nf(px); }
+  ctx.fillText(first, 81, 412);
+  ctx.font = `600 17px GrzCond, "Arial Narrow", ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
+  let lt = last; while (lt.length > 3 && ctx.measureText(lt).width > W - 98) lt = lt.slice(0, -2) + '…';
+  ctx.fillText(lt, 82, 438);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   return c;
 }
@@ -1583,72 +1611,101 @@ export function teamBg(team) {
   return cache.get(key);
 }
 
-/** Hintergrund U18- und Herren-Seite: Teamfoto in der Halle (abgedunkelt), orange Linien, Titel. */
-export function drawTeamPage(team, ctx, Wd, Hd, photo) {
-  const u = Hd / 340, half = Wd / 2;
-  let g = ctx.createLinearGradient(0, 0, Wd, Hd);
-  g.addColorStop(0, '#17110c'); g.addColorStop(0.5, '#0e0b09'); g.addColorStop(1, '#1b120a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+/** U18-/Herren-Seite wie die gedruckten Seiten: Hallenfoto randlos, oranger Kasten oben links mit
+ *  senkrechtem Teamnamen, orange Balken oben links und unten rechts. */
+export function drawTeamPage(kind, ctx, Wd, Hd, photo) {
+  const [team, cont] = String(kind).split(':');
+  const OR = 'rgb(232,98,28)';
+  ctx.fillStyle = '#2a2622'; ctx.fillRect(0, 0, Wd, Hd);
   if (photo) {
     const sw = photo.naturalWidth || photo.width, sh = photo.naturalHeight || photo.height;
     const want = Wd / Hd; let cw = sw, ch = sw / want; if (ch > sh) { ch = sh; cw = sh * want; }
     const cx = (sw - cw) / 2, cy = Math.max(0, Math.min(sh - ch, sh * (TEAM_BG_FOCUS[team] || 0.4) - ch / 2));
-    ctx.save(); ctx.filter = 'saturate(1.1) contrast(1.05)';
-    ctx.drawImage(photo, cx, cy, cw, ch, 0, 0, Wd, Hd); ctx.restore();
-    // abdunkeln, damit die Sticker gut sichtbar bleiben
-    g = ctx.createLinearGradient(0, 0, 0, Hd);
-    g.addColorStop(0, 'rgba(10,7,4,.55)'); g.addColorStop(0.3, 'rgba(10,7,4,.62)'); g.addColorStop(1, 'rgba(10,7,4,.82)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
-    g = ctx.createRadialGradient(Wd / 2, Hd * 0.45, Hd * 0.2, Wd / 2, Hd * 0.45, Wd * 0.7);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+    ctx.drawImage(photo, cx, cy, cw, ch, 0, 0, Wd, Hd);
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, 0, Wd, Hd);
   }
-  // diagonale orange Streifen
-  ctx.save();
-  for (let i = -4; i < 14; i++) {
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,107,0,.10)' : 'rgba(255,107,0,.04)';
-    ctx.beginPath(); const x = i * 70 * u;
-    ctx.moveTo(x, Hd); ctx.lineTo(x + 30 * u, Hd); ctx.lineTo(x + 30 * u + Hd * 0.6, 0); ctx.lineTo(x + Hd * 0.6, 0); ctx.closePath(); ctx.fill();
+  const u = Wd / 1654;                                   // Massstab der gedruckten Vorlage
+  // Balken oben links und unten rechts (mit schräger Kante)
+  ctx.fillStyle = OR;
+  ctx.beginPath(); ctx.moveTo(0, 12 * u); ctx.lineTo(790 * u, 12 * u); ctx.lineTo(772 * u, 30 * u); ctx.lineTo(0, 30 * u); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(872 * u, Hd - 30 * u); ctx.lineTo(Wd, Hd - 30 * u); ctx.lineTo(Wd, Hd - 12 * u); ctx.lineTo(854 * u, Hd - 12 * u); ctx.closePath(); ctx.fill();
+  if (cont) {                                            // Fortsetzungsseite: Foto, Balken und kleiner Titel
+    ctx.save(); ctx.fillStyle = OR; rr(ctx, 38 * u, 46 * u, 300 * u, 56 * u, 10 * u); ctx.fill();
+    ctx.fillStyle = '#16110c'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(30 * u)}px GrzCond, "Arial Narrow", ${SYS}`;
+    ctx.fillText((team === 'u18' ? 'U18 GROSSFELD' : 'HERREN') + ' · FORTSETZUNG', 56 * u, 75 * u, 270 * u);
+    ctx.restore();
+    return;
   }
+  // Kasten oben links
+  const bx = 38 * u, by = 46 * u, bw = 752 * u, bh = 352 * u, band = 60 * u;
+  ctx.save(); rr(ctx, bx, by, bw, bh, 14 * u); ctx.clip();
+  ctx.fillStyle = 'rgba(232,98,28,.86)'; ctx.fillRect(bx, by, bw, bh);
+  // schwarze Pinselstriche diagonal
+  ctx.fillStyle = 'rgba(20,14,10,.92)';
+  const rnd = lcg(team === 'u18' ? 18 : 42);
+  for (const [x0, w0] of [[300, 110], [430, 70], [520, 150], [690, 60]]) {
+    ctx.beginPath();
+    const x = bx + x0 * u, w = w0 * u;
+    ctx.moveTo(x + 120 * u, by); ctx.lineTo(x + 120 * u + w, by);
+    for (let k = 0; k <= 8; k++) { const t = k / 8; ctx.lineTo(x + w - t * 260 * u + (rnd() - 0.5) * 14 * u, by + t * bh); }
+    ctx.lineTo(x - 140 * u, by + bh);
+    for (let k = 8; k >= 0; k--) { const t = k / 8; ctx.lineTo(x - t * 260 * u + 120 * u + (rnd() - 0.5) * 18 * u, by + t * bh); }
+    ctx.closePath(); ctx.fill();
+  }
+  for (let k = 0; k < 40; k++) {                         // Spritzer
+    ctx.beginPath(); ctx.arc(bx + (250 + rnd() * 500) * u, by + rnd() * bh, (1 + rnd() * 4) * u, 0, 7); ctx.fill();
+  }
+  // Band links mit senkrechtem Teamnamen (schwarz, wie gedruckt)
+  ctx.fillStyle = 'rgb(222,84,22)'; ctx.fillRect(bx, by, band, bh);
   ctx.restore();
-  // Lichtkegel oben
-  for (const cx of [half * 0.5, half * 1.5]) {
-    g = ctx.createRadialGradient(cx, -20 * u, 5 * u, cx, 0, Hd * 0.9);
-    g.addColorStop(0, 'rgba(255,190,120,.22)'); g.addColorStop(1, 'rgba(255,190,120,0)');
-    ctx.fillStyle = g; ctx.fillRect(cx - half / 2, 0, half, Hd);
-  }
-  // orange Kante unten
-  ctx.fillStyle = '#ff6b00'; ctx.fillRect(0, Hd - 8 * u, Wd, 8 * u);
-  ctx.fillStyle = '#ff8a1f'; ctx.fillRect(0, Hd - 11 * u, Wd, 2 * u);
-  // Titel links neben dem Teamfoto
-  const title = team === 'u18' ? 'U18' : 'HERREN';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.font = `italic 900 ${Math.round(40 * u)}px "Arial Narrow", ${SYS}`;
-  ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,107,0,.7)'; ctx.shadowBlur = 18 * u;
-  const tx = half + 0.035 * Wd;
-  ctx.fillText(title, tx, 52 * u); ctx.shadowBlur = 0;
-  ctx.font = `italic 900 ${Math.round(15 * u)}px "Arial Narrow", ${SYS}`;
-  ctx.fillStyle = '#ff8a1f'; ctx.fillText('GROSSFELD', tx + 2 * u, 69 * u);
-  ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
-  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('SAISON 26/27 · ' + (team === 'u18' ? 'NACHWUCHS' : 'DAS FANIONTEAM'), tx + 2 * u, 82 * u, Wd - tx - 16 * u);
-  // rechts oben
-
+  ctx.save(); ctx.translate(bx + band / 2 + 1, by + bh - 50 * u); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#1a1510';
+  ctx.font = `800 ${Math.round(30 * u)}px GrzCond, "Arial Narrow", ${SYS}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = 1.5 * u + 'px';
+  ctx.fillText(team === 'u18' ? 'U18 GROSSFELD' : 'HERREN', 0, 0);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  // feine Mittellinie
-  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(half - 1, 0, 2, Hd);
+  ctx.restore();
+  // Club-Zeichen an der Stelle, wo bei den anderen Teams das Teamlogo klebt
+  const lx = 162 * u, ly = 85 * u, lw = 205 * u, lh = 283 * u;
+  ctx.save(); rr(ctx, lx, ly, lw, lh, 8 * u); ctx.fillStyle = 'rgba(20,14,10,.55)'; ctx.fill();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  ctx.font = `italic 900 ${Math.round(54 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.fillText('GRIZZLYS', lx + lw / 2, ly + lh * 0.42, lw - 20 * u);
+  ctx.fillStyle = OR; ctx.font = `900 ${Math.round(25 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.fillText(team === 'u18' ? 'U18 · GROSSFELD' : 'HERREN · GROSSFELD', lx + lw / 2, ly + lh * 0.58, lw - 20 * u);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `700 ${Math.round(15 * u)}px ${SYS}`;
+  ctx.fillText('SAISON 2026/27', lx + lw / 2, ly + lh * 0.72);
+  ctx.restore();
 }
 
+/** Leeres Feld wie gedruckt: halbdurchsichtig, gestrichelter Rand, grosse Nummer, oranger Namensbalken. */
 function drawTeamEmpty(ctx, m, X, Y, SW, SH, u) {
+  const k = SW / (SW > SH ? 292 : 205);                 // Massstab eines gedruckten Feldes
   ctx.save();
-  rr(ctx, X, Y, SW, SH, 6 * u); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
-  ctx.setLineDash([5 * u, 3 * u]); ctx.lineWidth = 1.6 * u; ctx.strokeStyle = '#ff8a1f'; ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = '#ff8a1f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `italic 900 ${Math.round(16 * u)}px "Arial Narrow", ${SYS}`;
-  ctx.fillText(String(m.id), X + SW / 2, Y + SH / 2 - 8 * u);
+  rr(ctx, X, Y, SW, SH, 7 * k); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill();
+  ctx.lineWidth = 2 * k; ctx.strokeStyle = 'rgba(232,98,28,.55)'; ctx.stroke();
+  // gestrichelte Linie innen (oben und an den Seiten)
+  const barH = SH * 0.18, ins = 9 * k;
+  ctx.setLineDash([12 * k, 8 * k]); ctx.lineWidth = 1.8 * k; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+  ctx.beginPath(); ctx.moveTo(X + ins, Y + SH - barH - 4 * k); ctx.lineTo(X + ins, Y + ins); ctx.lineTo(X + SW - ins, Y + ins); ctx.lineTo(X + SW - ins, Y + SH - barH - 4 * k); ctx.stroke();
+  ctx.setLineDash([]);
+  // grosse Nummer: weiss mit oranger Kontur
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let fs = (SW > SH ? 105 : 112) * k;
+  const num = String(m.id), nf = (p) => `400 ${p}px GrzNum, GrzCond, "Arial Narrow", ${SYS}`;
+  ctx.font = nf(fs); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
+  while (fs > 10 && ctx.measureText(num).width > SW - 30 * k) { fs -= 2; ctx.font = nf(fs); }
+  const ny = Y + (SH - barH) * 0.42;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 7 * k; ctx.strokeStyle = 'rgb(200,80,20)'; ctx.strokeText(num, X + SW / 2, ny);
+  ctx.fillStyle = '#fff'; ctx.fillText(num, X + SW / 2, ny);
+  // oranger Namensbalken unten
+  ctx.save(); rr(ctx, X, Y, SW, SH, 7 * k); ctx.clip();
+  ctx.fillStyle = 'rgb(232,98,28)'; ctx.fillRect(X, Y + SH - barH, SW, barH); ctx.restore();
   const cap = m.kind === 'teamPhoto' ? 'Teamfoto' : (m.caption || '');
-  let px = 8 * u; ctx.font = `900 ${px}px ${SYS}`;
-  while (px > 4 && ctx.measureText(cap).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ${SYS}`; }
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(cap, X + SW / 2, Y + SH / 2 + 10 * u);
+  let px = 25 * k; const cf = (p) => `800 ${p}px GrzCond, "Arial Narrow", ${SYS}`;
+  ctx.font = cf(px); while (px > 6 && ctx.measureText(cap).width > SW - 14 * k) { px -= 0.5; ctx.font = cf(px); }
+  ctx.fillStyle = '#1a1510'; ctx.fillText(cap, X + SW / 2, Y + SH - barH / 2 + 1 * k);
   ctx.restore();
 }
 
@@ -1702,7 +1759,7 @@ function drawTeamCoachLand(a, b, id, meta) {
   return c;
 }
 
-/** Raphael Moor 1/1: schwarzes Chrom, Lichtstrahlen, Serienstempel. */
+/** Raphael Moor ultra-selten: schwarzes Chrom, Lichtstrahlen, Stempel «1 : 2000». */
 function drawRaphael(img) {
   const [c, ctx] = canvas(W, H);
   // Grund: tiefschwarz mit eisblauem Kern
@@ -1717,9 +1774,9 @@ function drawRaphael(img) {
     ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -H); ctx.lineTo(14, -H); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
-  // riesige 1/1 im Hintergrund
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = 0.13;
-  ctx.font = `italic 900 210px "Arial Narrow", ${SYS}`; ctx.fillStyle = '#bfe9ff'; ctx.fillText('1/1', W / 2, H * 0.38); ctx.restore();
+  // riesiges Diamant-Zeichen im Hintergrund
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = 0.12;
+  ctx.font = `900 230px ${SYS}`; ctx.fillStyle = '#bfe9ff'; ctx.fillText('◆', W / 2, H * 0.38); ctx.restore();
   // Porträt im Sechseck mit Glow
   const R = 118, cx = W / 2, cy = H * 0.39;
   const hex = () => { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); } ctx.closePath(); };
@@ -1756,11 +1813,11 @@ function drawRaphael(img) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   // Serienstempel oben
   ctx.save(); ctx.translate(W - 64, 52); ctx.rotate(-0.18);
-  ctx.fillStyle = '#ffb648'; rr(ctx, -44, -20, 88, 40, 8); ctx.fill();
-  ctx.fillStyle = '#120a00'; ctx.font = `italic 900 26px "Arial Narrow", ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('1 / 1', 0, 1);
+  ctx.fillStyle = '#ffb648'; rr(ctx, -50, -20, 100, 40, 8); ctx.fill();
+  ctx.fillStyle = '#120a00'; ctx.font = `italic 900 22px "Arial Narrow", ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('1 : 2000', 0, 1);
   ctx.restore();
-  ctx.textAlign = 'left'; ctx.font = `900 11px ${SYS}`; ctx.fillStyle = '#9fd8ff'; if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
-  ctx.fillText('ONE OF ONE', 20, 34); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.textAlign = 'left'; ctx.font = `italic 900 19px "Arial Narrow", ${SYS}`; ctx.fillStyle = '#9fd8ff'; if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+  ctx.fillText('ULTRA', 22, 40); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   // Aussenrahmen Chrom
   g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#eaf7ff'); g.addColorStop(0.25, '#5d8fb0'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.75, '#3f6f90'); g.addColorStop(1, '#dff3ff');
   ctx.lineWidth = 10; ctx.strokeStyle = g; rr(ctx, 5, 5, W - 10, H - 10, 16); ctx.stroke();

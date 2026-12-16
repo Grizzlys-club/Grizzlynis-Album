@@ -1,10 +1,10 @@
 // Event-Kalender: Während eines Events gibt es jeden Tag ein Türchen (Weihnachten = Adventskalender).
 // Verpasste Türchen kann man nachholen. Was drin ist, bestimmt der Server – jedes Türchen nur einmal.
-import { h, clear, toast, sfx, buzz, sparks } from './ui.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { S, apply, errText } from './store.js?v=1797429770';
-import { header, firstTip } from './components.js?v=1797429770';
-import { PLAN_INFO, rewardDialog } from './pass.js?v=1797429770';
+import { h, clear, toast, sfx, buzz, sparks } from './ui.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { S, apply, errText } from './store.js?v=1797433635';
+import { header, firstTip } from './components.js?v=1797433635';
+import { PLAN_INFO, rewardDialog } from './pass.js?v=1797433635';
 
 export const EVENT_LOOK = {
   weihnachten: { icon: '🎄', name: 'Adventskalender', door: '#b3121f', door2: '#7c0a14', glow: '#ffd27a', snow: true },
@@ -17,7 +17,7 @@ const look = (id) => EVENT_LOOK[id] || { icon: '🎁', name: 'Event-Kalender', d
 
 export function calendarScreen(nav) {
   const root = h('div.screen');
-  const body = h('div.content.cal-wrap', {}, h('div.muted', { style: { padding: '30px' } }, 'Lade …'));
+  const body = h('div.content.cal-wrap.scroll', {}, h('div.muted', { style: { padding: '30px' } }, 'Lade …'));
   root.append(header('Event-Kalender'), body);
   let st = null, busy = false;
   async function load() {

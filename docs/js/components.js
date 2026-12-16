@@ -1,8 +1,8 @@
-import { h, modal, toast } from './ui.js?v=1797429770';
-import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797429770';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV } from './data.js?v=1797429770';
+import { h, modal, toast } from './ui.js?v=1797433635';
+import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797433635';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV } from './data.js?v=1797433635';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -47,7 +47,7 @@ export function showSticker(id) {
           h('div', { style: { marginTop: '14px' } }, count(id) === 0 ? 'Fehlt dir noch.' : count(id) === 1 ? 'Du hast ihn 1×.' : `Du hast ihn ${count(id)}× (${count(id) - 1} zum Tauschen).`),
           isGoldV(id) && isPasted(id) ? h('button.btn.gold.small', { style: { marginTop: '14px', display: 'block' }, onclick: async () => {
             const toPage = !onGoldPage(id);
-            try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${id - GOLDV}.`); close(); }
+            try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${id - GOLDV}.`); close(); dispatchEvent(new Event('grz:album-refresh')); }
             catch (e) { toast(errText(e)); }
           } }, onGoldPage(id) ? `⇄ Über Nr. ${id - GOLDV} kleben` : '⇄ Auf die Gold-Seite verschieben') : null,
           h('button.btn.ghost', { style: { marginTop: '18px' }, onclick: close }, 'Schliessen'))),
@@ -73,7 +73,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797429770';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797433635';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {
@@ -141,7 +141,31 @@ export function tvTicker(text) {
 export function liveDot(text) { return h('span.live', {}, h('b'), text); }
 
 /** Paeckli-Grafik (PackArt.swift) als SVG. */
-export function packArt({ torn = false } = {}) {
+const PACK_THEMES = {
+  normal: { band: ['#ff9e2e', '#ff6b00', '#bf4000'], ring: '#ff6b00', title: 'GRIZZLYS', tag: '#c7f254', tagText: '#000' },
+  gold: { band: ['#fff1a8', '#f5c542', '#a8741a'], ring: '#f5c542', title: 'GOLD', tag: '#f5c542', tagText: '#1a1205' },
+  legend: { band: ['#ffb36b', '#e8501e', '#7c1a06'], ring: '#ff7a2e', title: 'LEGENDEN', tag: '#ff7a2e', tagText: '#1a0800' },
+  holo: { band: ['#7af0ff', '#b98bff', '#ff8ad8'], ring: '#b98bff', title: 'HOLO', tag: '#7af0ff', tagText: '#08101a' },
+  camp: { band: ['#9be07a', '#3c9a4a', '#1d5a2a'], ring: '#5cc46a', title: 'CAMP', tag: '#9be07a', tagText: '#061a0a' },
+  ultra: { band: ['#e8f6ff', '#7fb6d6', '#3f6f90'], ring: '#9fd8ff', title: 'ULTRA', tag: '#bfe6ff', tagText: '#04101a' },
+  special: { band: ['#ffe28a', '#ffb020', '#c46a00'], ring: '#ffc63d', title: 'SPEZIAL', tag: '#ffc63d', tagText: '#1a1000' },
+};
+/** Welches Päckli passt zu diesen Belohnungs-Stickern? (Gold, Legenden, Holo, Camp, Ultra, sonst Spezial) */
+export function rewardTheme(cards) {
+  const kinds = new Set(cards.map((c) => (meta(c.id || c) || {}).kind));
+  if (kinds.size === 1) {
+    const k = [...kinds][0];
+    if (k === 'goldv' || k === 'gold') return 'gold';
+    if (k === 'legend') return 'legend';
+    if (k === 'holo') return 'holo';
+    if (k === 'camp') return 'camp';
+    if (k === 'oneofone') return 'ultra';
+  }
+  return 'special';
+}
+
+export function packArt({ torn = false, theme = 'normal', count = 5 } = {}) {
+  const T = PACK_THEMES[theme] || PACK_THEMES.normal;
   const W = 220, H = 320, c = 9;
   const teeth = Math.max(6, Math.floor(W / (c * 1.4))), step = W / teeth;
   let d = `M0 ${c}`;
@@ -159,7 +183,7 @@ export function packArt({ torn = false } = {}) {
   const svg = `<svg class="packart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#212129"/><stop offset="1" stop-color="#0a0a0f"/></linearGradient>
-    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9e2e"/><stop offset=".5" stop-color="#ff6b00"/><stop offset="1" stop-color="#bf4000"/></linearGradient>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${T.band[0]}"/><stop offset=".5" stop-color="${T.band[1]}"/><stop offset="1" stop-color="${T.band[2]}"/></linearGradient>
     <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
     <linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40404d"/><stop offset="1" stop-color="#1f1f26"/></linearGradient>
     <clipPath id="${id}k"><path d="${d}"/></clipPath>
@@ -172,13 +196,13 @@ export function packArt({ torn = false } = {}) {
       ${[0, 1, 2].map((i) => `<line x1="0" y1="${H * 0.88 + i * H * 0.035}" x2="${W}" y2="${H * 0.68 + i * H * 0.035}" stroke="${i === 1 ? 'rgba(199,242,84,.8)' : 'rgba(255,107,0,.6)'}" stroke-width="1.4"/>`).join('')}
     </g>
     <text x="110" y="62" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="8.5" letter-spacing="1.5" fill="rgba(255,255,255,.65)">OFFIZIELLES STICKERALBUM</text>
-    <circle cx="110" cy="${H * 0.36}" r="42" fill="#fff" style="filter: drop-shadow(0 0 12px rgba(255,107,0,.8))"/>
+    <circle cx="110" cy="${H * 0.36}" r="42" fill="#fff" style="filter: drop-shadow(0 0 12px ${T.ring})"/>
     <image href="icons/icon-512.png" x="72" y="${H * 0.36 - 38}" width="76" height="76" clip-path="url(#${id}l)" preserveAspectRatio="xMidYMid slice"/>
-    <circle cx="110" cy="${H * 0.36}" r="42" fill="none" stroke="#ff6b00" stroke-width="3"/>
-    <text x="110" y="${H * 0.36 + 82}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="40" fill="#fff" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,.5))">GRIZZLYS</text>
-    <text x="110" y="${H * 0.36 + 100}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="13" letter-spacing="2" fill="#000">SAISON 26/27</text>
-    <path d="M${110 - 44} ${H - 50} L${110 + 49} ${H - 50} L${110 + 44} ${H - 28} L${110 - 49} ${H - 28} Z" fill="#c7f254"/>
-    <text x="110" y="${H - 34}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="12" letter-spacing="1" fill="#000">5 STICKER</text>
+    <circle cx="110" cy="${H * 0.36}" r="42" fill="none" stroke="${T.ring}" stroke-width="3"/>
+    <text x="110" y="${H * 0.36 + 82}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="${T.title.length > 7 ? 32 : 40}" fill="#fff" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,.5))">${T.title}</text>
+    <text x="110" y="${H * 0.36 + 100}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="13" letter-spacing="2" fill="#000">${theme === 'normal' ? 'SAISON 26/27' : 'PÄCKLI · GRIZZLYS'}</text>
+    <path d="M${110 - 44} ${H - 50} L${110 + 49} ${H - 50} L${110 + 44} ${H - 28} L${110 - 49} ${H - 28} Z" fill="${T.tag}"/>
+    <text x="110" y="${H - 34}" text-anchor="middle" font-family="Arial Narrow, system-ui" font-style="italic" font-weight="900" font-size="12" letter-spacing="1" fill="${T.tagText}">${count} STICKER</text>
     <path d="${d}" fill="url(#${id}c)"/>
     <path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
   </g>

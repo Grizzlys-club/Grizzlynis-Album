@@ -291,10 +291,10 @@ o = run("select count(distinct private.random_special()) from generate_series(1,
 _o_saved = o
 print("\n== 013: U18 und Herren ==")
 o = run("select private.album_count()||'/'||(select count(*) from public.stickers where kind='goldv');")[1]
-print("     Album-Sticker/Gold-Varianten:", o); assert o == "178/153", o
+print("     Album-Sticker/Gold-Varianten:", o); assert o == "184/159", o
 print("\n== 012: Gold-Varianten ==")
 o = run("select count(*) from public.stickers where kind = 'goldv';")[1]
-print("     Gold-Varianten (vor 013):", o); assert o in ("126", "153", "155"), o
+print("     Gold-Varianten (vor 013):", o); assert o in ("126", "153", "155", "159"), o
 expect("Tausch mit Gold-Variante erlaubt (Nummer)", True, "select private.valid_trade_ids(array[1084, 5]);")
 expect("Tausch: Nummer 2000 ungueltig", True, "select not private.valid_trade_ids(array[2000]);")
 print("\n== 011: Glueckssticker, Mini-Spiele, Level-Belohnung ==")
@@ -379,9 +379,9 @@ run("update public.events set ends = '2026-12-31' where id = 'weihnachten';")
 print("     Event-Sticker in 300 Päckli:", o, "(soll 0: es gibt keine Event-Sticker mehr)"); assert int(o) == 0, o
 
 print("\n== 015: U18/Herren neu, Event-Kalender ==")
-expect("Album hat 178 Sticker", True, "select private.album_count() = 178;")
-expect("Nr. 314-316 gibt es nicht mehr", True, "select not private.is_album(314) and not private.is_album(316) and private.is_album(335) and private.is_album(301);")
-expect("Päckli geben nie 314-316", True, "select count(*) = 0 from generate_series(1, 5000) g where private.random_album() between 314 and 320;")
+expect("Album hat 184 Sticker", True, "select private.album_count() = 184;")
+expect("U18 301-314, Herren 321-340", True, "select private.is_album(314) and not private.is_album(315) and private.is_album(340) and not private.is_album(341) and private.is_album(301);")
+expect("Päckli geben nie 315-320", True, "select count(*) = 0 from generate_series(1, 5000) g where private.random_album() between 315 and 320;")
 expect("anon: Kalender", False, "select public.calendar_state();", role="anon")
 expect("Kalender für Freigegebene", True, "select (public.calendar_state()->>'len')::int = 24;", role="authenticated", sub=carol)
 expect("Türchen 1 öffnen", True, "select jsonb_array_length(public.calendar_open(1)->'rewards') = 1;", role="authenticated", sub=carol)
@@ -396,7 +396,7 @@ expect("Turnier ist weg", True, "select not exists (select 1 from public.events 
 o = _o_saved
 
 print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 26 + fast alle 155 Gold-Varianten)")
-assert 158 <= int(o) <= 181, o
+assert 158 <= int(o) <= 190, o
 expect("Kind darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=carol, aal="aal2")
 expect("Admin ohne 2FA darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=admin)
 expect("Admin mit falschem Wort", False, "select public.admin_reset_all('ja');", role="authenticated", sub=admin, aal="aal2")

@@ -69,7 +69,7 @@ with sync_playwright() as p:
             pg.locator(".goldplace-box button", has_text="Auf die Gold-Seite").click(); pg.wait_for_timeout(2600); shot("00b_gold_seite")
             print(name, "Gold-Seite gespeichert:", q(f"select pasted||'/'||gold_page from public.user_stickers where user_id='{uid}' and sticker_id=1086;"))
         else: print(name, "Gold 86 nicht im Stapel gefunden")
-        openpage('team:u18', '01_u18'); openpage('team:herren', '02_herren')
+        openpage('team:u18', '01_u18'); openpage('team:herren', '02_herren'); openpage('team:herren:2', '02b_herren2')
         openpage('special', '03_fizzy_gold'); openpage('legends', '04_legenden')
         pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.spreadOf(84)); window.__nav('album'); }})()"); pg.wait_for_timeout(2600); shot("05_gold_ueber_84")
         pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.spreadOf(94)); window.__nav('album'); }})()"); pg.wait_for_timeout(2600); shot("06_gold_trainer_94")
@@ -151,13 +151,17 @@ with sync_playwright() as p:
           const im = await import('./js/images.js?v=' + v), st = await import('./js/store.js?v=' + v);
           const box = document.createElement('div'); box.id = 'probe';
           box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#222;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
-          for (const id of [301, 1301, 321, 322, 176]) {
+          for (const id of [301, 305, 327, 321, 1301, 176]) {
             const u = await im.stickerUrl(id, st.meta(id)); const i = document.createElement('img'); i.src = u || '';
             i.style.cssText = 'max-height:46vh;max-width:30vw;border-radius:8px'; box.append(i);
           }
           document.body.append(box);
         }""")
         pg.wait_for_timeout(1500); shot("25_neue_sticker"); pg.evaluate("document.getElementById('probe').remove()")
+        # Belohnung im passenden Päckli (Gold)
+        pg.evaluate("window.__nav('packs', { reward: [{ id: 1084, isNew: true }] })"); pg.wait_for_timeout(250); shot("26_gold_paeckli")
+        pg.wait_for_timeout(2500); shot("27_gold_paeckli_offen")
+        pg.evaluate("window.__nav('home')"); pg.wait_for_timeout(1500); shot("28_home_symbole")
         res[name] = errs
         c.close()
     b.close()

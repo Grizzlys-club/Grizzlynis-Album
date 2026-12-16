@@ -1,10 +1,10 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797429770';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797429770';
-import { rpc } from './sb.js?v=1797429770';
-import { stickerUrl, fill } from './images.js?v=1797429770';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797429770';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum } from './data.js?v=1797429770';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797433635';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797433635';
+import { rpc } from './sb.js?v=1797433635';
+import { stickerUrl, fill } from './images.js?v=1797433635';
+import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1797433635';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum } from './data.js?v=1797433635';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -14,12 +14,13 @@ export function packsScreen(nav, opts = {}) {
 
   function idle() {
     clear(stage);
-    const n = S.state.packs;
+    const reward = opts && opts.reward && opts.reward.length ? opts.reward : null;
+    const n = reward ? 1 : S.state.packs;
     const mid = h('div.pk.m');
-    const art = packArt();
+    const art = reward ? packArt({ theme: rewardTheme(reward), count: reward.length }) : packArt();
     mid.append(art);
     const fan = h('div.fan3', {}, h('div.glow'),
-      n > 1 ? h('div.pk.l', {}, packArt()) : null, n > 2 ? h('div.pk.r', {}, packArt()) : null, mid);
+      !reward && n > 1 ? h('div.pk.l', {}, packArt()) : null, !reward && n > 2 ? h('div.pk.r', {}, packArt()) : null, mid);
     if (!n) fan.style.opacity = '.4';
     else fan.animate([{ transform: 'translateY(4px)' }, { transform: 'translateY(-8px)' }], { duration: 1800, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
     const countdown = h('span', {}, fmtCountdown(msToZurichMidnight()));
@@ -29,7 +30,12 @@ export function packsScreen(nav, opts = {}) {
       header(''),
       h('div.packs2', { style: { top: '50px' } },
         fan,
-        h('div.side', {},
+        reward ? h('div.side', {},
+          h('div.label', { style: { fontSize: '12px' } }, 'DEINE BELOHNUNG'),
+          h('div.cnt', {}, h('div.display', {}, String(reward.length)), h('div.display', {}, reward.length === 1 ? 'STICKER' : 'STICKER')),
+          h('div', { style: { color: 'rgba(255,255,255,.8)', fontSize: '16px' } }, 'Tippe aufs Päckli oder auf «Aufreissen».'),
+          h('button.btn', { style: { fontSize: '17px', padding: '14px 34px' }, onclick: () => open(mid, art, false, reward) }, 'Aufreissen'))
+        : h('div.side', {},
           h('div.label', { style: { fontSize: '12px' } }, 'DEINE PÄCKLI'),
           h('div.cnt', {}, h('div.display', {}, String(n)), h('div.display', {}, n ? 'BEREIT' : 'LEER')),
           h('div', { style: { color: 'rgba(255,255,255,.8)', fontSize: '16px' } },
@@ -42,7 +48,7 @@ export function packsScreen(nav, opts = {}) {
             more('❓', 'Quiz', S.state.quizDone ? 'Erledigt' : '+1', 'var(--cyan)', () => nav('quiz')),
             more('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen' : 'Gratis', 'var(--gold)', () => nav('wheel')),
             more('🏆', 'Challenges', 'Belohnungen', 'var(--gold)', () => nav('challenges'))))));
-    mid.addEventListener('click', () => S.state.packs > 0 && open(mid, art));
+    mid.addEventListener('click', () => (reward ? open(mid, art, false, reward) : S.state.packs > 0 && open(mid, art)));
     if (opts && opts.special && S.state.specialPacks > 0) setTimeout(() => open(mid, art, true), 400);
     if (opts && opts.reward && opts.reward.length) setTimeout(() => open(mid, art, false, opts.reward), 300);
   }
@@ -51,7 +57,7 @@ export function packsScreen(nav, opts = {}) {
     if (mid.dataset.busy) return;
     mid.dataset.busy = '1';
     let res;
-    if (special || given) { mid.classList.add('special-pk'); }
+    if (special && !given) { mid.classList.add('special-pk'); }
     if (given) res = { cards: given };
     else {
       try { res = await rpc(special ? 'open_special_pack' : 'open_pack'); }
@@ -137,7 +143,7 @@ export function packsScreen(nav, opts = {}) {
           buzz(rare ? [60, 40, 120] : 25);
           who.textContent = !isAlbum(card.id) ? (m.full_name || m.caption) : m.caption;
           if (card.lucky) {
-            stamp.textContent = '🍀 GLÜCKSSTICKER';
+            stamp.textContent = 'GLÜCKSSTICKER';
             stamp.className = 'stamp display lucky on';
             sparks(r.left + r.width / 2, r.top + r.height / 2, { count: 140, power: 12, colors: ['#7dff5a', '#d9ffb0', '#fff', '#ffcc4d'] });
             setTimeout(() => { sfx('win'); toast('🍀 Glückssticker des Tages! +150 XP', 3500); }, 450);
@@ -166,7 +172,7 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1797429770').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1797433635').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
@@ -197,7 +203,7 @@ export function walkout(id, m) {
       fizzy: ['#3dc7ff', id === 159 ? 'FIZZY TRIO!' : 'FIZZY BROS!', id === 159 ? 'Ultra selten · der seltenste Fizzy-Sticker' : 'Spezial-Sticker · nur ganz selten im Päckli'],
       holo: ['#7df9ff', 'HOLO-TEAMFOTO!', 'Kleb es über das echte Teamfoto im Album'],
       legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
-      oneofone: ['#e8d8ff', 'ULTRA-SELTEN !!!', 'Nur etwa 1 von 2000 Päckli – du hast ihn!'],
+      oneofone: ['#bfe6ff', 'ULTRA-STICKER!', 'Kommt nur in etwa 1 von 2000 Päckli'],
       camp: ['#ff8a1f', 'TRAININGSCAMP!', 'Ein Moment aus dem Trainingscamp 2026'],
       event: ['#ffffff', 'EVENT-STICKER!', 'Gibt es nur während des Events'],
     }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];

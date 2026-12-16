@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 SIZES = [("se_quer", 667, 375, True), ("iphone_quer", 844, 390, True), ("iphone_safari", 844, 340, True),
          ("ipad", 1180, 820, True), ("laptop", 1440, 900, False), ("schmal_desktop", 690, 900, False)]
-SCREENS = ["home", "album", "packs", "stickers", "trade", "challenges", "quiz", "wheel", "leader", "dream", "cert", "myteam", "more", "admin"]
+SCREENS = ["home", "album", "packs", "stickers", "trade", "challenges", "quiz", "wheel", "leader", "dream", "cert", "myteam", "more", "admin", "pass", "games", "calendar", "badges"]
 
 CHECK = """() => {
   const W = innerWidth, H = innerHeight, out = [];
