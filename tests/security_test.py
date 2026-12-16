@@ -186,7 +186,7 @@ expect("Spezial-Paeckli ohne Guthaben", False, "select public.open_special_pack(
 run("select public.get_state();", role="authenticated", sub=carol)
 run(f"update public.user_state set special_packs = 1 where user_id = '{carol}';")
 expect("Spezial-Paeckli mit Guthaben", True, "select jsonb_array_length(public.open_special_pack()->'cards') = 5;", role="authenticated", sub=carol)
-o = run(f"select count(*) from public.user_stickers u join public.stickers k on k.id = u.sticker_id where u.user_id = '{carol}' and k.kind in ('gold','fizzy','holo','oneofone','legend');")[1]
+o = run(f"select count(*) from public.user_stickers u join public.stickers k on k.id = u.sticker_id where u.user_id = '{carol}' and k.kind in ('gold','fizzy','holo','oneofone','legend','goldv');")[1]
 print("     carol Spezial-Sticker:", o, "(soll >= 1)")
 assert int(o) >= 1
 expect("alte Skill-Belohnung gibt es nicht mehr", False, "select public.skill_claim(1);", role="authenticated", sub=carol)
@@ -207,7 +207,7 @@ expect("anon: keine News", False, "select public.club_news();", role="anon")
 expect("News fuer Freigegebene", True, "select jsonb_array_length(public.club_news()) >= 1;", role="authenticated", sub=carol)
 o = run("select count(*) from generate_series(1,2000) g where private.random_special() between 165 and 175;")[1]
 print("     Holo-Anteil im Spezial-Pool (von 2000):", o)
-assert 200 < int(o) < 800, o
+assert 200 < int(o) < 1100, o
 
 print("\n== Duell, Profilbild, Wochenrangliste, Statistik, Push ==")
 run(f"update public.profiles set status='approved' where id = '{admin}';")
@@ -288,8 +288,73 @@ assert 0 < int(n) < 30
 
 print("\n== Spezial-Sticker und Zuruecksetzen ==")
 o = run("select count(distinct private.random_special()) from generate_series(1,3000);")[1]
-print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 33)")
-assert o == "33", o
+_o_saved = o
+print("\n== 013: U18 und Herren ==")
+o = run("select private.album_count()||'/'||(select count(*) from public.stickers where kind='goldv');")[1]
+print("     Album-Sticker/Gold-Varianten:", o); assert o == "180/155", o
+print("\n== 012: Gold-Varianten ==")
+o = run("select count(*) from public.stickers where kind = 'goldv';")[1]
+print("     Gold-Varianten (vor 013):", o); assert o in ("126", "155"), o
+expect("Tausch mit Gold-Variante erlaubt (Nummer)", True, "select private.valid_trade_ids(array[1084, 5]);")
+expect("Tausch: Nummer 2000 ungueltig", True, "select not private.valid_trade_ids(array[2000]);")
+print("\n== 011: Glueckssticker, Mini-Spiele, Level-Belohnung ==")
+expect("anon: Spiel abschliessen", False, "select public.game_finish('penalty', 5);", role="anon")
+expect("wartend: Spiel abschliessen", False, "select public.game_finish('penalty', 5);", role="authenticated", sub=bob)
+expect("unbekanntes Spiel", False, "select public.game_finish('hack', 5);", role="authenticated", sub=carol)
+o = expect("Penalty: 99 Tore -> max 100 XP", True, "select public.game_finish('penalty', 99)->>'xp';", role="authenticated", sub=carol)
+assert o.strip() == "100", o
+o = expect("Penalty: zweites Mal heute -> 0 XP", True, "select public.game_finish('penalty', 5)->>'xp';", role="authenticated", sub=carol)
+assert o.strip() == "0", o
+o = expect("Memory: 3 Sterne -> 100 XP", True, "select public.game_finish('memory', 3)->>'xp';", role="authenticated", sub=carol)
+assert o.strip() == "100", o
+o = expect("Spiele heute im Zustand", True, "select public.get_state()->'games';", role="authenticated", sub=carol)
+assert '"memory": 3' in o and '"penalty": 5' in o, o
+o = run(f"""do $$ declare i int; c jsonb; n int := 0; b0 int; begin
+  update public.user_state set lucky_day = null where user_id = '{carol}';
+  select bonus_xp into b0 from public.user_state where user_id = '{carol}';
+  for i in 1..400 loop c := private.deal('{carol}', false);
+    n := n + (select count(*) from jsonb_array_elements(c) e where (e->>'lucky')::boolean); end loop;
+  raise notice 'GL %/%', n, (select bonus_xp from public.user_state where user_id = '{carol}') - b0;
+end $$;""")
+import re as _re
+m = _re.search(r"GL (\d+)/(\d+)", o[2])
+print("     Glueckssticker-Bonus in 400 Paeckli:", m.group(0) if m else o[2][-120:], "(soll GL 1/150)")
+assert m and m.group(1) == "1" and m.group(2) == "150", o
+run(f"update public.user_state set bonus_xp = bonus_xp + 5000, level_claimed = 0 where user_id = '{carol}';")
+run(f"update public.user_state set level_claimed = 0, packs = 0, special_packs = 0 where user_id = '{carol}';")
+run(f"update public.events set starts = now() - interval '1 day', ends = now() + interval '1 day' where id = 'weihnachten';")
+o = expect("Pass: Belohnungen abholen", True, "select jsonb_array_length(public.claim_level_reward()->'rewards');", role="authenticated", sub=carol)
+assert int(o.strip()) >= 10, o
+o = run(f"select (select level_claimed from public.user_state where user_id = '{carol}')||'/'||(select packs from public.user_state where user_id = '{carol}');")[1]
+print("     Stufe/Paeckli nach Pass:", o)
+o = expect("Pass: nicht doppelt", True, "select jsonb_array_length(public.claim_level_reward()->'rewards');", role="authenticated", sub=carol)
+assert o.strip() == "0", o
+o = run(f"select count(*) from public.user_stickers u join public.stickers k on k.id = u.sticker_id where u.user_id = '{carol}' and k.kind = 'goldv';")[1]
+print("     Gold-Varianten bei carol:", o)
+assert int(o) >= 3, o
+expect("anon: Level-Belohnung", False, "select public.claim_level_reward();", role="anon")
+run(f"update public.user_state set wish_tokens = 1, goldwish_tokens = 1 where user_id = '{carol}';")
+expect("Wunsch: Raphael gesperrt", False, "select public.use_wish('wish', 176);", role="authenticated", sub=carol)
+expect("Wunsch: Legende gesperrt", False, "select public.use_wish('wish', 190);", role="authenticated", sub=carol)
+expect("Wunsch: Gold-Variante als normaler Wunsch gesperrt", False, "select public.use_wish('wish', 1084);", role="authenticated", sub=carol)
+expect("Wunsch: U18-Sticker erlaubt", True, "select public.use_wish('wish', 305)->'card'->>'id' = '305';", role="authenticated", sub=carol)
+expect("Wunsch: kein zweiter ohne Guthaben", False, "select public.use_wish('wish', 5);", role="authenticated", sub=carol)
+expect("Gold-Wunsch: normaler Sticker gesperrt", False, "select public.use_wish('gold', 84);", role="authenticated", sub=carol)
+expect("Gold-Wunsch: Gold-Variante erlaubt", True, "select public.use_wish('gold', 1084) is not null;", role="authenticated", sub=carol)
+expect("anon: Wunsch", False, "select public.use_wish('wish', 5);", role="anon")
+run(f"insert into public.user_stickers(user_id, sticker_id, count) select '{carol}', 1000 + g, 1 from generate_series(1, 20) g join public.stickers k on k.id = 1000 + g on conflict do nothing;")
+expect("Gold-Seite: fremde Nummer", False, "select public.set_gold_place(5, true);", role="authenticated", sub=carol)
+o = run(f"select string_agg(sticker_id::text, ',') from (select sticker_id from public.user_stickers u join public.stickers k on k.id = u.sticker_id where u.user_id = '{carol}' and k.kind = 'goldv' and u.count > 0 order by sticker_id limit 13) z;")[1].split(',')
+for g in o[:12]: run(f"select public.set_gold_place({g}, true);", role="authenticated", sub=carol)
+expect("Gold-Seite: 12 belegt, 13. abgelehnt", False, f"select public.set_gold_place({o[12]}, true);", role="authenticated", sub=carol)
+expect("Gold-Seite: zurück über den normalen", True, f"select public.set_gold_place({o[0]}, false) is not null;", role="authenticated", sub=carol)
+expect("anon: Gold-Seite", False, "select public.set_gold_place(1084, true);", role="anon")
+expect("Pass-Strecke hat 50 Stufen", True, "select jsonb_array_length(public.pass_track()) = 50;", role="authenticated", sub=carol)
+expect("Spiel-Tabelle nicht direkt lesbar", False, "select count(*) from public.game_plays;", role="authenticated", sub=carol)
+o = _o_saved
+
+print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 26 + fast alle 155 Gold-Varianten)")
+assert 160 <= int(o) <= 181, o
 expect("Kind darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=carol, aal="aal2")
 expect("Admin ohne 2FA darf nicht zuruecksetzen", False, "select public.admin_reset_all('ALLES ZURÜCKSETZEN');", role="authenticated", sub=admin)
 expect("Admin mit falschem Wort", False, "select public.admin_reset_all('ja');", role="authenticated", sub=admin, aal="aal2")

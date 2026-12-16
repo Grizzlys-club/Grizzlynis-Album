@@ -1,7 +1,8 @@
-import { h, modal } from './ui.js?v=1797233195';
-import { S, meta, count } from './store.js?v=1797233195';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797233195';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf } from './data.js?v=1797233195';
+import { h, modal, toast } from './ui.js?v=1797416936';
+import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797416936';
+import { rpc } from './sb.js?v=1797416936';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797416936';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV } from './data.js?v=1797416936';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -16,9 +17,9 @@ export function stickerThumb(id, opts = {}) {
     else el.append(fill(h('img', opts.lazy ? { alt: '', loading: 'lazy' } : { alt: '' }), stickerUrl(id, m)));
   } else {
     el.classList.add('empty');
-    el.append(h('b', {}, id > TOTAL ? '★' : pad3(id)));
+    el.append(h('b', {}, !isAlbum(id) ? '★' : pad3(id)));
   }
-  if (opts.number !== false) el.append(h('span.no', {}, id > TOTAL ? 'S' + (id - TOTAL) : String(id)));
+  if (opts.number !== false) el.append(h('span.no', {}, isGoldV(id) ? 'G' + (id - GOLDV) : !isAlbum(id) ? 'S' + (id - 151) : String(id)));
   if (opts.count && count(id) > 1) el.append(h('span.cnt', {}, '×' + count(id)));
   return el;
 }
@@ -40,10 +41,15 @@ export function showSticker(id) {
       h('div', { style: { display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' } },
         big,
         h('div', { style: { flex: '1', minWidth: '180px' } },
-          h('div.label', {}, id > TOTAL ? 'Spezial-Sticker' : 'Sticker ' + id),
+          h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + (id - GOLDV) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + id),
           h('div.display', { style: { fontSize: '34px', margin: '6px 0' } }, count(id) > 0 ? m.caption : '???'),
           h('div.muted', {}, sec >= 0 ? SECTIONS[sec].title : 'Spezialseite'),
           h('div', { style: { marginTop: '14px' } }, count(id) === 0 ? 'Fehlt dir noch.' : count(id) === 1 ? 'Du hast ihn 1×.' : `Du hast ihn ${count(id)}× (${count(id) - 1} zum Tauschen).`),
+          isGoldV(id) && isPasted(id) ? h('button.btn.gold.small', { style: { marginTop: '14px', display: 'block' }, onclick: async () => {
+            const toPage = !onGoldPage(id);
+            try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${id - GOLDV}.`); close(); }
+            catch (e) { toast(errText(e)); }
+          } }, onGoldPage(id) ? `⇄ Über Nr. ${id - GOLDV} kleben` : '⇄ Auf die Gold-Seite verschieben') : null,
           h('button.btn.ghost', { style: { marginTop: '18px' }, onclick: close }, 'Schliessen'))),
     );
   });
@@ -67,7 +73,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797233195';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797416936';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

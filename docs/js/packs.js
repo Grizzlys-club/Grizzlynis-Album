@@ -1,10 +1,10 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797233195';
-import { S, meta, count, apply, pastedCount, errText } from './store.js?v=1797233195';
-import { rpc } from './sb.js?v=1797233195';
-import { stickerUrl, fill } from './images.js?v=1797233195';
-import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797233195';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf } from './data.js?v=1797233195';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797416936';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797416936';
+import { rpc } from './sb.js?v=1797416936';
+import { stickerUrl, fill } from './images.js?v=1797416936';
+import { stickerThumb, packArt, tvBackground, header } from './components.js?v=1797416936';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum } from './data.js?v=1797416936';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -44,16 +44,20 @@ export function packsScreen(nav, opts = {}) {
             more('🏆', 'Challenges', 'Belohnungen', 'var(--gold)', () => nav('challenges'))))));
     mid.addEventListener('click', () => S.state.packs > 0 && open(mid, art));
     if (opts && opts.special && S.state.specialPacks > 0) setTimeout(() => open(mid, art, true), 400);
+    if (opts && opts.reward && opts.reward.length) setTimeout(() => open(mid, art, false, opts.reward), 300);
   }
 
-  async function open(mid, art, special = false) {
+  async function open(mid, art, special = false, given = null) {
     if (mid.dataset.busy) return;
     mid.dataset.busy = '1';
     let res;
-    if (special) { mid.classList.add('special-pk'); }
-    try { res = await rpc(special ? 'open_special_pack' : 'open_pack'); }
-    catch (e) { toast(errText(e)); mid.dataset.busy = ''; return; }
-    apply(res.state);
+    if (special || given) { mid.classList.add('special-pk'); }
+    if (given) res = { cards: given };
+    else {
+      try { res = await rpc(special ? 'open_special_pack' : 'open_pack'); }
+      catch (e) { toast(errText(e)); mid.dataset.busy = ''; return; }
+      apply(res.state);
+    }
     stage.querySelectorAll('.pk.l, .pk.r').forEach((p) => p.animate([{ opacity: 0.75 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 300, fill: 'forwards' }));
     mid.animate([{ transform: 'none' }, { transform: 'scale(1.06) rotate(-2deg)' }, { transform: 'scale(1.06) rotate(2deg)' }, { transform: 'scale(1.08)' }], { duration: 380, fill: 'forwards' });
     await sleep(300);
@@ -89,7 +93,7 @@ export function packsScreen(nav, opts = {}) {
     function showCard() {
       const card = cards[i];
       const m = meta(card.id);
-      const rare = card.id > TOTAL || isShiny(m.kind);
+      const rare = !isAlbum(card.id) || isShiny(m.kind);
       counter.textContent = `KARTE ${i + 1}/${cards.length}`;
       who.textContent = '';
       sub.textContent = '';
@@ -100,8 +104,8 @@ export function packsScreen(nav, opts = {}) {
       if (fxOf(card.id)) front.dataset.fx = fxOf(card.id);
       if (m.has_image === false) front.append(h('div.missing-img', {}, 'Bild folgt'));
       else front.append(fill(h('img', { alt: '' }), stickerUrl(card.id, m)));
-      const stamp = h('div.stamp.display.' + (card.id > TOTAL ? 'spe' : card.isNew ? 'neu' : 'dop'), {},
-        card.id > TOTAL ? 'SPEZIAL!' : card.isNew ? 'NEU!' : 'DOPPELT');
+      const stamp = h('div.stamp.display.' + (!isAlbum(card.id) ? 'spe' : card.isNew ? 'neu' : 'dop'), {},
+        m.kind === 'goldv' ? 'GOLD!' : !isAlbum(card.id) ? 'SPEZIAL!' : card.isNew ? 'NEU!' : 'DOPPELT');
       const big = h('div.bigcard' + (m.landscape ? '.land' : '') + (rare ? '.rare' : ''), {}, h('div.flip', {}, back, front), stamp);
       clear(holder).append(big);
       big.animate([{ transform: 'translateY(40px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' });
@@ -109,7 +113,7 @@ export function packsScreen(nav, opts = {}) {
       big.addEventListener('click', async () => {
         if (!opened) {
           opened = true;
-          if (card.id > TOTAL && m.kind !== 'camp') {
+          if (!isAlbum(card.id) && m.kind !== 'camp') {
             big.classList.add('tremble');
             for (let k = 0; k < 4; k++) { buzz(20 + k * 15); await sleep(130); }
             big.classList.remove('tremble');
@@ -131,9 +135,15 @@ export function packsScreen(nav, opts = {}) {
           stamp.classList.add('on');
           sfx(card.isNew || rare ? 'shine' : 'pop', 0.7);
           buzz(rare ? [60, 40, 120] : 25);
-          who.textContent = card.id > TOTAL ? (m.full_name || m.caption) : m.caption;
+          who.textContent = !isAlbum(card.id) ? (m.full_name || m.caption) : m.caption;
+          if (card.lucky) {
+            stamp.textContent = '🍀 GLÜCKSSTICKER';
+            stamp.className = 'stamp display lucky on';
+            sparks(r.left + r.width / 2, r.top + r.height / 2, { count: 140, power: 12, colors: ['#7dff5a', '#d9ffb0', '#fff', '#ffcc4d'] });
+            setTimeout(() => { sfx('win'); toast('🍀 Glückssticker des Tages! +150 XP', 3500); }, 450);
+          }
           const sec = sectionOf(card.id);
-          sub.textContent = card.id > TOTAL ? 'Spezial-Sticker' : `Nr. ${card.id} · ${sec >= 0 ? SECTIONS[sec].title : ''}`;
+          sub.textContent = !isAlbum(card.id) ? 'Spezial-Sticker' : `Nr. ${card.id} · ${sec >= 0 ? SECTIONS[sec].title : ''}`;
         } else {
           const r = big.getBoundingClientRect();
           const pr = pile.getBoundingClientRect();
@@ -156,10 +166,10 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1797233195').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1797416936').then((m) => m.showSticker(c.id)));
       return t;
     }));
-    const pct = Math.round((pastedCount() / TOTAL) * 100);
+    const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
     stage.append(h('div.summary', {},
       fan,
       h('div.stats', {},
@@ -183,6 +193,7 @@ export function walkout(id, m) {
   return new Promise((done) => {
     const K = {
       gold: ['#ffcc4d', 'GOLD-STICKER!', 'Spezial-Sticker · nur ganz selten im Päckli'],
+      goldv: ['#ffcc4d', 'GOLD-VARIANTE!', 'Kleb ihn über den normalen Sticker – das Feld glänzt golden'],
       fizzy: ['#3dc7ff', id === 159 ? 'FIZZY TRIO!' : 'FIZZY BROS!', id === 159 ? 'Ultra selten · der seltenste Fizzy-Sticker' : 'Spezial-Sticker · nur ganz selten im Päckli'],
       holo: ['#7df9ff', 'HOLO-TEAMFOTO!', 'Kleb es über das echte Teamfoto im Album'],
       legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
@@ -191,7 +202,7 @@ export function walkout(id, m) {
       event: ['#ffffff', 'EVENT-STICKER!', 'Gibt es nur während des Events'],
     }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];
     const [color, head, subline] = K;
-    const gold = m.kind === 'gold';
+    const gold = m.kind === 'gold' || m.kind === 'goldv';
     const img = fill(h('img', { alt: '' }), stickerUrl(id, m));
     const card = h('div.wo-card' + (m.landscape ? '.land' : ''), { style: { '--c': color } }, img, h('div.wo-foil'));
     if (fxOf(id)) card.dataset.fx = fxOf(id);

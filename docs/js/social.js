@@ -1,10 +1,10 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797233195';
-import { rpc } from './sb.js?v=1797233195';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1797233195';
-import { header, stickerThumb } from './components.js?v=1797233195';
-import { TOTAL, BONUS_IDS } from './data.js?v=1797233195';
-import { stickerUrl, fill } from './images.js?v=1797233195';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1797416936';
+import { rpc } from './sb.js?v=1797416936';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1797416936';
+import { header, stickerThumb } from './components.js?v=1797416936';
+import { TOTAL, BONUS_IDS } from './data.js?v=1797416936';
+import { stickerUrl, fill } from './images.js?v=1797416936';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
@@ -47,7 +47,7 @@ export function leaderScreen(nav) {
           data.lastWinners.map((w) => h('span', {}, ['🥇', '🥈', '🥉'][w.rank - 1], ' ', w.name, ` (${w.pasted})`))) : null) : null,
       rows.length ? h('div.list', {}, rows.map((r, i) => h('div.row.lb' + (r.me ? '.sel' : ''), {},
         h('div.display', { style: { fontSize: '28px', width: '42px', color: i < 3 ? 'var(--gold)' : '#fff' } }, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)),
-        avatar(r.avatar, 44),
+        (() => { const a = avatar(r.avatar, 44); if (r.frame) { a.classList.add('av-frame-' + r.frame); a.title = 'Pass-Rahmen'; } if (r.frame === 'krone') a.dataset.crown = '1'; return a; })(),
         h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), h('div.small.muted', {}, r.team || '')),
         r.specials ? h('span.chip', {}, '★ ' + r.specials) : null,
         h('div.display.num', { style: { fontSize: '24px' } }, tab === 'week' ? `+${r.pasted}` : `${r.pasted}/${TOTAL}`))))

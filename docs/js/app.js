@@ -1,21 +1,23 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797233195';
-import { GOOGLE_LOGIN } from './config.js?v=1797233195';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797233195';
-import { S, loadAll, apply, onChange, pastedCount, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797233195';
-import { TOTAL, CHALLENGES } from './data.js?v=1797233195';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797233195';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797233195';
-import { albumScreen, openAt } from './album.js?v=1797233195';
-import { packsScreen } from './packs.js?v=1797233195';
-import { playIntro } from './intro.js?v=1797233195';
-import * as screens from './screens.js?v=1797233195';
-import { adminScreen } from './admin.js?v=1797233195';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797233195';
-import { skillScreen } from './skill.js?v=1797233195';
-import { tradeScreen } from './trade.js?v=1797233195';
-import * as social from './social.js?v=1797233195';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797233195';
+import * as sb from './sb.js?v=1797416936';
+import { GOOGLE_LOGIN } from './config.js?v=1797416936';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797416936';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797416936';
+import { TOTAL, CHALLENGES } from './data.js?v=1797416936';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797416936';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797416936';
+import { albumScreen, openAt } from './album.js?v=1797416936';
+import { packsScreen } from './packs.js?v=1797416936';
+import { playIntro } from './intro.js?v=1797416936';
+import * as screens from './screens.js?v=1797416936';
+import { adminScreen } from './admin.js?v=1797416936';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797416936';
+import { skillScreen } from './skill.js?v=1797416936';
+import { tradeScreen } from './trade.js?v=1797416936';
+import { passScreen, rewardDialog } from './pass.js?v=1797416936';
+import { gamesScreen, luckyDialog } from './games.js?v=1797416936';
+import * as social from './social.js?v=1797416936';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797416936';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -275,7 +277,7 @@ function nav(name, opts = {}) {
   document.querySelectorAll('body > .walkout').forEach((x) => x.remove());
   curScreen = name;   // nie eine alte Einblendung stehen lassen
   const map = {
-    home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: tradeScreen,
+    home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: tradeScreen, games: gamesScreen, pass: passScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
     leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
     admin: adminScreen,
@@ -302,7 +304,7 @@ function renderTabbar(active) {
 function homeScreen(nav, opts = {}) {
   const opts_quiet = !!opts.quiet;
   const root = h('div.screen.home');
-  const pct = Math.round((pastedCount() / TOTAL) * 100);
+  const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
   const tray = trayIds().length;
   const missingN = TOTAL - collectedCount();
   const countdown = h('span', {}, fmtCountdown(msToZurichMidnight()));
@@ -315,7 +317,8 @@ function homeScreen(nav, opts = {}) {
   const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null,
     S.state.event ? `Event ${S.state.event.title}: Event-Sticker in den Päckli!` : null,
     oo && oo.mine ? 'DU hast den ultra-seltenen Raphael Moor!' : 'Raphael Moor: nur in etwa 1 von 2000 Päckli',
-    `${badgeCount()}/${BADGES.length} Abzeichen`, 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli', 'Neu: Trainingscamp-Doppelseite', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
+    S.state.lucky ? (S.state.luckyGot ? '🍀 Glückssticker heute schon gezogen – +150 XP!' : `🍀 Glückssticker heute: Nr. ${S.state.lucky} – wer ihn zieht, bekommt +150 XP`) : null,
+    `${badgeCount()}/${BADGES.length} Abzeichen`, 'Neu: Mini-Spiele Penalty und Memory', 'Grizzly-Pass: jede Stufe bringt eine Belohnung', 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli', 'Neu: Trainingscamp-Doppelseite', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
     .filter(Boolean).join('     ●     ');
 
   const top = h('div.topbar', {},
@@ -323,7 +326,8 @@ function homeScreen(nav, opts = {}) {
       h('div', {}, h('div.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, 'STICKERALBUM'), h('div.label', { style: { fontSize: '11px' } }, 'SAISON 26/27'))),
     tvTicker(ticker),
     S.state.streak > 1 ? h('span.chip.hot', {}, '🔥 ', String(S.state.streak)) : null,
-    S.state.event ? h('span.chip.event', {}, ({ weihnachten: '🎄 ', ostern: '🐣 ', fasnacht: '🎭 ', turnier: '🏑 ', sommer: '☀️ ' }[S.state.event.id] || '🏆 '), S.state.event.title.toUpperCase()) : null,
+    S.state.event ? h('span.chip.event', {}, ({ weihnachten: '🎄', ostern: '🐣', fasnacht: '🎭', turnier: '🏑', sommer: '☀️' }[S.state.event.id] || '🏆'), h('span.chip-t', {}, ' ' + S.state.event.title.toUpperCase())) : null,
+    S.state.lucky ? h('button.chip.lucky' + (S.state.luckyGot ? '.got' : ''), { onclick: luckyDialog, title: 'Glückssticker des Tages' }, '🍀', h('span.chip-t', {}, ' ' + (S.state.luckyGot ? '✓' : '#' + S.state.lucky))) : null,
     h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
     bell(),
     h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
@@ -334,7 +338,7 @@ function homeScreen(nav, opts = {}) {
     h('div.info', {},
       h('div.label', { style: { fontSize: '11px' } }, 'MEIN ALBUM'),
       h('div.pct', {}, h('div.display.num', {}, String(pct)), h('div.display', {}, '%')),
-      h('div', { style: { font: '600 12px system-ui', color: 'var(--text2)' } }, `${pastedCount()} von ${TOTAL} eingeklebt`),
+      h('div', { style: { font: '600 12px system-ui', color: 'var(--text2)' } }, `${fieldCount()} von ${FIELD_TOTAL} Feldern gefüllt`),
       h('div.bar', { style: { margin: '4px 0' } }, h('i', { style: { width: pct + '%' } })),
       h('div.stats', {}, h('div.stat', {}, h('small', {}, 'FEHLEN'), h('b', {}, String(missingN))), h('div.stat', {}, h('small', {}, 'DOPPELT'), h('b', {}, String(duplicateTotal())))),
       h('div', { style: { flex: '1' } }),
@@ -370,7 +374,7 @@ function homeScreen(nav, opts = {}) {
   const tab = (title, icon, route, dot) => h('button.htab', { onclick: () => { sfx('tick', 0.2); nav(route); } },
     h('i.i', {}, icon), h('span', {}, title), dot ? h('i.tdot') : null);
   const tabs = h('div.hometabs', {},
-    tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Rangliste', '≡', 'leader'),
+    tab('Pass', '🎖️', 'pass', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0), tab('Spiele', '🎮', 'games', !!S.state.games && Object.keys(S.state.games).length < 2), tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Rangliste', '≡', 'leader'),
     tab('Traumteam', '★', 'dream'), tab('Abzeichen', '🏅', 'badges'), tab('Mein Team', '👥', 'myteam'), tab('Sticker', '▦', 'stickers'));
 
   root.append(tvBackground({ photo: true, embers: true }), top, h('div.home-cols', {}, albumCard, packCard, tiles), tabs);
@@ -403,7 +407,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797233195').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797416936').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -419,7 +423,21 @@ onChange(() => {
     toast(`LEVEL UP! Level ${l}`, 3000);
   }
   lastLevel = l;
+  claimLevelReward(l);
 });
+
+// Grizzly-Pass: jede neue Stufe bringt eine Belohnung – der Server rechnet nach und gibt sie nur einmal
+let claiming = false;
+async function claimLevelReward(l) {
+  if (claiming || typeof S.state.levelClaimed !== 'number' || l <= S.state.levelClaimed) return;
+  claiming = true;
+  try {
+    const r = await sb.rpc('claim_level_reward');
+    apply(r);
+    if (r.rewards && r.rewards.length) setTimeout(() => rewardDialog(r, nav), 1400);
+  } catch { /* später nochmals */ }
+  claiming = false;
+}
 
 setNav(nav);
 setNotifyNav(nav);

@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1797233195';
-import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS } from './data.js?v=1797233195';
+import { rpc, select } from './sb.js?v=1797416936';
+import { TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE } from './data.js?v=1797416936';
 
 export const S = {
   profile: null,
@@ -18,9 +18,9 @@ export function apply(st) {
   if (!st) return;
   const s = st.state || st;
   if (s.stickers) {
-    S.counts = new Map(s.stickers.map(([id, c, p]) => [id, { c, p }]));
+    S.counts = new Map(s.stickers.map(([id, c, p, g]) => [id, { c, p, g: !!g }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes']) {
     if (k in s) S.state[k] = s[k];
   }
   emit();
@@ -37,14 +37,26 @@ export const meta = (id) => S.meta.get(id) || { id, kind: 'player', caption: '#'
 export const count = (id) => (S.counts.get(id) || { c: 0 }).c;
 export const isPasted = (id) => !!(S.counts.get(id) || {}).p;
 
-export function pastedCount() { let n = 0; for (const [id, v] of S.counts) if (id <= TOTAL && v.p) n++; return n; }
-export function collectedCount() { let n = 0; for (const [id, v] of S.counts) if (id <= TOTAL && v.c > 0) n++; return n; }
+/** Ein Feld gilt als gefüllt, wenn der normale Sticker ODER seine Gold-Variante eingeklebt ist. */
+/** Liegt diese Gold-Variante auf der Gold-Seite (statt über dem normalen Sticker)? */
+export const onGoldPage = (id) => !!(S.counts.get(id) || {}).g;
+const slotPasted = (id) => isPasted(id) || (isPasted(id + GOLDV) && !onGoldPage(id + GOLDV));
+const slotHave = (id) => count(id) > 0 || count(id + GOLDV) > 0;
+export function pastedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotPasted(id)) n++; return n; }
+export function collectedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotHave(id)) n++; return n; }
 export function trayIds() { return [...S.counts].filter(([, v]) => v.c > 0 && !v.p).map(([id]) => id).sort((a, b) => a - b); }
-export function duplicates() { return [...S.counts].filter(([id, v]) => id <= TOTAL && v.c > 1).map(([id, v]) => ({ id, extra: v.c - 1 })); }
-export function missing() { const r = []; for (let i = 1; i <= TOTAL; i++) if (count(i) === 0) r.push(i); return r; }
+export function duplicates() { return [...S.counts].filter(([id, v]) => isAlbum(id) && v.c > 1).map(([id, v]) => ({ id, extra: v.c - 1 })); }
+export function missing() { return ALBUM_IDS.filter((i) => !slotHave(i)); }
 export function duplicateTotal() { return duplicates().reduce((a, d) => a + d.extra, 0); }
+/** Gefüllte Felder im ganzen Album (Teams, Spezial, Camp, Legenden, Events, Gold-Seite). */
+export function fieldCount() {
+  let n = 0; for (const id of FIELD_IDS) if (isAlbum(id) ? slotPasted(id) : isPasted(id)) n++;
+  let g = 0; for (const id of GOLDV_IDS) if (isPasted(id) && onGoldPage(id)) g++;
+  return n + Math.min(g, GOLD_FREE.length);
+}
+export { FIELD_TOTAL };
 export function progress() { return pastedCount() / TOTAL; }
-export function ownedIn(section) { const [a, b] = SECTIONS[section].range; let n = 0; for (let i = a; i <= b; i++) if (isPasted(i)) n++; return n; }
+export function ownedIn(section) { const [a, b] = SECTIONS[section].range; let n = 0; for (let i = a; i <= b; i++) if (slotPasted(i)) n++; return n; }
 
 export function xp() {
   const specials = BONUS_IDS.filter(isPasted).length;

@@ -1,11 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast } from './ui.js?v=1797233195';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf } from './data.js?v=1797233195';
-import { S, meta, count, isPasted, trayIds, pastedCount, paste, pasteDeferred, onChange, errText } from './store.js?v=1797233195';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797233195';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797233195';
-import { stickerThumb, showSticker, progressRing } from './components.js?v=1797233195';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797416936';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797416936';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797416936';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797416936';
+import { rpc } from './sb.js?v=1797416936';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797416936';
+import { stickerThumb, showSticker, progressRing } from './components.js?v=1797416936';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -22,10 +23,13 @@ function buildSpread(i) {
   }
   el.append(h('div.gutter'));
   for (const [id, x, y, w, hh] of sp.slots) {
+    if (isGoldV(id) && !S.meta.has(id)) continue;          // keine Gold-Variante (z. B. Teamfoto)
+    if (isGoldV(id) && !isPasted(id) && count(id) === 0) continue;   // Gold-Feld nur zeigen, wenn man ihn hat
+    if (isGoldV(id) && onGoldPage(id)) continue;                     // liegt auf der Gold-Seite
     const slot = h('div.slot', { 'data-id': id, style: { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: hh * 100 + '%' } });
     if (isPasted(id)) {
       const m = meta(id);
-      if (isHolo(id)) slot.classList.add('holo-over');
+      if (isHolo(id) || isGoldV(id)) slot.classList.add('holo-over');
       if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
       else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
       if (isShiny(m.kind)) slot.classList.add('shiny');
@@ -37,7 +41,46 @@ function buildSpread(i) {
     }
     el.append(slot);
   }
+  if (sp.kind === 'special') goldPageSlots().forEach((slot) => el.append(slot));
   return el;
+}
+
+/** Gold-Varianten, die auf der Gold-Seite liegen (in fester Reihenfolge auf die 12 freien Felder). */
+export function goldPageIds() { return GOLDV_IDS.filter((id) => count(id) > 0 && onGoldPage(id)).slice(0, GOLD_FREE.length); }
+function goldPageSlots() {
+  return goldPageIds().map((id, i) => {
+    const [x, y, w, hh] = GOLD_FREE[i];
+    const slot = h('div.slot', { 'data-id': id, style: { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: hh * 100 + '%' } });
+    if (isPasted(id)) {
+      const m = meta(id);
+      slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
+      slot.classList.add('shiny'); slot.dataset.fx = 'gold';
+      slot.style.pointerEvents = 'auto';
+      slot.addEventListener('click', (e) => { e.stopPropagation(); showSticker(id); });
+    } else slot.classList.add('pending');
+    return slot;
+  });
+}
+const SPECIAL_SPREAD = SPREADS.findIndex((x) => x.kind === 'special');
+/** Wo kommt dieser Sticker hin? Gold auf der Gold-Seite -> Spezial-Doppelseite. */
+export function targetSpread(id) { return isGoldV(id) && onGoldPage(id) ? SPECIAL_SPREAD : spreadOf(id); }
+async function setGoldPlace(id, gold) {
+  const v = S.counts.get(id); if (v) v.g = gold;          // sofort lokal, Server bestätigt
+  try { apply(await rpc('set_gold_place', { p_id: id, p_gold: gold })); return true; }
+  catch (e) { if (v) v.g = !gold; toast(errText(e)); return false; }
+}
+/** Fragt bei Gold-Varianten: über den normalen Sticker oder auf die Gold-Seite? */
+function askGoldPlace(id) {
+  const base = id - GOLDV, free = GOLD_FREE.length - goldPageIds().length;
+  return new Promise((res) => modal((box, close) => {
+    box.classList.add('goldplace-box');
+    box.append(h('div.display', { style: { fontSize: '24px' } }, '⭐ WOHIN KLEBEN?'),
+      h('small.muted', {}, `Gold-Variante von Nr. ${base} · ${meta(id).caption || ''}`),
+      h('div.goldplace-opts', {},
+        h('button.btn.gold', { onclick: () => { close(); res('over'); } }, h('b', {}, `Über Nr. ${base}`), h('small', {}, isPasted(base) ? 'deckt den normalen Sticker ab' : 'füllt das Feld golden')),
+        h('button.btn', { disabled: free <= 0, onclick: () => { close(); res('page'); } }, h('b', {}, 'Auf die Gold-Seite'), h('small', {}, free > 0 ? `noch ${free} von ${GOLD_FREE.length} Feldern frei` : 'Gold-Seite ist voll'))),
+      h('button.btn.ghost.small', { onclick: () => { close(); res(null); } }, 'Abbrechen'));
+  }, { closable: false }));
 }
 
 /** Hintergrund der Spezialseite inkl. leerer Felder (wie in der App), als Bild. */
@@ -49,6 +92,7 @@ function specialBg(sp) {
   drawPageBg(sp.kind, ctx, Wd, Hd);
   const u = Hd / 340;
   for (const [id, x, y, w, hh] of sp.slots) {
+    if (isGoldV(id) || isHolo(id)) continue;      // Overlays haben kein eigenes leeres Feld
     drawPageEmpty(sp.kind, meta(id), x * Wd, y * Hd, w * Wd, hh * Hd, u)(ctx);
   }
   return c;
@@ -85,13 +129,13 @@ export function albumScreen(nav) {
 
   function renderSides() {
     const sp = SPREADS[cur];
-    const pct = pastedCount() / TOTAL;
+    const pct = fieldCount() / FIELD_TOTAL;
     const tray = trayIds();
     clear(left).append(
       h('button.circle-btn', { onclick: () => nav('home'), 'aria-label': 'Zurück' }, '‹'),
       h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center' } },
         progressRing(pct, 62, 5, Math.round(pct * 100) + '%'),
-        h('div.cnt', {}, `${pastedCount()}/${TOTAL}`)),
+        h('div.cnt', {}, `${fieldCount()}/${FIELD_TOTAL}`)),
       h('div', {}, h('div.tname', { style: { fontSize: sp.title.length > 16 ? '10px' : sp.title.length > 9 ? '12px' : '' } }, sp.title.toUpperCase()), h('div.pg', {}, `${cur + 1} / ${SPREADS.length}`)),
       h('button.circle-btn', { onclick: () => flip(-1), disabled: cur === 0, 'aria-label': 'Zurückblättern' }, '‹'));
     clear(right).append(
@@ -102,7 +146,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797233195').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797416936').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];
@@ -263,7 +307,7 @@ export function albumScreen(nav) {
   }
 
   async function goTo(id) {
-    const target = spreadOf(id);
+    const target = targetSpread(id);
     if (target < 0) return null;
     if (target !== cur) await jump(target);
     return book.querySelector(`.slot[data-id="${id}"]`);
@@ -299,6 +343,12 @@ export function albumScreen(nav) {
     const fromRect = fromEl.getBoundingClientRect();
     const ghost = fromEl.cloneNode(true);
     hideTray();
+    if (isGoldV(id)) {
+      const where = await askGoldPlace(id);
+      if (!where) return;
+      if (!(await setGoldPlace(id, where === 'page'))) return;
+      if (targetSpread(id) === cur) renderBase();
+    }
     const slot = await goTo(id);
     if (!slot) return;
     // Platzhalter an der alten Position als Startpunkt
@@ -319,9 +369,14 @@ export function albumScreen(nav) {
     const ids = trayIds();
     if (!ids.length || busy) return;
     hideTray();
+    // Gold-Varianten: zuerst auf die Gold-Seite (nichts wird überklebt), wenn sie voll ist über den normalen
+    for (const id of ids.filter((x) => isGoldV(x) && !onGoldPage(x))) {
+      if (goldPageIds().length < GOLD_FREE.length) await setGoldPlace(id, true);
+    }
+    if (ids.some(isGoldV) && targetSpread(ids[0]) === cur) renderBase();
     const stackEl = right.querySelector('.stack') || right;
     const groups = new Map();
-    for (const id of ids) { const sp = spreadOf(id); if (sp < 0) continue; if (!groups.has(sp)) groups.set(sp, []); groups.get(sp).push(id); }
+    for (const id of ids) { const sp = targetSpread(id); if (sp < 0) continue; if (!groups.has(sp)) groups.set(sp, []); groups.get(sp).push(id); }
     const order = [...groups.keys()].sort((a, b) => a - b);
     const save = pasteDeferred(ids);   // Server laeuft parallel zur Animation
     const many = ids.length > 40;

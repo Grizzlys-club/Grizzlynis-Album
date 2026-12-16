@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797233195';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS } from './data.js?v=1797233195';
-import { drawCard, drawCamp } from './cards.js?v=1797233195';
+import { downloadImage } from './sb.js?v=1797416936';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE } from './data.js?v=1797416936';
+import { drawCard, drawCamp } from './cards.js?v=1797416936';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -38,6 +38,7 @@ export const pad3 = (n) => String(n).padStart(3, '0');
 
 export function stickerUrl(id, meta) {
   if (BONUS_IDS.includes(id)) return specialUrl(id, meta);
+  if (id >= 301 && id <= 399) return teamUrl(id, meta);
   if (meta && meta.has_image === false) return Promise.resolve(null);
   return imageUrl(`stickers/${pad3(id)}.jpg`);
 }
@@ -133,6 +134,10 @@ const SPECIAL_SRC = {
 for (const [ev, list] of Object.entries(EVENT_PLAYERS)) list.forEach(([id, base], i) => { SPECIAL_SRC[id] = { kind: 'evplayer', ev, base, n: i + 1, of: list.length, src: `stickers/${String(base).padStart(3, '0')}.jpg` }; });
 CAMP_IDS.forEach((id, i) => { SPECIAL_SRC[id] = { kind: 'camp', n: i + 1, src: `camp/${id}.jpg` }; });
 for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo', src: `stickers/${String(b).padStart(3, '0')}.jpg`, base: b };
+// Gold-Varianten: aus dem normalen Foto (gedrucktes Album) bzw. dem RudelCheck-Porträt (U18/Herren)
+for (const b of ALBUM_IDS) SPECIAL_SRC[b + GOLDV] = b <= 151
+  ? { kind: 'goldv', base: b, src: `stickers/${String(b).padStart(3, '0')}.jpg` }
+  : { kind: 'goldv', base: b, src: `rc/${b}.jpg`, crop: [0.15, 0.02, 0.7, 0.98] };
 const FIZZY_FILES = ['jarin', 'levin', 'joris'];
 
 async function loadPath(path) {
@@ -162,6 +167,12 @@ function specialUrl(id, meta) {
           c = drawCard(NEW[def.kind], cut, { name: parts[0] || '', last: parts.slice(1).join(' '), team });
           return canvasUrl(c, 'image/webp');
         }
+      }
+      if (def.kind === 'goldv') {
+        const base = await loadPath(def.src);
+        if (!base) return null;
+        const land = meta && meta.landscape;
+        return canvasUrl(land ? drawGoldLand(base, name) : drawGold(base, def, name));
       }
       if (def.kind === 'camp') {
         const base = await loadPath(def.src);
@@ -639,9 +650,22 @@ export function drawSpecialPage(ctx, Wd, Hd) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`;
   g = ctx.createLinearGradient(0, 36 * u, 0, 62 * u); g.addColorStop(0, '#fff6cc'); g.addColorStop(1, '#ffcf40');
-  ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 16 * u; ctx.fillStyle = g; ctx.fillText('GOLD-KOLLEKTION', half / 2, 36 * u); ctx.shadowBlur = 0;
+  ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 16 * u; ctx.fillStyle = g; ctx.fillText('GOLD-SEITE', half / 2, 36 * u); ctx.shadowBlur = 0;
   ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
-  ctx.fillStyle = 'rgba(255,236,170,.85)'; ctx.fillText('DIE SELTENSTEN SPIELER-STICKER', half / 2, 63 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.fillStyle = 'rgba(255,236,170,.85)'; ctx.fillText('JEDER SPIELER KANN IN GOLD KOMMEN', half / 2, 62 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  // Erklärung + 12 freie Gold-Felder
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(255,240,200,.9)';
+  ctx.font = `700 ${Math.round(6.5 * u)}px ${SYS}`;
+  ctx.fillText('Hier oder direkt über den normalen Sticker kleben', half / 2, 74 * u, half * 0.88);
+  for (const [x, y, w2, h2] of GOLD_FREE) {
+    const X = x * Wd, Y = y * Hd, SW = w2 * Wd, SH = h2 * Hd;
+    ctx.save(); rr(ctx, X, Y, SW, SH, 6 * u); ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fill();
+    ctx.setLineDash([5 * u, 3 * u]); ctx.lineWidth = 1.5 * u; ctx.strokeStyle = 'rgb(255,204,77)'; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,204,77,.8)'; ctx.font = `700 ${Math.round(14 * u)}px ${SYS}`; ctx.textBaseline = 'middle';
+    ctx.fillText('★', X + SW / 2, Y + SH / 2 - 4 * u);
+    ctx.font = `900 ${Math.round(5.5 * u)}px ${SYS}`; ctx.fillText('GOLD', X + SW / 2, Y + SH / 2 + 10 * u);
+    ctx.restore();
+  }
   // Fizzy
   g = ctx.createLinearGradient(half, 0, Wd, Hd);
   g.addColorStop(0, 'rgb(184,230,255)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgb(158,219,255)');
@@ -1417,7 +1441,8 @@ export function drawExtraEmpty(ctx, kind, caption, X, Y, SW, SH, u) {
 
 /** Hintergrund einer gezeichneten Albumseite (Spezial, Legenden, Events). */
 export function drawPageBg(kind, ctx, Wd, Hd) {
-  if (kind === 'legends') drawLegendsPage(ctx, Wd, Hd);
+  if (String(kind).startsWith('team:')) drawTeamPage(kind.slice(5), ctx, Wd, Hd);
+  else if (kind === 'legends') drawLegendsPage(ctx, Wd, Hd);
   else if (kind === 'events') drawEventsPage(ctx, Wd, Hd);
   else if (kind === 'events2') drawEventsPage2(ctx, Wd, Hd);
   else if (String(kind).startsWith('ev:')) drawEventSpread(kind.slice(3), ctx, Wd, Hd);
@@ -1425,5 +1450,164 @@ export function drawPageBg(kind, ctx, Wd, Hd) {
 }
 /** Leeres Feld auf einer gezeichneten Albumseite. */
 export function drawPageEmpty(pageKind, m, X, Y, SW, SH, u) {
+  if (String(pageKind).startsWith('team:')) return (ctx) => drawTeamEmpty(ctx, m, X, Y, SW, SH, u);
   return (ctx) => (pageKind === 'special' ? drawSpecialEmpty(ctx, m.kind, m.caption, X, Y, SW, SH, u) : drawExtraEmpty(ctx, m.kind, m.caption, X, Y, SW, SH, u));
+}
+
+
+// =====================================================================
+//  U18 und Herren: Sticker mit orangem Rand (ohne Dorf-Wappen), Seiten, leere Felder
+// =====================================================================
+function teamUrl(id, meta) {
+  const key = 'team:' + id;
+  if (!cache.has(key)) {
+    cache.set(key, (async () => {
+      if (meta && meta.has_image === false) return null;
+      const img = await loadPath(`rc/${id}.jpg`);
+      if (!img) return null;
+      return canvasUrl(drawTeamSticker(img, id, meta));
+    })().catch(() => { cache.delete(key); return null; }));
+  }
+  return cache.get(key);
+}
+
+function drawTeamSticker(img, id, meta) {
+  // Genau wie die gedruckten Sticker (Schwerzi-Farben): oranger Streifen links mit Teamname,
+  // Foto, weisses Nummernfeld oben rechts, oranges Namensfeld unten. Ohne Dorf-Wappen.
+  const [c, ctx] = canvas(W, H);
+  const OR = 'rgb(234,81,31)', BAND = 72, PH = 372;
+  ctx.fillStyle = OR; ctx.fillRect(0, 0, W, H);
+  // Foto rechts vom Streifen (quadratisch -> zuschneiden, Kopf oben)
+  const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+  const dw = W - BAND, dh = PH, want = dw / dh;
+  let cw = sw, ch = sw / want; if (ch > sh) { ch = sh; cw = sh * want; }
+  const cx = (sw - cw) / 2, cy = Math.max(0, Math.min(sh - ch, sh * 0.02));
+  ctx.drawImage(img, cx, cy, cw, ch, BAND, 0, dw, dh);
+  // orange Pinselstriche über dem Fotohintergrund (oben rechts, leicht)
+  ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = OR;
+  for (const [x, y, w2, rot] of [[230, 40, 140, -0.9], [270, 120, 120, -0.9], [200, 10, 90, -0.9]]) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillRect(-w2 / 2, -9, w2, 18); ctx.restore();
+  }
+  ctx.restore();
+  // Streifen links und Namensfeld unten (mit dunkleren Pinselspuren wie gedruckt)
+  ctx.fillStyle = OR; ctx.fillRect(0, 0, BAND, H); ctx.fillRect(0, PH, W, H - PH);
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = 'rgb(150,45,10)';
+  const rnd = lcg(id * 31 + 7);
+  for (let k = 0; k < 9; k++) {
+    ctx.save(); ctx.translate(rnd() * W, PH + 20 + rnd() * 90); ctx.rotate(-0.55);
+    ctx.fillRect(-60, -3, 120 + rnd() * 80, 4 + rnd() * 5); ctx.restore();
+  }
+  for (let k = 0; k < 6; k++) {
+    ctx.save(); ctx.translate(rnd() * BAND, rnd() * H); ctx.rotate(-0.55);
+    ctx.fillRect(-30, -2, 60 + rnd() * 40, 3 + rnd() * 4); ctx.restore();
+  }
+  ctx.restore();
+  // feiner Schatten an der Kante Foto / Streifen
+  let g = ctx.createLinearGradient(BAND, 0, BAND + 10, 0); g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(BAND, 0, 10, PH);
+  // Teamname senkrecht im Streifen (von unten nach oben)
+  const team = id <= 320 ? 'U18 GROSSFELD' : 'HERREN';
+  ctx.save(); ctx.translate(BAND / 2 + 9, PH - 16); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111';
+  let tp = 30; const tf = (p) => `900 ${p}px "Arial Narrow", "Helvetica Neue Condensed", ${SYS}`;
+  ctx.font = tf(tp); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
+  while (tp > 16 && ctx.measureText(team).width > PH - 40) { tp--; ctx.font = tf(tp); }
+  ctx.fillText(team, 0, 0);
+  ctx.restore();
+  // Nummernfeld oben rechts
+  ctx.fillStyle = '#fff'; rr(ctx, W - 66, 22, 40, 38, 7); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#111'; ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${String(id).length > 2 ? 16 : 19}px ${SYS}`; ctx.fillText(String(id), W - 46, 41.5);
+  // Name: Vorname gross, Nachname klein (schwarz, schmal, wie gedruckt)
+  const full = ((meta && (meta.full_name || meta.caption)) || '').trim();
+  const parts = full.split(/\s+/), first = (parts[0] || '').toUpperCase(), last = parts.slice(1).join(' ').toUpperCase();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#111';
+  let px = 46; const nf = (p) => `900 ${p}px "Arial Narrow", "Helvetica Neue Condensed", ${SYS}`;
+  ctx.font = nf(px); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
+  while (px > 22 && ctx.measureText(first).width > W - BAND - 26) { px--; ctx.font = nf(px); }
+  ctx.fillText(first, BAND + 12, PH + 50);
+  ctx.font = `600 15px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
+  let lt = last; while (lt.length > 3 && ctx.measureText(lt).width > W - BAND - 26) lt = lt.slice(0, -2) + '…';
+  ctx.fillText(lt, BAND + 13, PH + 80);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  return c;
+}
+
+function drawGoldLand(base, name) {
+  const LW = 471, LH = 341;
+  const [c, ctx] = canvas(LW, LH);
+  const F = 14;
+  ctx.fillStyle = metal(ctx, 0, 0, LW, LH); rr(ctx, 0, 0, LW, LH, 14); ctx.fill();
+  const win = { x: F, y: F, w: LW - 2 * F, h: LH - 2 * F - 34 };
+  ctx.save(); rr(ctx, win.x, win.y, win.w, win.h, 8); ctx.clip();
+  ctx.drawImage(goldPhoto(base, [0, 0, 1, 1], win.w, win.h), win.x, win.y, win.w, win.h);
+  ctx.globalCompositeOperation = 'screen';
+  const lg = ctx.createLinearGradient(0, 0, LW, LH);
+  lg.addColorStop(0.3, 'rgba(255,255,255,0)'); lg.addColorStop(0.45, 'rgba(255,248,215,.28)'); lg.addColorStop(0.6, 'rgba(255,255,255,0)');
+  ctx.fillStyle = lg; ctx.fillRect(win.x, win.y, win.w, win.h);
+  ctx.restore();
+  ctx.fillStyle = '#0b0702'; rr(ctx, F, LH - F - 30, LW - 2 * F, 28, 6); ctx.fill();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `italic 900 15px "Arial Narrow", ${SYS}`;
+  ctx.fillStyle = metal(ctx, 0, 0, LW, 0);
+  let t = '★ GOLD · ' + (name || 'TRAINER') + ' ★';
+  while (ctx.measureText(t).width > LW - 2 * F - 16 && t.length > 12) t = t.slice(0, -4) + '… ★';
+  ctx.fillText(t, LW / 2, LH - F - 16);
+  return c;
+}
+
+/** Hintergrund U18- und Herren-Seite: dunkle Halle, orange Linien, Titel. */
+function drawTeamPage(team, ctx, Wd, Hd) {
+  const u = Hd / 340, half = Wd / 2;
+  let g = ctx.createLinearGradient(0, 0, Wd, Hd);
+  g.addColorStop(0, '#17110c'); g.addColorStop(0.5, '#0e0b09'); g.addColorStop(1, '#1b120a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+  // diagonale orange Streifen
+  ctx.save();
+  for (let i = -4; i < 14; i++) {
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,107,0,.10)' : 'rgba(255,107,0,.04)';
+    ctx.beginPath(); const x = i * 70 * u;
+    ctx.moveTo(x, Hd); ctx.lineTo(x + 30 * u, Hd); ctx.lineTo(x + 30 * u + Hd * 0.6, 0); ctx.lineTo(x + Hd * 0.6, 0); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // Lichtkegel oben
+  for (const cx of [half * 0.5, half * 1.5]) {
+    g = ctx.createRadialGradient(cx, -20 * u, 5 * u, cx, 0, Hd * 0.9);
+    g.addColorStop(0, 'rgba(255,190,120,.22)'); g.addColorStop(1, 'rgba(255,190,120,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - half / 2, 0, half, Hd);
+  }
+  // orange Kante unten
+  ctx.fillStyle = '#ff6b00'; ctx.fillRect(0, Hd - 8 * u, Wd, 8 * u);
+  ctx.fillStyle = '#ff8a1f'; ctx.fillRect(0, Hd - 11 * u, Wd, 2 * u);
+  // Titel links neben dem Teamfoto
+  const title = team === 'u18' ? 'U18' : 'HERREN';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `italic 900 ${Math.round(40 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,107,0,.7)'; ctx.shadowBlur = 18 * u;
+  ctx.fillText(title, Wd * 0.255, 46 * u); ctx.shadowBlur = 0;
+  ctx.font = `italic 900 ${Math.round(15 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.fillStyle = '#ff8a1f'; ctx.fillText('GROSSFELD', Wd * 0.257, 63 * u);
+  ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('GRIZZLYS · SAISON 26/27', Wd * 0.257, 76 * u);
+  // rechts oben
+  ctx.textAlign = 'right';
+  ctx.fillText(team === 'u18' ? 'NACHWUCHS GROSSFELD' : 'DAS FANIONTEAM', Wd - 18 * u, 24 * u);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  // feine Mittellinie
+  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(half - 1, 0, 2, Hd);
+}
+
+function drawTeamEmpty(ctx, m, X, Y, SW, SH, u) {
+  ctx.save();
+  rr(ctx, X, Y, SW, SH, 6 * u); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
+  ctx.setLineDash([5 * u, 3 * u]); ctx.lineWidth = 1.6 * u; ctx.strokeStyle = '#ff8a1f'; ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ff8a1f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `italic 900 ${Math.round(16 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.fillText(String(m.id), X + SW / 2, Y + SH / 2 - 8 * u);
+  const cap = m.kind === 'teamPhoto' ? 'Teamfoto' : (m.caption || '');
+  let px = 8 * u; ctx.font = `900 ${px}px ${SYS}`;
+  while (px > 4 && ctx.measureText(cap).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ${SYS}`; }
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(cap, X + SW / 2, Y + SH / 2 + 10 * u);
+  ctx.restore();
 }

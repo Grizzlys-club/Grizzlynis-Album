@@ -1,7 +1,15 @@
 // Album-Aufbau (aus dem gedruckten Album berechnet). Enthaelt KEINE Namen:
 // die Beschriftungen kommen nur fuer freigegebene Konten aus der Datenbank.
 
-export const TOTAL = 151;
+/** Normale Album-Sticker: 1-151 (gedrucktes Album) und 301-399 (U18 und Herren). */
+export const isAlbum = (id) => (id >= 1 && id <= 151) || (id >= 301 && id <= 399);
+export const U18_IDS = Array.from({ length: 16 }, (_, i) => 301 + i);
+export const HERREN_IDS = Array.from({ length: 13 }, (_, i) => 321 + i);
+export const ALBUM_IDS = [...Array.from({ length: 151 }, (_, i) => i + 1), ...U18_IDS, ...HERREN_IDS];
+export const TOTAL = ALBUM_IDS.length;
+/** Gold-Variante: Nummer + 1000, liegt genau über dem normalen Feld. */
+export const GOLDV = 1000;
+export const isGoldV = (id) => id > GOLDV && isAlbum(id - GOLDV);
 export const SPREAD_ASPECT = 1654 / 1170;
 
 export const SECTIONS = [
@@ -16,10 +24,16 @@ export const SECTIONS = [
   { id: 'u16-faellanda', title: 'U16 Fällandä', range: [109, 123] },
   { id: 'u16-schwerzi', title: 'U16 Schwerzi', range: [124, 149] },
   { id: 'grossfeld', title: 'Grossfeld', range: [150, 151] },
+  { id: 'u18', title: 'U18', range: [301, 316] },
+  { id: 'herren', title: 'Herren', range: [321, 333] },
 ];
 
-export const SPECIAL_IDS = [152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164];
-export const GOLD_IDS = [152, 153, 154, 155, 160, 161, 162, 163, 164];
+// Fizzy Bros und die zwei Gold-Trainer (Ausschnitte). Die übrigen alten Gold-Sticker sind jetzt Gold-Varianten.
+export const SPECIAL_IDS = [154, 156, 157, 158, 159, 160];
+export const GOLD_IDS = [154, 160];
+export const GOLDV_IDS = ALBUM_IDS.map((id) => id + GOLDV);
+/** 12 freie Felder auf der Gold-Seite (linke Hälfte der Fizzy-&-Gold-Doppelseite). */
+export const GOLD_FREE = Array.from({ length: 12 }, (_, i) => [0.05 + (i % 4) * 0.105, 0.25 + Math.floor(i / 4) * 0.235, 0.088, 0.1718]);
 // Extras: Holo-Teamfotos (ueberkleben das echte Teamfoto), Legenden, 1 von 1, Event-Sticker
 export const HOLO_BASE = { 165: 7, 166: 21, 167: 35, 168: 48, 169: 64, 170: 79, 171: 93, 172: 110, 173: 125, 174: 150, 175: 151 };
 export const HOLO_IDS = Object.keys(HOLO_BASE).map(Number);
@@ -34,7 +48,7 @@ export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
 export const CAMP_IDS = [260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271];
 export const EXTRA_IDS = [...CAMP_IDS, ...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE, ...ALL_EVENT_IDS];
 /** Alle Sticker, die nicht im normalen Album (1-151) sind. */
-export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS];
+export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS, ...GOLDV_IDS];
 
 // Slots: [Nummer, x, y, Breite, Hoehe] als Anteile der Doppelseite
 export const SPREADS = [
@@ -53,7 +67,7 @@ export const SPREADS = [
   { image: 'spread11', title: 'Grossfeld', section: 10, kind: 'spread', slots: [[150,0.1614,0.72,0.1765,0.1808],[151,0.6796,0.008,0.1765,0.1808]] },
   { image: 'spread12', title: 'Trainingscamp', section: -1, kind: 'spread', slots: [] },
   { image: 'camp', title: 'Camp-Sticker 2026', section: -1, kind: 'camp', slots: [[260, 0.03, 0.035, 0.135, 0.138], [261, 0.18, 0.035, 0.135, 0.138], [262, 0.33, 0.035, 0.135, 0.138], [263, 0.535, 0.035, 0.135, 0.138], [264, 0.685, 0.035, 0.135, 0.138], [265, 0.835, 0.035, 0.135, 0.138], [266, 0.03, 0.8, 0.135, 0.138], [267, 0.18, 0.8, 0.135, 0.138], [268, 0.33, 0.8, 0.135, 0.138], [269, 0.535, 0.8, 0.135, 0.138], [270, 0.685, 0.8, 0.135, 0.138], [271, 0.835, 0.8, 0.135, 0.138]] },
-  { image: 'special', title: 'Spezial', section: -1, kind: 'special', slots: [[152,0.088,0.215,0.088,0.1718],[153,0.206,0.215,0.088,0.1718],[154,0.324,0.215,0.088,0.1718],[155,0.088,0.425,0.088,0.1718],[160,0.206,0.425,0.088,0.1718],[161,0.324,0.425,0.088,0.1718],[162,0.088,0.635,0.088,0.1718],[163,0.206,0.635,0.088,0.1718],[164,0.324,0.635,0.088,0.1718],[156,0.548,0.55,0.128,0.2499],[157,0.686,0.55,0.128,0.2499],[158,0.824,0.55,0.128,0.2499],[159,0.62,0.205,0.26,0.2661]] },
+  { image: 'special', title: 'Fizzy & Gold', section: -1, kind: 'special', slots: [[156,0.548,0.55,0.128,0.2499],[157,0.686,0.55,0.128,0.2499],[158,0.824,0.55,0.128,0.2499],[159,0.62,0.205,0.26,0.2661]] },
   { image: 'legends', title: 'Legenden', section: -1, kind: 'legends', slots: [[190,0.088,0.215,0.088,0.1718],[191,0.206,0.215,0.088,0.1718],[192,0.324,0.215,0.088,0.1718],[193,0.088,0.425,0.088,0.1718],[194,0.206,0.425,0.088,0.1718],[195,0.324,0.425,0.088,0.1718],[196,0.088,0.635,0.088,0.1718],[197,0.206,0.635,0.088,0.1718],[198,0.324,0.635,0.088,0.1718],[176,0.64,0.24,0.22,0.4296]] },
   { image: 'back', title: 'Rückseite', section: -1, kind: 'back', slots: [] }
 ];
@@ -66,6 +80,30 @@ function eventSlots(ev) {
   else pl.forEach((id, i) => slots.push([id, 0.57 + (i % 3) * 0.13, 0.2 + Math.floor(i / 3) * 0.36, 0.1, 0.1953]));
   return slots;
 }
+// U18 und Herren: gezeichnete Seiten direkt nach der U16. Teamfoto oben links (wie bei den anderen Teams),
+// darunter und rechts die Spieler, bis 4 pro Reihe, mittig.
+function teamSlots(photo, ids) {
+  const W = 0.095, H = 0.19, G = 0.014;
+  const out = [[photo, 0.035, 0.05, 0.2, 0.205]];
+  const left = ids.slice(0, 8), right = ids.slice(8);
+  [left, right].forEach((side, s) => {
+    const rows = []; for (let i = 0; i < side.length; i += 4) rows.push(side.slice(i, i + 4));
+    rows.forEach((row, r) => {
+      const width = row.length * W + (row.length - 1) * G, x0 = s * 0.5 + (0.5 - width) / 2;
+      row.forEach((id, k) => out.push([id, x0 + k * (W + G), 0.34 + r * 0.31, W, H]));
+    });
+  });
+  return out;
+}
+{
+  const at = SPREADS.findIndex((x) => x.image === 'spread11');
+  SPREADS.splice(at, 1,
+    { image: 'team_u18', title: 'U18', section: 11, kind: 'team:u18', slots: teamSlots(150, U18_IDS) },
+    { image: 'team_herren', title: 'Herren', section: 12, kind: 'team:herren', slots: teamSlots(151, HERREN_IDS) });
+}
+// Gold-Varianten liegen genau über dem normalen Feld (wie Holo)
+for (const sp of SPREADS) for (const t of [...sp.slots]) if (isAlbum(t[0]) && sp.kind !== 'special') sp.slots.push([t[0] + GOLDV, t[1], t[2], t[3], t[4]]);
+
 SPREADS.splice(SPREADS.length - 1, 0, ...EVENT_ORDER.map((ev) => ({ image: 'ev_' + ev, title: EVENT_TITLES[ev], section: -1, kind: 'ev:' + ev, slots: eventSlots(ev) })));
 
 export function sectionOf(id) {
@@ -78,7 +116,8 @@ export function spreadOf(id) {
 
 export function firstSpreadOfSection(i) {
   if (i <= 0) return 0;
-  return Math.max(0, SPREADS.findIndex((s) => s.section === i));
+  const k = SPREADS.findIndex((s) => s.section === i);
+  return k >= 0 ? k : Math.max(0, spreadOf(SECTIONS[i].range[0]));
 }
 
 export const CHALLENGES = [
@@ -88,7 +127,7 @@ export const CHALLENGES = [
   { id: 'streak-7', title: '7 Tage in Folge', detail: 'Öffne die App 7 Tage hintereinander.', reward: 150 },
   { id: 'dream-team', title: 'Traumteam komplett', detail: 'Stelle alle 6 Positionen auf.', reward: 50 },
   { id: 'half', title: 'Halbes Album', detail: '76 Sticker eingeklebt.', reward: 300 },
-  { id: 'complete', title: 'Album komplett', detail: 'Alle 151 Sticker eingeklebt.', reward: 1000 },
+  { id: 'complete', title: 'Album komplett', detail: `Alle ${TOTAL} Sticker eingeklebt.`, reward: 1000 },
   ...SECTIONS.map((s) => ({
     id: 'badge-' + s.id, title: 'Abzeichen ' + s.title, badge: true,
     detail: `Alle ${s.range[1] - s.range[0] + 1} Sticker eingeklebt.`, reward: 50,
@@ -104,7 +143,7 @@ export const WHEEL = [
 export const DREAM_POSITIONS = ['Torhüter', 'Verteidiger', 'Verteidiger', 'Stürmer', 'Stürmer', 'Stürmer'];
 
 export function isShiny(kind) {
-  return kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy'
+  return kind === 'goldv' || kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy'
     || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event' || kind === 'camp';
 }
 
@@ -116,7 +155,7 @@ for (const [holo, base] of Object.entries(HOLO_BASE)) {
 export const isHolo = (id) => id in HOLO_BASE;
 /** Welcher bewegte Effekt gehört zu diesem Sticker? (CSS: [data-fx]) */
 export function fxOf(id) {
-  if (GOLD_IDS.includes(id)) return 'gold';
+  if (GOLD_IDS.includes(id) || isGoldV(id)) return 'gold';
   if (id >= 156 && id <= 159) return 'fizzy';
   if (id === ONE_OF_ONE) return 'ultra';
   if (LEGEND_IDS.includes(id)) return 'legend';
@@ -126,4 +165,8 @@ export function fxOf(id) {
   return '';
 }
 /** Sondersticker-Seiten haben eigene Hintergruende (keine gedruckte Seite). */
-export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || String(kind).startsWith('ev:');
+export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || String(kind).startsWith('ev:') || String(kind).startsWith('team:');
+
+/** Alle Felder, die man ohne Überkleben füllen kann (ohne Holo-/Gold-Overlays) + die 12 freien Felder der Gold-Seite. */
+export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id));
+export const FIELD_TOTAL = FIELD_IDS.length + GOLD_FREE.length;

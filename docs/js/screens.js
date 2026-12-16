@@ -1,10 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797233195';
-import { rpc, signOut } from './sb.js?v=1797233195';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797233195';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797233195';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS } from './data.js?v=1797233195';
-import { spreadUrl, fill } from './images.js?v=1797233195';
-import { marketPanel } from './extras.js?v=1797233195';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797416936';
+import { rpc, signOut } from './sb.js?v=1797416936';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797416936';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797416936';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS } from './data.js?v=1797416936';
+import { spreadUrl, fill } from './images.js?v=1797416936';
+import { marketPanel } from './extras.js?v=1797416936';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -448,7 +448,7 @@ export function dreamScreen(nav) {
 // ================================================================ Urkunde
 export function certScreen(nav) {
   const root = h('div.screen.with-tabs');
-  const pct = Math.round((pastedCount() / TOTAL) * 100);
+  const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
   const name = (S.profile && S.profile.display_name) || 'Sammler/in';
   root.append(header('Urkunde', { back: () => nav('more'), right: h('button.btn.ghost.small', { onclick: () => print() }, 'Drucken') }),
     h('div.page.scroll', { style: { display: 'grid', placeItems: 'center' } },
@@ -457,7 +457,7 @@ export function certScreen(nav) {
         h('div.display', { style: { fontSize: '54px', color: '#b83d00', margin: '8px 0' } }, 'Sammler-Urkunde'),
         h('div', {}, 'Das Grizzlys-Stickeralbum 2026/27 von'),
         h('div.display', { style: { fontSize: '40px', margin: '10px 0' } }, name),
-        h('div', { style: { fontSize: '18px' } }, `${pastedCount()} von ${TOTAL} Stickern eingeklebt (${pct}%)`),
+        h('div', { style: { fontSize: '18px' } }, `${fieldCount()} von ${FIELD_TOTAL} Feldern gefüllt (${pct}%)`),
         h('div', { style: { marginTop: '6px' } }, `Level ${level()} · ${levelTitle()} · ${BONUS_IDS.filter(isPasted).length} Spezial-Sticker`),
         h('div', { style: { marginTop: '22px', fontSize: '12px' } }, new Date().toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }), ' · Hopp Grizzlys!'))));
   return root;
@@ -506,7 +506,7 @@ export function moreScreen(nav) {
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797233195').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797416936').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }
