@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797420088';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE } from './data.js?v=1797420088';
-import { drawCard, drawCamp } from './cards.js?v=1797420088';
+import { downloadImage } from './sb.js?v=1797429613';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE } from './data.js?v=1797429613';
+import { drawCard, drawCamp } from './cards.js?v=1797429613';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -137,7 +137,10 @@ for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo',
 // Gold-Varianten: aus dem normalen Foto (gedrucktes Album) bzw. dem RudelCheck-Porträt (U18/Herren)
 for (const b of ALBUM_IDS) SPECIAL_SRC[b + GOLDV] = b <= 151
   ? { kind: 'goldv', base: b, src: `stickers/${String(b).padStart(3, '0')}.jpg` }
-  : { kind: 'goldv', base: b, src: `rc/${b}.jpg`, crop: [0.15, 0.02, 0.7, 0.98] };
+  : b === 301 ? { kind: 'goldv', base: b, pair: ['rc2/301a.jpg', 'rc2/301b.jpg'] }
+  : { kind: 'goldv', base: b, src: `rc2/${b}.jpg`, crop: [0.15, 0.02, 0.7, 0.98] };
+// Raphael Moor 1/1: Porträt aus RudelCheck, eigenes Design
+SPECIAL_SRC[176] = { kind: 'ultra176', src: 'rc2/raphael.jpg' };
 const FIZZY_FILES = ['jarin', 'levin', 'joris'];
 
 async function loadPath(path) {
@@ -167,6 +170,16 @@ function specialUrl(id, meta) {
           c = drawCard(NEW[def.kind], cut, { name: parts[0] || '', last: parts.slice(1).join(' '), team });
           return canvasUrl(c, 'image/webp');
         }
+      }
+      if (def.kind === 'ultra176') {
+        const base = await loadPath(def.src);
+        if (!base) return null;
+        return canvasUrl(drawRaphael(base));
+      }
+      if (def.kind === 'goldv' && def.pair) {
+        const [a, b] = await Promise.all(def.pair.map(loadPath));
+        if (!a || !b) return null;
+        return canvasUrl(drawGoldLand(pairPhoto(a, b, 443, 245), name));
       }
       if (def.kind === 'goldv') {
         const base = await loadPath(def.src);
@@ -1463,7 +1476,12 @@ function teamUrl(id, meta) {
   if (!cache.has(key)) {
     cache.set(key, (async () => {
       if (meta && meta.has_image === false) return null;
-      const img = await loadPath(`rc/${id}.jpg`);
+      if (id === 301) {                                  // U18-Trainerkarte: zwei Trainer, quer
+        const [a, b] = await Promise.all([loadPath('rc2/301a.jpg'), loadPath('rc2/301b.jpg')]);
+        if (!a || !b) return null;
+        return canvasUrl(drawTeamCoachLand(a, b, id, meta));
+      }
+      const img = await loadPath(`rc2/${id}.jpg`);
       if (!img) return null;
       return canvasUrl(drawTeamSticker(img, id, meta));
     })().catch(() => { cache.delete(key); return null; }));
@@ -1506,7 +1524,7 @@ function drawTeamSticker(img, id, meta) {
   let g = ctx.createLinearGradient(BAND, 0, BAND + 10, 0); g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(BAND, 0, 10, PH);
   // Teamname senkrecht im Streifen (von unten nach oben)
-  const team = id <= 320 ? 'U18 GROSSFELD' : 'HERREN';
+  const team = (id <= 320 ? 'U18 GROSSFELD' : 'HERREN') + (id === 321 ? ' · TRAINER' : '');
   ctx.save(); ctx.translate(BAND / 2 + 9, PH - 16); ctx.rotate(-Math.PI / 2);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111';
   let tp = 30; const tf = (p) => `900 ${p}px "Arial Narrow", "Helvetica Neue Condensed", ${SYS}`;
@@ -1557,12 +1575,34 @@ function drawGoldLand(base, name) {
   return c;
 }
 
-/** Hintergrund U18- und Herren-Seite: dunkle Halle, orange Linien, Titel. */
-function drawTeamPage(team, ctx, Wd, Hd) {
+/** Hintergrundfoto der U18- bzw. Herren-Seite (privat gespeichert). */
+const TEAM_BG_FOCUS = { u18: 0.27, herren: 0.42 };
+export function teamBg(team) {
+  const key = 'teambg:' + team;
+  if (!cache.has(key)) cache.set(key, loadPath(`rc2/bg_${team}.jpg`).catch(() => null));
+  return cache.get(key);
+}
+
+/** Hintergrund U18- und Herren-Seite: Teamfoto in der Halle (abgedunkelt), orange Linien, Titel. */
+export function drawTeamPage(team, ctx, Wd, Hd, photo) {
   const u = Hd / 340, half = Wd / 2;
   let g = ctx.createLinearGradient(0, 0, Wd, Hd);
   g.addColorStop(0, '#17110c'); g.addColorStop(0.5, '#0e0b09'); g.addColorStop(1, '#1b120a');
   ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+  if (photo) {
+    const sw = photo.naturalWidth || photo.width, sh = photo.naturalHeight || photo.height;
+    const want = Wd / Hd; let cw = sw, ch = sw / want; if (ch > sh) { ch = sh; cw = sh * want; }
+    const cx = (sw - cw) / 2, cy = Math.max(0, Math.min(sh - ch, sh * (TEAM_BG_FOCUS[team] || 0.4) - ch / 2));
+    ctx.save(); ctx.filter = 'saturate(1.1) contrast(1.05)';
+    ctx.drawImage(photo, cx, cy, cw, ch, 0, 0, Wd, Hd); ctx.restore();
+    // abdunkeln, damit die Sticker gut sichtbar bleiben
+    g = ctx.createLinearGradient(0, 0, 0, Hd);
+    g.addColorStop(0, 'rgba(10,7,4,.55)'); g.addColorStop(0.3, 'rgba(10,7,4,.62)'); g.addColorStop(1, 'rgba(10,7,4,.82)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+    g = ctx.createRadialGradient(Wd / 2, Hd * 0.45, Hd * 0.2, Wd / 2, Hd * 0.45, Wd * 0.7);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+  }
   // diagonale orange Streifen
   ctx.save();
   for (let i = -4; i < 14; i++) {
@@ -1585,14 +1625,14 @@ function drawTeamPage(team, ctx, Wd, Hd) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = `italic 900 ${Math.round(40 * u)}px "Arial Narrow", ${SYS}`;
   ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,107,0,.7)'; ctx.shadowBlur = 18 * u;
-  ctx.fillText(title, Wd * 0.255, 46 * u); ctx.shadowBlur = 0;
+  const tx = half + 0.035 * Wd;
+  ctx.fillText(title, tx, 52 * u); ctx.shadowBlur = 0;
   ctx.font = `italic 900 ${Math.round(15 * u)}px "Arial Narrow", ${SYS}`;
-  ctx.fillStyle = '#ff8a1f'; ctx.fillText('GROSSFELD', Wd * 0.257, 63 * u);
+  ctx.fillStyle = '#ff8a1f'; ctx.fillText('GROSSFELD', tx + 2 * u, 69 * u);
   ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
-  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('GRIZZLYS · SAISON 26/27', Wd * 0.257, 76 * u);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('SAISON 26/27 · ' + (team === 'u18' ? 'NACHWUCHS' : 'DAS FANIONTEAM'), tx + 2 * u, 82 * u, Wd - tx - 16 * u);
   // rechts oben
-  ctx.textAlign = 'right';
-  ctx.fillText(team === 'u18' ? 'NACHWUCHS GROSSFELD' : 'DAS FANIONTEAM', Wd - 18 * u, 24 * u);
+
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   // feine Mittellinie
   ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(half - 1, 0, 2, Hd);
@@ -1610,4 +1650,120 @@ function drawTeamEmpty(ctx, m, X, Y, SW, SH, u) {
   while (px > 4 && ctx.measureText(cap).width > SW - 6 * u) { px -= 0.5; ctx.font = `900 ${px}px ${SYS}`; }
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(cap, X + SW / 2, Y + SH / 2 + 10 * u);
   ctx.restore();
+}
+
+
+/** Zwei Porträts nebeneinander (für quere Trainerkarten). */
+function pairPhoto(a, b, w, h) {
+  const [c, ctx] = canvas(w, h);
+  const half = w / 2;
+  for (const [img, x] of [[a, 0], [b, half]]) {
+    const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+    const want = half / h; let cw = sw, ch = sw / want; if (ch > sh) { ch = sh; cw = sh * want; }
+    ctx.drawImage(img, (sw - cw) / 2, Math.max(0, Math.min(sh - ch, sh * 0.02)), cw, ch, x, 0, half, h);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(half - 1.5, 0, 3, h);
+  return c;
+}
+
+/** U18-Trainerkarte quer: gleicher Stil wie die Spieler (oranger Rand, Name unten), zwei Trainer. */
+function drawTeamCoachLand(a, b, id, meta) {
+  const LW = H, LH = W;                       // quer: 471 x 341
+  const [c, ctx] = canvas(LW, LH);
+  const OR = 'rgb(234,81,31)', BAND = 60, PH = 245;
+  ctx.fillStyle = OR; ctx.fillRect(0, 0, LW, LH);
+  ctx.drawImage(pairPhoto(a, b, LW - BAND, PH), BAND, 0, LW - BAND, PH);
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = 'rgb(150,45,10)';
+  const rnd = lcg(id * 17 + 3);
+  for (let k = 0; k < 8; k++) { ctx.save(); ctx.translate(rnd() * LW, PH + 15 + rnd() * 70); ctx.rotate(-0.5); ctx.fillRect(-60, -3, 120 + rnd() * 80, 4 + rnd() * 5); ctx.restore(); }
+  ctx.restore();
+  let g = ctx.createLinearGradient(BAND, 0, BAND + 10, 0); g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(BAND, 0, 10, PH);
+  // Band links: U18 · TRAINER
+  ctx.save(); ctx.translate(BAND / 2 + 8, PH - 10); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111';
+  ctx.font = `900 24px "Arial Narrow", ${SYS}`; if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
+  ctx.fillText('U18 · TRAINER', 0, 0); ctx.restore();
+  // Nummer
+  ctx.fillStyle = '#fff'; rr(ctx, LW - 62, 16, 44, 34, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#111'; ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 16px ${SYS}`; ctx.fillText(String(id), LW - 40, 33.5);
+  // Namen unter dem jeweiligen Foto
+  const names = ((meta && (meta.full_name || meta.caption)) || '').split('/').map((x) => x.trim());
+  const colW = (LW - BAND) / 2;
+  names.slice(0, 2).forEach((full, i) => {
+    const parts = full.split(/\s+/), first = (parts[0] || '').toUpperCase(), last = parts.slice(1).join(' ').toUpperCase();
+    const x = BAND + i * colW + 12;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#111';
+    let px = 38; const nf = (p) => `900 ${p}px "Arial Narrow", ${SYS}`; ctx.font = nf(px);
+    while (px > 18 && ctx.measureText(first).width > colW - 20) { px--; ctx.font = nf(px); }
+    ctx.fillText(first, x, PH + 44);
+    ctx.font = `600 13px ${SYS}`; ctx.fillText(last, x + 1, PH + 70);
+  });
+  return c;
+}
+
+/** Raphael Moor 1/1: schwarzes Chrom, Lichtstrahlen, Serienstempel. */
+function drawRaphael(img) {
+  const [c, ctx] = canvas(W, H);
+  // Grund: tiefschwarz mit eisblauem Kern
+  let g = ctx.createRadialGradient(W / 2, H * 0.36, 10, W / 2, H * 0.4, H * 0.75);
+  g.addColorStop(0, '#2b4a66'); g.addColorStop(0.35, '#0e1824'); g.addColorStop(1, '#030407');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Strahlen
+  ctx.save(); ctx.translate(W / 2, H * 0.36); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 28; i++) {
+    ctx.rotate(Math.PI * 2 / 28);
+    const rg = ctx.createLinearGradient(0, 0, 0, -H); rg.addColorStop(0, i % 2 ? 'rgba(150,220,255,.20)' : 'rgba(255,200,120,.14)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -H); ctx.lineTo(14, -H); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // riesige 1/1 im Hintergrund
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = 0.13;
+  ctx.font = `italic 900 210px "Arial Narrow", ${SYS}`; ctx.fillStyle = '#bfe9ff'; ctx.fillText('1/1', W / 2, H * 0.38); ctx.restore();
+  // Porträt im Sechseck mit Glow
+  const R = 118, cx = W / 2, cy = H * 0.39;
+  const hex = () => { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); } ctx.closePath(); };
+  ctx.save(); ctx.shadowColor = 'rgba(140,215,255,.95)'; ctx.shadowBlur = 34; hex(); ctx.fillStyle = '#0a121b'; ctx.fill(); ctx.restore();
+  ctx.save(); hex(); ctx.clip();
+  const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height, s0 = Math.min(sw, sh);
+  ctx.filter = 'contrast(1.12) saturate(1.08)';
+  ctx.drawImage(img, (sw - s0) / 2, Math.max(0, (sh - s0) * 0.1), s0, s0, cx - R * 1.02, cy - R * 1.12, R * 2.04, R * 2.04);
+  ctx.filter = 'none';
+  g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(200,240,255,.22)'); g.addColorStop(0.65, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  ctx.restore();
+  // Chromrahmen ums Sechseck
+  g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  g.addColorStop(0, '#f4fbff'); g.addColorStop(0.3, '#7fb6d6'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.7, '#5d8fb0'); g.addColorStop(1, '#e8f6ff');
+  ctx.lineWidth = 7; ctx.strokeStyle = g; hex(); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,190,90,.9)'; ctx.save(); ctx.translate(cx, cy); ctx.scale(1.06, 1.06); ctx.translate(-cx, -cy); hex(); ctx.stroke(); ctx.restore();
+  // Funken
+  const rnd = lcg(176);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 70; k++) { const x = rnd() * W, y = rnd() * H * 0.75, r = 0.6 + rnd() * 1.8; if (Math.hypot(x - cx, y - cy) < R + 6) continue; ctx.fillStyle = `rgba(${rnd() > 0.5 ? '190,235,255' : '255,210,140'},${0.4 + rnd() * 0.6})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.restore();
+  // Name
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `italic 900 20px "Arial Narrow", ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
+  ctx.fillStyle = '#9fd8ff'; ctx.fillText('RAPHAEL', W / 2 + 3, H - 118);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
+  ctx.font = `italic 900 62px "Arial Narrow", ${SYS}`;
+  g = ctx.createLinearGradient(0, H - 170, 0, H - 60); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#bfe6ff'); g.addColorStop(0.55, '#6a9ec2'); g.addColorStop(1, '#eaf7ff');
+  ctx.fillStyle = g; ctx.shadowColor = 'rgba(120,200,255,.8)'; ctx.shadowBlur = 16; ctx.fillText('MOOR', W / 2, H - 66); ctx.shadowBlur = 0;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+  ctx.font = `800 11px ${SYS}`; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText('HERREN · TRAINER · GRIZZLYS', W / 2 + 1, H - 44);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  // Serienstempel oben
+  ctx.save(); ctx.translate(W - 64, 52); ctx.rotate(-0.18);
+  ctx.fillStyle = '#ffb648'; rr(ctx, -44, -20, 88, 40, 8); ctx.fill();
+  ctx.fillStyle = '#120a00'; ctx.font = `italic 900 26px "Arial Narrow", ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('1 / 1', 0, 1);
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.font = `900 11px ${SYS}`; ctx.fillStyle = '#9fd8ff'; if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+  ctx.fillText('ONE OF ONE', 20, 34); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  // Aussenrahmen Chrom
+  g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#eaf7ff'); g.addColorStop(0.25, '#5d8fb0'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.75, '#3f6f90'); g.addColorStop(1, '#dff3ff');
+  ctx.lineWidth = 10; ctx.strokeStyle = g; rr(ctx, 5, 5, W - 10, H - 10, 16); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,180,80,.8)'; rr(ctx, 13, 13, W - 26, H - 26, 11); ctx.stroke();
+  return c;
 }

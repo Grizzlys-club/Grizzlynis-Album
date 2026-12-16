@@ -147,7 +147,7 @@ def handle(route, request):
         folder, file = name.split("/", 1)
         PRIV = "/home/claude/private"
         if folder == "cut": src = os.path.join(PRIV, "cut3", file)
-        elif folder == "rc": src = os.path.join(PRIV, "rc", file)
+        elif folder in ("rc", "rc2"): src = os.path.join(PRIV, folder, file)
         elif folder == "camp": src = os.path.join(PRIV, "camp", "camp_bg.jpg" if file == "bg.jpg" else "camp_%02d.jpg" % (int(file[:3]) - 259))
         elif name == "spreads/camp.jpg": src = "/mnt/user-data/outputs/up/spread_camp.jpg"
         else: src = os.path.join(MEDIA, {"stickers": "Stickers", "spreads": "Spreads", "specials": "Specials"}[folder], file)
@@ -180,6 +180,7 @@ def seed_images():
     names += [f"cut/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/cut3/*.webp")]
     names += [f"camp/{i}.jpg" for i in range(260, 272)] + ["camp/bg.jpg", "spreads/camp.jpg"]
     names += [f"rc/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/rc/*.jpg")]
+    names += [f"rc2/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/rc2/*.jpg")]
     sql("delete from storage.objects; insert into storage.objects(bucket_id, name) values " + ",".join(f"('album','{n}')" for n in names) + ";")
 
 

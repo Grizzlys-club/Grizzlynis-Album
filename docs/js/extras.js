@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797420088';
-import { rpc } from './sb.js?v=1797420088';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797420088';
-import { header, stickerThumb } from './components.js?v=1797420088';
-import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797420088';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797429613';
+import { rpc } from './sb.js?v=1797429613';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797429613';
+import { header, stickerThumb } from './components.js?v=1797429613';
+import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797429613';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {
@@ -44,7 +44,7 @@ export const BADGES = [
   ['🌈', 'Holo-Held', 'Ein Holo-Teamfoto', () => [Math.min(1, has(HOLO_IDS)), 1]],
   ['🔥', 'Legenden-Fan', 'Eine Legende eingeklebt', () => [Math.min(1, has(LEGEND_IDS)), 1]],
   ['💎', 'Ultra-selten', 'Raphael Moor gezogen (1 von 2000)', () => [has([ONE_OF_ONE]), 1]],
-  ['🎄', 'Weihnachts-Sammler', 'Alle Weihnachts-Sticker', () => [has(EVENT_IDS.weihnachten), 3]],
+  ['🎁', 'Kalender-Fan', '10 Kalender-Türchen geöffnet', () => [Math.min(S.state.calOpened || 0, 10), 10]],
   ['📅', 'Treue Woche', '7 Tage in Folge', () => [Math.min(7, S.state.streak), 7]],
   ['🗓️', 'Treuer Grizzly', '30 Tage in Folge', () => [Math.min(30, S.state.streak), 30]],
   ['🚀', 'Level 10', 'Erreiche Level 10', () => [Math.min(10, level()), 10]],

@@ -1,10 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797420088';
-import { rpc, signOut } from './sb.js?v=1797420088';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797420088';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797420088';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797420088';
-import { spreadUrl, fill } from './images.js?v=1797420088';
-import { marketPanel } from './extras.js?v=1797420088';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797429613';
+import { rpc, signOut } from './sb.js?v=1797429613';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797429613';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797429613';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797429613';
+import { spreadUrl, fill } from './images.js?v=1797429613';
+import { marketPanel } from './extras.js?v=1797429613';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -38,7 +38,6 @@ export function stickersScreen(nav) {
     parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, all: FIZZY_IDS, kicker: 'Fizzy Bros', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
     parts.push({ title: 'Holo-Teamfotos', idx: -2, range: null, all: HOLO_IDS, kicker: 'Über das echte Teamfoto kleben', ids: ids.filter((i) => HOLO_IDS.includes(i)) });
     parts.push({ title: 'Legenden & Ultra', idx: -3, range: null, all: [...LEGEND_IDS, ONE_OF_ONE], kicker: 'Mega selten', ids: ids.filter((i) => LEGEND_IDS.includes(i) || i === ONE_OF_ONE) });
-    parts.push({ title: 'Event-Sticker', idx: -4, range: null, all: ALL_EVENT_IDS, kicker: 'Bei Events · danach selten in Päckli', ids: ids.filter((i) => ALL_EVENT_IDS.includes(i)) });
     return h('div.sgroups', {}, parts.filter((p) => p.ids.length).map((p) => {
       const all = p.all.length;
       const have = p.idx >= 0 ? ownedIn(p.idx) : p.all.filter(isPasted).length;
@@ -506,7 +505,7 @@ export function moreScreen(nav) {
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797420088').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797429613').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

@@ -1,12 +1,13 @@
 // Album-Aufbau (aus dem gedruckten Album berechnet). Enthaelt KEINE Namen:
 // die Beschriftungen kommen nur fuer freigegebene Konten aus der Datenbank.
 
-/** Normale Album-Sticker: 1-151 (gedrucktes Album) und 301-399 (U18 und Herren). */
+/** Normale Album-Sticker: 1-151 (gedrucktes Album), 301-313 (U18) und 321-335 (Herren). */
 /** Entfernte Sticker (kein Foto vorhanden): Feld bleibt mit Club-Logo belegt, zählt nicht, kommt nicht in Päckli. */
-export const REMOVED_IDS = [11, 332];
-export const isAlbum = (id) => ((id >= 1 && id <= 151) || (id >= 301 && id <= 399)) && !REMOVED_IDS.includes(id);
-export const U18_IDS = Array.from({ length: 16 }, (_, i) => 301 + i);
-export const HERREN_IDS = Array.from({ length: 13 }, (_, i) => 321 + i).filter(isAlbum);
+export const REMOVED_IDS = [11];
+export const isAlbum = (id) => ((id >= 1 && id <= 151) || (id >= 301 && id <= 313) || (id >= 321 && id <= 335)) && !REMOVED_IDS.includes(id);
+// Reihenfolge wie bei den anderen Teams: Trainerkarte, dann Torhüter, dann Spieler
+export const U18_IDS = Array.from({ length: 13 }, (_, i) => 301 + i);
+export const HERREN_IDS = Array.from({ length: 15 }, (_, i) => 321 + i);
 export const ALBUM_IDS = [...Array.from({ length: 151 }, (_, i) => i + 1), ...U18_IDS, ...HERREN_IDS].filter(isAlbum);
 export const TOTAL = ALBUM_IDS.length;
 /** Gold-Variante: Nummer + 1000, liegt genau über dem normalen Feld. */
@@ -26,8 +27,8 @@ export const SECTIONS = [
   { id: 'u16-faellanda', title: 'U16 Fällandä', range: [109, 123] },
   { id: 'u16-schwerzi', title: 'U16 Schwerzi', range: [124, 149] },
   { id: 'grossfeld', title: 'Grossfeld', range: [150, 151] },
-  { id: 'u18', title: 'U18', range: [301, 316] },
-  { id: 'herren', title: 'Herren', range: [321, 333] },
+  { id: 'u18', title: 'U18', range: [301, 313] },
+  { id: 'herren', title: 'Herren', range: [321, 335] },
 ];
 
 // Fizzy Bros und die zwei Gold-Trainer (Ausschnitte). Die übrigen alten Gold-Sticker sind jetzt Gold-Varianten.
@@ -43,12 +44,13 @@ export const LEGEND_IDS = [190, 191, 192, 193, 194, 195, 196, 197, 198];
 export const ONE_OF_ONE = 176;
 // Spieler-Event-Sticker: [Event-Nummer, normaler Spieler-Sticker] (Foto und Name kommen vom Spieler-Sticker)
 export const EVENT_PLAYERS = {'weihnachten': [[210, 13], [211, 32], [212, 40], [213, 61], [214, 72], [215, 82], [216, 97], [217, 112], [218, 147], [219, 15], [220, 25], [221, 39]], 'ostern': [[222, 56], [223, 67], [224, 91], [225, 107], [226, 118], [227, 145]], 'fasnacht': [[234, 101], [235, 123], [236, 132], [237, 12], [238, 27], [239, 46]], 'turnier': [[240, 51], [241, 68], [242, 83], [243, 104], [244, 119], [245, 148]], 'sommer': [[246, 10], [247, 33], [248, 41], [249, 59], [250, 76], [251, 87]]};
-export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'turnier', 'ostern', 'sommer'];
+export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'ostern', 'sommer'];
 const EVENT_BASE = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], fasnacht: [200, 201, 202], turnier: [203, 204, 205], sommer: [206, 207, 208] };
 export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, [...EVENT_BASE[e], ...EVENT_PLAYERS[e].map((x) => x[0])]]));
 export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
 export const CAMP_IDS = [260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271];
-export const EXTRA_IDS = [...CAMP_IDS, ...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE, ...ALL_EVENT_IDS];
+// Event-Sticker gibt es nicht mehr (ersetzt durch den Event-Kalender)
+export const EXTRA_IDS = [...CAMP_IDS, ...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE];
 /** Alle Sticker, die nicht im normalen Album (1-151) sind. */
 export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS, ...GOLDV_IDS];
 
@@ -83,10 +85,11 @@ function eventSlots(ev) {
   return slots;
 }
 // U18 und Herren: gezeichnete Seiten direkt nach der U16. Teamfoto oben links (wie bei den anderen Teams),
-// darunter und rechts die Spieler, bis 4 pro Reihe, mittig.
-function teamSlots(photo, ids) {
+// daneben die Trainerkarte, darunter und rechts Torhüter und Spieler, bis 4 pro Reihe, mittig.
+function teamSlots(photo, coach, landscapeCoach, ids) {
   const W = 0.095, H = 0.19, G = 0.014;
   const out = [[photo, 0.035, 0.05, 0.2, 0.205]];
+  out.push(landscapeCoach ? [coach, 0.265, 0.05, 0.2, 0.205] : [coach, 0.3, 0.058, W, H]);
   const left = ids.slice(0, 8), right = ids.slice(8);
   [left, right].forEach((side, s) => {
     const rows = []; for (let i = 0; i < side.length; i += 4) rows.push(side.slice(i, i + 4));
@@ -100,13 +103,13 @@ function teamSlots(photo, ids) {
 {
   const at = SPREADS.findIndex((x) => x.image === 'spread11');
   SPREADS.splice(at, 1,
-    { image: 'team_u18', title: 'U18', section: 11, kind: 'team:u18', slots: teamSlots(150, U18_IDS) },
-    { image: 'team_herren', title: 'Herren', section: 12, kind: 'team:herren', slots: teamSlots(151, HERREN_IDS) });
+    { image: 'team_u18', title: 'U18', section: 11, kind: 'team:u18', slots: teamSlots(150, 301, true, U18_IDS.slice(1)) },
+    { image: 'team_herren', title: 'Herren', section: 12, kind: 'team:herren', slots: teamSlots(151, 321, false, HERREN_IDS.slice(1)) });
 }
 // Gold-Varianten liegen genau über dem normalen Feld (wie Holo)
 for (const sp of SPREADS) for (const t of [...sp.slots]) if (isAlbum(t[0]) && sp.kind !== 'special') sp.slots.push([t[0] + GOLDV, t[1], t[2], t[3], t[4]]);
 
-SPREADS.splice(SPREADS.length - 1, 0, ...EVENT_ORDER.map((ev) => ({ image: 'ev_' + ev, title: EVENT_TITLES[ev], section: -1, kind: 'ev:' + ev, slots: eventSlots(ev) })));
+// (Event-Seiten gibt es nicht mehr: Events haben jetzt einen Kalender mit Türchen)
 
 export function sectionOf(id) {
   return SECTIONS.findIndex((s) => id >= s.range[0] && id <= s.range[1]);

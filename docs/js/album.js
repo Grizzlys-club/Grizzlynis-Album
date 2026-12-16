@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797420088';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797420088';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797420088';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty } from './images.js?v=1797420088';
-import { rpc } from './sb.js?v=1797420088';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797420088';
-import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797420088';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797429613';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797429613';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797429613';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, drawTeamPage } from './images.js?v=1797429613';
+import { rpc } from './sb.js?v=1797429613';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797429613';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797429613';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -95,11 +95,18 @@ function specialBg(sp) {
   const c = h('canvas.bg', { width: Wd, height: Hd });
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
   const ctx = c.getContext('2d');
-  drawPageBg(sp.kind, ctx, Wd, Hd);
   const u = Hd / 340;
-  for (const [id, x, y, w, hh] of sp.slots) {
-    if (isGoldV(id) || isHolo(id)) continue;      // Overlays haben kein eigenes leeres Feld
-    drawPageEmpty(sp.kind, meta(id), x * Wd, y * Hd, w * Wd, hh * Hd, u)(ctx);
+  const empties = () => {
+    for (const [id, x, y, w, hh] of sp.slots) {
+      if (isGoldV(id) || isHolo(id)) continue;      // Overlays haben kein eigenes leeres Feld
+      drawPageEmpty(sp.kind, meta(id), x * Wd, y * Hd, w * Wd, hh * Hd, u)(ctx);
+    }
+  };
+  drawPageBg(sp.kind, ctx, Wd, Hd);
+  empties();
+  if (String(sp.kind).startsWith('team:')) {        // Teamfoto als Hintergrund, sobald geladen
+    const team = sp.kind.slice(5);
+    teamBg(team).then((img) => { if (img) { drawTeamPage(team, ctx, Wd, Hd, img); empties(); } });
   }
   return c;
 }
@@ -157,7 +164,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797420088').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797429613').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

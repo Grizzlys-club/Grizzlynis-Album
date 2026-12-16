@@ -376,7 +376,22 @@ expect("Admin mit 2FA: Admin-Statistik", True, "select public.admin_fun_stats() 
 run("update public.events set ends = private.today() - 1 where id = 'weihnachten';")
 o = run(f"select count(*) from (select jsonb_array_elements(private.deal('{carol}', false)) c from generate_series(1, 300)) z join public.stickers s on s.id = (z.c->>'id')::int where s.event_id is not null;")[1]
 run("update public.events set ends = '2026-12-31' where id = 'weihnachten';")
-print("     vergangene Event-Sticker in 300 Päckli:", o, "(soll etwa 25)"); assert 5 <= int(o) <= 60, o
+print("     Event-Sticker in 300 Päckli:", o, "(soll 0: es gibt keine Event-Sticker mehr)"); assert int(o) == 0, o
+
+print("\n== 015: U18/Herren neu, Event-Kalender ==")
+expect("Album hat 178 Sticker", True, "select private.album_count() = 178;")
+expect("Nr. 314-316 gibt es nicht mehr", True, "select not private.is_album(314) and not private.is_album(316) and private.is_album(335) and private.is_album(301);")
+expect("Päckli geben nie 314-316", True, "select count(*) = 0 from generate_series(1, 5000) g where private.random_album() between 314 and 320;")
+expect("anon: Kalender", False, "select public.calendar_state();", role="anon")
+expect("Kalender für Freigegebene", True, "select (public.calendar_state()->>'len')::int = 24;", role="authenticated", sub=carol)
+expect("Türchen 1 öffnen", True, "select jsonb_array_length(public.calendar_open(1)->'rewards') = 1;", role="authenticated", sub=carol)
+expect("Türchen 1 nicht doppelt", False, "select public.calendar_open(1);", role="authenticated", sub=carol)
+expect("Türchen in der Zukunft gesperrt", False, "select public.calendar_open(24);", role="authenticated", sub=carol)
+expect("Türchen 0 gesperrt", False, "select public.calendar_open(0);", role="authenticated", sub=carol)
+expect("Kind (nicht freigegeben): Kalender", False, "select public.calendar_open(2);", role="authenticated", sub=bob)
+expect("Pass Stufe 8: 2 Sticker statt Event", True, "select private.pass_plan(8) = 'sticker2' and private.pass_plan(18) = 'sticker2';")
+expect("keine Event-Sticker mehr wählbar", True, "select count(*) = 0 from public.stickers where event_id is not null and kind <> 'retired';")
+expect("Turnier ist weg", True, "select not exists (select 1 from public.events where id = 'turnier');")
 
 o = _o_saved
 

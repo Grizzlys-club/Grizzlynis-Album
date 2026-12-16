@@ -1,10 +1,10 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1797420088';
-import { rpc } from './sb.js?v=1797420088';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1797420088';
-import { header, stickerThumb, firstTip } from './components.js?v=1797420088';
-import { ALBUM_IDS, SECTIONS, sectionOf } from './data.js?v=1797420088';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1797429613';
+import { rpc } from './sb.js?v=1797429613';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1797429613';
+import { header, stickerThumb, firstTip } from './components.js?v=1797429613';
+import { ALBUM_IDS, SECTIONS, sectionOf } from './data.js?v=1797429613';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {

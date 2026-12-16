@@ -1,9 +1,9 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1797420088';
-import { rpc } from './sb.js?v=1797420088';
-import { S, apply, meta } from './store.js?v=1797420088';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797420088';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1797429613';
+import { rpc } from './sb.js?v=1797429613';
+import { S, apply, meta } from './store.js?v=1797429613';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797429613';
 
 const KEY = 'grz.notify';
 export const TYPES = [
@@ -112,7 +112,7 @@ export function startWatching() {
       // Nur das Wichtige: Angebote an mich, Duelle, angenommene Tausche, Event-Start
       if (st.incoming > prev.incoming) push('trade', 'Neues Tausch-Angebot! ⇄', 'Jemand möchte mit dir tauschen.', 'trade');
       if ((st.duelTurn || 0) > prev.duel) push('trade', '⚔️ Quiz-Duell', 'Du bist dran!', 'duel');
-      if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Jetzt gibt es Event-Sticker in den Päckli.', 'packs');
+      if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Der Event-Kalender ist offen – jeden Tag ein Türchen!', 'packs');
       last = { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
       apply(st);
       const trades = await rpc('my_trades');

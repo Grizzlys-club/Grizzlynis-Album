@@ -850,3 +850,40 @@ body { background: var(--bg); }
 .tip-box { width: min(460px, 100%); display: grid; gap: 10px; justify-items: center; text-align: center; }
 .tip-ic { font-size: 44px; line-height: 1; }
 .tip-list { text-align: left; display: grid; gap: 8px; margin: 0; padding-left: 20px; font: 600 14px/1.4 system-ui; }
+
+/* ---------- Event-Kalender ---------- */
+.cal-wrap { display: flex; flex-direction: column; gap: 14px; padding: 12px max(16px, var(--safe-r)) 24px max(16px, var(--safe-l)); overflow-y: auto; }
+.cal-door.big { background: linear-gradient(150deg, #ffcf4d, #c47a00); }
+.cal-door.big .cal-no { color: #2a1600; text-shadow: none; }
+.cal-head { display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden; flex: none;
+  background: linear-gradient(120deg, var(--door2), #120d0a 70%); border: 1px solid rgba(255,255,255,.12); }
+.cal-head.snow::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 60%, #fff, transparent),
+  radial-gradient(2px 2px at 45% 80%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 20%, #fff, transparent),
+  radial-gradient(1px 1px at 10% 75%, #fff, transparent), radial-gradient(2px 2px at 60% 15%, #fff, transparent);
+  animation: calsnow 9s linear infinite; }
+@keyframes calsnow { from { background-position: 0 -60px; } to { background-position: 0 60px; } }
+.cal-ic { font-size: 46px; line-height: 1; filter: drop-shadow(0 0 12px var(--glow)); }
+.cal-empty { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 34px 20px; }
+.cal-grid { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.cal-door { position: relative; aspect-ratio: 1; border: 0; border-radius: 12px; cursor: pointer; color: #fff; overflow: hidden;
+  background: linear-gradient(150deg, var(--door), var(--door2)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.14), 0 6px 14px rgba(0,0,0,.4);
+  display: grid; place-items: center; transition: transform .15s; font: inherit; }
+.cal-door::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 10px; transform: translateX(-50%); background: rgba(255,215,120,.85); }
+.cal-door::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 10px; transform: translateY(-50%); background: rgba(255,215,120,.85); }
+.cal-door:hover:not(.locked) { transform: translateY(-2px) scale(1.03); }
+.cal-no { position: absolute; left: 8px; top: 6px; z-index: 2; font: italic 900 24px/1 "Arial Narrow", system-ui; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.cal-bow, .cal-lock { position: relative; z-index: 2; font-size: 30px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+.cal-lock { font-size: 20px; opacity: .8; }
+.cal-door.locked { filter: saturate(.35) brightness(.55); cursor: default; }
+.cal-door.today { animation: calpulse 1.4s ease-in-out infinite; box-shadow: 0 0 0 3px var(--glow), 0 0 22px var(--glow); }
+@keyframes calpulse { 50% { transform: scale(1.05); } }
+.cal-door.big { grid-column: span 2; aspect-ratio: auto; }
+.cal-door.open { background: #15110d; box-shadow: inset 0 0 0 2px rgba(255,255,255,.08); }
+.cal-door.open::before, .cal-door.open::after { display: none; }
+.cal-in { display: grid; justify-items: center; gap: 2px; z-index: 2; padding: 22px 6px 6px; text-align: center; }
+.cal-in-ic { font-size: 28px; }
+.cal-in small { font: 800 10.5px/1.15 system-ui; opacity: .85; }
+.cal-door.opening { animation: calopen .5s ease-in forwards; }
+@keyframes calopen { to { transform: perspective(500px) rotateY(-75deg); opacity: .4; } }
+@media (max-width: 560px) { .cal-grid { grid-template-columns: repeat(4, 1fr); gap: 7px; } .cal-no { font-size: 18px; } .cal-bow { font-size: 22px; } }

@@ -136,6 +136,28 @@ with sync_playwright() as p:
         # Erklärung beim ersten Öffnen
         pg.evaluate("localStorage.setItem('grz.tiptest','1')"); pg.evaluate("window.__nav('pass')"); pg.wait_for_timeout(1500); shot("22_tipp_pass")
         pg.locator(".tip-box button").click(); pg.wait_for_timeout(400); pg.evaluate("localStorage.removeItem('grz.tiptest')")
+        # Event-Kalender
+        pg.evaluate("window.__nav('calendar')"); pg.wait_for_timeout(1800); shot("23_kalender")
+        dn = pg.locator(".cal-door:not(.open):not(.locked)")
+        print(name, "Türchen bereit:", dn.count())
+        print(name, "Kalender-Stil:", pg.evaluate("() => { const d = document.querySelector('.cal-door'), w = document.querySelector('.cal-wrap'), g = document.querySelector('.cal-grid'); return [getComputedStyle(d).backgroundImage.slice(0, 60), getComputedStyle(w).paddingLeft, g.getAttribute('style'), w.className]; }"))
+        if dn.count():
+            dn.first.click(); pg.wait_for_timeout(1500); shot("24_tuerchen")
+            if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click(); pg.wait_for_timeout(500)
+            print(name, "Türchen in DB:", q(f"select count(*) from public.cal_opens where user_id = '{uid}';"))
+        # neue Sticker einzeln ansehen (Trainerkarten, Gold-Trainer, Raphael 1/1)
+        pg.evaluate("""async () => {
+          const v = [...document.scripts].map(s => s.src).find(s => /app[.]js/.test(s)).split('v=')[1];
+          const im = await import('./js/images.js?v=' + v), st = await import('./js/store.js?v=' + v);
+          const box = document.createElement('div'); box.id = 'probe';
+          box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#222;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+          for (const id of [301, 1301, 321, 322, 176]) {
+            const u = await im.stickerUrl(id, st.meta(id)); const i = document.createElement('img'); i.src = u || '';
+            i.style.cssText = 'max-height:46vh;max-width:30vw;border-radius:8px'; box.append(i);
+          }
+          document.body.append(box);
+        }""")
+        pg.wait_for_timeout(1500); shot("25_neue_sticker"); pg.evaluate("document.getElementById('probe').remove()")
         res[name] = errs
         c.close()
     b.close()
