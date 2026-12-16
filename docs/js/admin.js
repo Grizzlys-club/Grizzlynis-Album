@@ -1,10 +1,10 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797429613';
-import { rpc, uploadImage, listImages } from './sb.js?v=1797429613';
-import { errText } from './store.js?v=1797429613';
-import { header } from './components.js?v=1797429613';
-import { clearImages } from './images.js?v=1797429613';
-import { statsPanel, eventsPanel } from './social.js?v=1797429613';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797429770';
+import { rpc, uploadImage, listImages } from './sb.js?v=1797429770';
+import { errText } from './store.js?v=1797429770';
+import { header } from './components.js?v=1797429770';
+import { clearImages } from './images.js?v=1797429770';
+import { statsPanel, eventsPanel } from './social.js?v=1797429770';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';

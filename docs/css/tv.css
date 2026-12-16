@@ -878,7 +878,7 @@ body { background: var(--bg); }
 .cal-door.locked { filter: saturate(.35) brightness(.55); cursor: default; }
 .cal-door.today { animation: calpulse 1.4s ease-in-out infinite; box-shadow: 0 0 0 3px var(--glow), 0 0 22px var(--glow); }
 @keyframes calpulse { 50% { transform: scale(1.05); } }
-.cal-door.big { grid-column: span 2; aspect-ratio: auto; }
+.cal-door.big { grid-column: span 2; aspect-ratio: 2 / 1; }
 .cal-door.open { background: #15110d; box-shadow: inset 0 0 0 2px rgba(255,255,255,.08); }
 .cal-door.open::before, .cal-door.open::after { display: none; }
 .cal-in { display: grid; justify-items: center; gap: 2px; z-index: 2; padding: 22px 6px 6px; text-align: center; }

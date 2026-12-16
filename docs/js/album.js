@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797429613';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797429613';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797429613';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, drawTeamPage } from './images.js?v=1797429613';
-import { rpc } from './sb.js?v=1797429613';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797429613';
-import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797429613';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797429770';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797429770';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797429770';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, drawTeamPage } from './images.js?v=1797429770';
+import { rpc } from './sb.js?v=1797429770';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797429770';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797429770';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -164,7 +164,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797429613').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797429770').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

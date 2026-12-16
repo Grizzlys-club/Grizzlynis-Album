@@ -1,10 +1,10 @@
 // Event-Kalender: Während eines Events gibt es jeden Tag ein Türchen (Weihnachten = Adventskalender).
 // Verpasste Türchen kann man nachholen. Was drin ist, bestimmt der Server – jedes Türchen nur einmal.
-import { h, clear, toast, sfx, buzz, sparks } from './ui.js?v=1797429613';
-import { rpc } from './sb.js?v=1797429613';
-import { S, apply, errText } from './store.js?v=1797429613';
-import { header, firstTip } from './components.js?v=1797429613';
-import { PLAN_INFO, rewardDialog } from './pass.js?v=1797429613';
+import { h, clear, toast, sfx, buzz, sparks } from './ui.js?v=1797429770';
+import { rpc } from './sb.js?v=1797429770';
+import { S, apply, errText } from './store.js?v=1797429770';
+import { header, firstTip } from './components.js?v=1797429770';
+import { PLAN_INFO, rewardDialog } from './pass.js?v=1797429770';
 
 export const EVENT_LOOK = {
   weihnachten: { icon: '🎄', name: 'Adventskalender', door: '#b3121f', door2: '#7c0a14', glow: '#ffd27a', snow: true },
