@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797437410';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797437410';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797437410';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, drawTeamPage, fontsReady } from './images.js?v=1797437410';
-import { rpc } from './sb.js?v=1797437410';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797437410';
-import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797437410';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797522149';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797522149';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797522149';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady } from './images.js?v=1797522149';
+import { rpc } from './sb.js?v=1797522149';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797522149';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797522149';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -108,7 +108,12 @@ function specialBg(sp) {
       drawPageEmpty(sp.kind, meta(id), x * Wd, y * Hd, w * Wd, hh * Hd, u)(cx);
     }
   };
-  if (String(sp.kind).startsWith('team:')) {
+  const team = String(sp.kind).startsWith('team:') ? sp.kind.slice(5).split(':')[0] : null;
+  if (team && teamBgNow(team) !== undefined && fontsLoaded()) {
+    // vorgeladen: sofort fertig zeichnen
+    paint(ctx, teamBgNow(team));
+    if (S.meta.size) { const off = document.createElement('canvas'); off.width = Wd; off.height = Hd; off.getContext('2d').drawImage(c, 0, 0); pageCache.set(key, off); }
+  } else if (team) {
     // erst fertig zeichnen (Foto + Schrift geladen), dann einblenden – keine springenden Zahlen
     ctx.fillStyle = '#2a2622'; ctx.fillRect(0, 0, Wd, Hd);
     Promise.all([teamBg(sp.kind.slice(5).split(':')[0]), fontsReady]).then(([img]) => {
@@ -126,6 +131,7 @@ function specialBg(sp) {
 
 export function albumScreen(nav) {
   const root = h('div.screen');
+  teamBg('u18'); teamBg('herren');                   // Hallenfotos vorladen (kein Flackern beim Umblättern)
   firstTip('album', '📒', 'Dein Album', [
     'Wische oder tippe auf die Pfeile, um umzublättern.',
     'Rechts liegen deine neuen Sticker: antippen, und er fliegt an seinen Platz. «Alle» klebt alles auf einmal ein.',
@@ -177,7 +183,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797437410').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797522149').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797437410';
-import { rpc } from './sb.js?v=1797437410';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797437410';
-import { header, stickerThumb } from './components.js?v=1797437410';
-import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797437410';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797522149';
+import { rpc } from './sb.js?v=1797522149';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797522149';
+import { header, stickerThumb } from './components.js?v=1797522149';
+import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797522149';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {

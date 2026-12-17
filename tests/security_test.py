@@ -393,6 +393,14 @@ expect("Pass Stufe 8: 2 Sticker statt Event", True, "select private.pass_plan(8)
 expect("keine Event-Sticker mehr wählbar", True, "select count(*) = 0 from public.stickers where event_id is not null and kind <> 'retired';")
 expect("Turnier ist weg", True, "select not exists (select 1 from public.events where id = 'turnier');")
 
+print("\n== 018: Challenges zählen wie die App ==")
+run(f"delete from public.user_stickers where user_id = '{carol}' and sticker_id in (100, 1100);")
+run(f"insert into public.user_stickers(user_id, sticker_id, count, pasted, gold_page) values ('{carol}', 1100, 1, true, false);")
+expect("Gold über dem normalen zählt als gefüllt", True, f"select private.slot_filled('{carol}', 100);")
+run(f"update public.user_stickers set gold_page = true where user_id = '{carol}' and sticker_id = 1100;")
+expect("Gold auf der Gold-Seite füllt das Feld nicht", True, f"select not private.slot_filled('{carol}', 100);")
+expect("halbes Album = Hälfte von 193", True, "select ceil(private.album_count() / 2.0) = 97;")
+
 o = _o_saved
 
 print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 26 + fast alle 155 Gold-Varianten)")

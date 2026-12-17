@@ -185,7 +185,7 @@ export const CHALLENGES = [
   { id: 'team-complete', title: 'Ein Team komplett', detail: 'Fülle eine Teamseite ganz aus.', reward: 150 },
   { id: 'streak-7', title: '7 Tage in Folge', detail: 'Öffne die App 7 Tage hintereinander.', reward: 150 },
   { id: 'dream-team', title: 'Traumteam komplett', detail: 'Stelle alle 6 Positionen auf.', reward: 50 },
-  { id: 'half', title: 'Halbes Album', detail: '76 Sticker eingeklebt.', reward: 300 },
+  { id: 'half', title: 'Halbes Album', detail: `${Math.ceil(TOTAL / 2)} Sticker eingeklebt.`, reward: 300 },
   { id: 'complete', title: 'Album komplett', detail: `Alle ${TOTAL} Sticker eingeklebt.`, reward: 1000 },
   ...SECTIONS.map((s, i) => ({
     id: 'badge-' + s.id, title: 'Abzeichen ' + s.title, badge: true,

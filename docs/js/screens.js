@@ -1,10 +1,10 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797437410';
-import { rpc, signOut } from './sb.js?v=1797437410';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797437410';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797437410';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797437410';
-import { spreadUrl, fill } from './images.js?v=1797437410';
-import { marketPanel } from './extras.js?v=1797437410';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797522149';
+import { rpc, signOut } from './sb.js?v=1797522149';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797522149';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797522149';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797522149';
+import { spreadUrl, fill } from './images.js?v=1797522149';
+import { marketPanel } from './extras.js?v=1797522149';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -212,11 +212,11 @@ export function challengeReady(c) {
   switch (c.id) {
     case 'first-pack': return S.state.opened >= 1;
     case 'paste-10': return n >= 10;
-    case 'half': return n >= 76;
-    case 'complete': return n >= 151;
+    case 'half': return n >= Math.ceil(TOTAL / 2);
+    case 'complete': return n >= TOTAL;
     case 'streak-7': return S.state.streak >= 7;
     case 'dream-team': return S.state.dreamTeam.every((x) => x);
-    case 'team-complete': return SECTIONS.some((s, i) => i >= 1 && i <= 9 && ownedIn(i) === secIds(i).length);
+    case 'team-complete': return SECTIONS.some((s, i) => ((i >= 1 && i <= 9) || i === 11 || i === 12) && ownedIn(i) === secIds(i).length);
     default: {
       const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
       return i >= 0 && ownedIn(i) === secIds(i).length;
@@ -231,9 +231,9 @@ export function challengesScreen(nav) {
   const ready = challengeReady;
   function prog(c) {
     const n = pastedCount();
-    const m = { 'first-pack': [Math.min(1, S.state.opened), 1], 'paste-10': [Math.min(10, n), 10], half: [Math.min(76, n), 76], complete: [n, 151], 'streak-7': [Math.min(7, S.state.streak), 7], 'dream-team': [S.state.dreamTeam.filter((x) => x).length, 6] };
+    const m = { 'first-pack': [Math.min(1, S.state.opened), 1], 'paste-10': [Math.min(10, n), 10], half: [Math.min(Math.ceil(TOTAL / 2), n), Math.ceil(TOTAL / 2)], complete: [Math.min(n, TOTAL), TOTAL], 'streak-7': [Math.min(7, S.state.streak), 7], 'dream-team': [S.state.dreamTeam.filter((x) => x).length, 6] };
     if (m[c.id]) return m[c.id];
-    if (c.id === 'team-complete') { const best = Math.max(...SECTIONS.slice(1, 10).map((s, i) => ownedIn(i + 1) / secIds(i + 1).length)); return [Math.round(best * 100), 100]; }
+    if (c.id === 'team-complete') { const best = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12].filter((i) => SECTIONS[i]).map((i) => ownedIn(i) / secIds(i).length)); return [Math.round(best * 100), 100]; }
     const i = SECTIONS.findIndex((s) => 'badge-' + s.id === c.id);
     return [ownedIn(i), secIds(i).length];
   }
@@ -505,7 +505,7 @@ export function moreScreen(nav) {
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797437410').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797522149').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797437410';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC } from './data.js?v=1797437410';
-import { drawCard, drawCamp } from './cards.js?v=1797437410';
+import { downloadImage } from './sb.js?v=1797522149';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC } from './data.js?v=1797522149';
+import { drawCard, drawCamp } from './cards.js?v=1797522149';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -1597,11 +1597,15 @@ function drawGoldLand(base, name) {
 
 /** Hintergrundfoto der U18- bzw. Herren-Seite (privat gespeichert). */
 const TEAM_BG_FOCUS = { u18: 0.27, herren: 0.42 };
+const teamBgReady = new Map();
 export function teamBg(team) {
   const key = 'teambg:' + team;
-  if (!cache.has(key)) cache.set(key, loadPath(`rc2/bg_${team}.jpg`).catch(() => null));
+  if (!cache.has(key)) cache.set(key, loadPath(`rc2/bg_${team}.jpg`).catch(() => null).then((img) => { teamBgReady.set(team, img); return img; }));
   return cache.get(key);
 }
+/** Schon geladenes Hallenfoto (oder undefined, wenn noch nicht da) – zum Zeichnen ohne Warten. */
+export const teamBgNow = (team) => teamBgReady.get(team);
+export const fontsLoaded = () => !document.fonts || document.fonts.check('800 20px GrzCond');
 
 /** U18-/Herren-Seite wie die gedruckten Seiten: Hallenfoto randlos, oranger Kasten oben links mit
  *  senkrechtem Teamnamen, orange Balken oben links und unten rechts. */

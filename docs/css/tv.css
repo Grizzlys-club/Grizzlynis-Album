@@ -171,7 +171,7 @@ body { background: var(--bg); }
 .htab .i { color: var(--orange); font-style: normal; font-size: 13px; }
 .htab .tdot { position: absolute; top: 4px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 5px var(--orange); }
 .htab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 760px) { .htab span { display: none; } .htab .i { font-size: 16px; } }
+
 .tabbar { display: none !important; }
 .screen.with-tabs { bottom: 0; }
 
@@ -456,7 +456,7 @@ body { background: var(--bg); }
 .mk-id { font: 800 11px system-ui; padding: 2px 6px; border-radius: 6px; }
 .mk-id.get { background: rgba(199,242,84,.18); color: #c7f254; } .mk-id.give { background: rgba(255,107,0,.18); color: #ff9e2e; }
 @media (max-width: 900px) { .mk-row { grid-template-columns: 1fr 1fr; } .mk-row .mk-who { grid-column: 1 / -1; } }
-@media (max-width: 900px) { .hometabs .htab span { font-size: 9px; } .hometabs .htab .i { display: none; } }
+
 
 /* ---------- Skill-Challenge (wie in der App) ---------- */
 .sk2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -828,7 +828,7 @@ body { background: var(--bg); }
 .mem-card.found .mem-front { box-shadow: 0 0 0 3px #7dff5a; }
 .avatar[data-crown]::after { content: '♛'; color: #f5c542; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 16px; }
 .avatar { position: relative; overflow: visible; }
-@media (max-width: 900px) { .hometabs { gap: 4px; } .hometabs .htab span { font-size: 8.5px; } }
+
 @media (max-width: 760px) { .topbar .chip-t { display: none; } .topbar .chip { padding-left: 8px; padding-right: 8px; } }
 .goldplace-box { width: min(520px, 100%); display: grid; gap: 10px; text-align: center; }
 .goldplace-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -906,4 +906,17 @@ body { background: var(--bg); }
   .cal-door::before { width: 6px; } .cal-door::after { height: 6px; }
   .cal-head { padding: 8px 12px; } .cal-head .display { font-size: 20px !important; } .cal-ic { font-size: 30px; }
   .cal-wrap { gap: 8px; padding-top: 8px; }
+}
+
+/* Tabs unten: auf jedem Gerät sichtbar (Symbol + Name, auf schmalen Handys nur das Symbol) */
+@media (max-width: 1100px) {
+  .hometabs { gap: 4px; height: 44px; }
+  .hometabs .htab { flex-direction: column; gap: 1px; padding: 2px 0; }
+  .hometabs .htab .i { display: block; font-size: 15px; line-height: 1; }
+  .hometabs .htab span { display: block; font-size: 8.5px; line-height: 1.1; max-width: 100%; }
+}
+@media (max-width: 700px) {
+  .hometabs { height: 40px; gap: 3px; }
+  .hometabs .htab span { display: none; }
+  .hometabs .htab .i { font-size: 18px; }
 }
