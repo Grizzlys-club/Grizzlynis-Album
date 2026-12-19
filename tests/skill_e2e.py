@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".intro", timeout=15000); pg.locator(".intro").click()
     pg.wait_for_selector(".albumcard", timeout=15000)
     pg.wait_for_timeout(2600)
-    if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click()
+    if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click()
     pg.evaluate("window.__nav('skill')"); pg.wait_for_timeout(1500)
     pg.screenshot(path=f"{OUTD}/sk_1_intro.png")
     pg.get_by_role("button", name="● Video aufnehmen").click()

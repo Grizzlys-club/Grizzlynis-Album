@@ -1,10 +1,14 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797522149';
-import { rpc, signOut } from './sb.js?v=1797522149';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797522149';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797522149';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, FIZZY_IDS, CAMP_IDS } from './data.js?v=1797522149';
-import { spreadUrl, fill } from './images.js?v=1797522149';
-import { marketPanel } from './extras.js?v=1797522149';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1797680689';
+import { rpc, signOut } from './sb.js?v=1797680689';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1797680689';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1797680689';
+import { setMusic, musicEnabled, duck } from './music.js?v=1797680689';
+import { iconInner } from './icons.js?v=1797680689';
+import { pushReward } from './rewardq.js?v=1797680689';
+import { walkout } from './packs.js?v=1797680689';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum } from './data.js?v=1797680689';
+import { spreadUrl, fill } from './images.js?v=1797680689';
+import { marketPanel } from './extras.js?v=1797680689';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -35,7 +39,7 @@ export function stickersScreen(nav) {
     const set = new Set(ids);
     const parts = SECTIONS.map((sec, idx) => ({ title: sec.title, idx, range: sec.range, all: secIds(idx), ids: ids.filter((i) => i >= sec.range[0] && i <= sec.range[1]) }));
     parts.push({ title: 'Trainingscamp', idx: -5, range: null, all: CAMP_IDS, kicker: 'Camp-Doppelseite', ids: ids.filter((i) => CAMP_IDS.includes(i)) });
-    parts.push({ title: 'Spezial-Sticker', idx: -1, range: null, all: FIZZY_IDS, kicker: 'Fizzy Bros', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
+    parts.push({ title: 'Gold-Trainer', idx: -1, range: null, all: SPECIAL_IDS, kicker: 'Spezial-Sticker', ids: ids.filter((i) => SPECIAL_IDS.includes(i)) });
     parts.push({ title: 'Holo-Teamfotos', idx: -2, range: null, all: HOLO_IDS, kicker: 'Über das echte Teamfoto kleben', ids: ids.filter((i) => HOLO_IDS.includes(i)) });
     parts.push({ title: 'Legenden & Ultra', idx: -3, range: null, all: [...LEGEND_IDS, ONE_OF_ONE], kicker: 'Mega selten', ids: ids.filter((i) => LEGEND_IDS.includes(i) || i === ONE_OF_ONE) });
     return h('div.sgroups', {}, parts.filter((p) => p.ids.length).map((p) => {
@@ -46,7 +50,7 @@ export function stickersScreen(nav) {
         sp ? fill(h('img.sg-bg', { alt: '' }), spreadUrl(sp.image)) : null,
         h('div.sg-shade'),
         h('div.sg-txt', {},
-          h('div.sg-kicker', {}, p.idx < 0 ? p.kicker : p.idx === 0 ? 'Logos & Club' : `Nr. ${p.range[0]}–${p.range[1]}`),
+          h('div.sg-kicker', {}, p.idx < 0 ? p.kicker : p.idx === 0 ? 'Logos & Club' : `Nr. ${dispNo(p.range[0])}–${dispNo(p.range[1])}`),
           h('div.sg-title.display', {}, p.title)),
         h('div.sg-prog', {},
           h('div.sg-num.display', {}, `${have}/${all}`),
@@ -56,7 +60,7 @@ export function stickersScreen(nav) {
     }));
   }
   function copyList(ids) {
-    const txt = (tab === 'missing' ? 'Mir fehlen: ' : 'Ich habe doppelt: ') + ids.join(', ');
+    const txt = (tab === 'missing' ? 'Mir fehlen: ' : 'Ich habe doppelt: ') + ids.map((i) => (isAlbum(i) ? dispNo(i) : i)).join(', ');
     navigator.clipboard.writeText(txt).then(() => toast('Liste kopiert'), () => toast(txt, 6000));
   }
   root.append(header('Meine Sticker'), body);
@@ -252,7 +256,7 @@ export function challengesScreen(nav) {
     const readyCount = CHALLENGES.filter(ready).length;
     const big = (ic, title, sub, reward, accent, done, onclick) => h('button.panel.bigtask' + (done ? '.done' : ''), { onclick, style: { '--accent': accent } },
       h('div.ring54', {}, ic), h('div', {}, h('div.tt', {}, title), h('div.sub', {}, sub)),
-      h('div.rw', {}, h('div.display', {}, reward), h('div.label', { style: { fontSize: '8px', color: 'var(--text2)' } }, 'PÄCKLI')));
+      h('div.rw', {}, h('div.display', {}, reward), h('div.label', { style: { fontSize: '8px', color: 'var(--text2)' } }, reward === '+1' ? 'PÄCKLI' : 'BELOHNUNG')));
     const ring = (v, ic, col) => {
       const el = h('div.gring');
       const r = 20, c = 2 * Math.PI * r;
@@ -274,14 +278,15 @@ export function challengesScreen(nav) {
         const done = S.state.claimed.includes(c.id);
         const rdy = ready(c);
         const accent = c.badge ? 'var(--gold)' : 'var(--orange)';
-        return h('div.panel.small-cut.goal' + (done ? '.claimed' : ''), { style: { '--accent': accent, animation: `up .4s ${k * 25}ms backwards` } },
-          h('div.gh', {}, ring(Math.min(1, a / b), c.badge ? '🏅' : '🚩', done ? '#c7f254' : c.badge ? '#ffcc4d' : '#ff6b00'),
+        return h('div.panel.small-cut.goal' + (done ? '.claimed' : rdy ? '.ready' : ''), { style: { '--accent': accent, '--p': Math.min(1, a / b), animation: `up .4s ${k * 25}ms backwards` } },
+          h('div.gh', {}, ring(Math.min(1, a / b), done ? '✅' : c.badge ? '🏅' : '🚩', done ? '#c7f254' : c.badge ? '#ffcc4d' : '#ff6b00'),
             h('div', {}, h('div.tt', {}, c.title), h('div.sub', {}, c.detail))),
           h('div.ft', {},
-            h('span', { style: { font: '800 12px system-ui', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' } }, `${a} / ${b}`),
+            h('span', { style: { font: '800 12px system-ui', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' } }, c.id === 'team-complete' ? `bestes Team ${a} %` : `${a} / ${b}`),
             done ? h('span.label', { style: { fontSize: '9px', color: 'var(--lime)' } }, 'ABGEHOLT')
-              : rdy ? h('button.btn.gold.small', { onclick: guard((e) => claim(c, e.currentTarget)) }, `+${c.reward} XP`)
-                : h('span.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, `+${c.reward} PÄCKLI`)));
+              : rdy ? h('button.btn.gold.small.claim-btn', { onclick: guard((e) => claim(c, e.currentTarget)) }, `Abholen · +${c.reward} XP`)
+                : h('span.goal-rw', {}, `+${c.reward} XP`)),
+          done ? null : h('div.goal-bar', {}, h('i')));
       })));
   }
   body.classList.add('chpage');
@@ -343,57 +348,143 @@ export function quizScreen(nav) {
 }
 
 // ================================================================ Gluecksrad
-export function wheelScreen(nav) {
-  const root = h('div.screen');
-  const n = WHEEL.length, seg = 360 / n;
-  const fills = ['url(#wo)', '#3b2a21', 'url(#wo)', '#3f6fd6', 'url(#wo)', '#3b2a21', 'url(#wo)', '#e6b450'];
-  const ink = ['#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#1a1000'];
-  const icons = ['📦', '⚡', '📦', '✨', '📦', '⚡', '📦', '👑'];
+// Normales Rad (9 Felder, eines davon «MEGA-RAD») und das Mega-Glücksrad mit Legenden-Päckli, Gold, Holo
+// und etwa 5 % Chance auf Raphael Moor. Alles wird auf dem Server ausgelost, das Rad zeigt nur das Ergebnis.
+function wheelSvg(list, look) {
+  const n = list.length, seg = 360 / n;
   let svg = `<svg viewBox="-112 -112 224 224"><defs>
     <linearGradient id="wo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1e"/><stop offset="1" stop-color="#e85d00"/></linearGradient>
+    <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset=".5" stop-color="#ffcc4d"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
+    <linearGradient id="wm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5cd6"/><stop offset=".5" stop-color="#7a5cff"/><stop offset="1" stop-color="#29d3ff"/></linearGradient>
+    <linearGradient id="wh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7df9ff"/><stop offset=".5" stop-color="#c79bff"/><stop offset="1" stop-color="#ff9ad5"/></linearGradient>
     <linearGradient id="wr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffcc4d"/><stop offset="1" stop-color="#fff"/></linearGradient>
     <radialGradient id="wc"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#f0d9a0"/></radialGradient></defs>`;
-  WHEEL.forEach((w, i) => {
+  list.forEach((w, i) => {
     const a0 = (i * seg - 90) * Math.PI / 180, a1 = ((i + 1) * seg - 90) * Math.PI / 180;
-    svg += `<path d="M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 0 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z" fill="${fills[i]}" stroke="rgba(255,255,255,.18)" stroke-width=".6"/>`;
+    const [fill, ink] = look(w, i);
+    svg += `<path d="M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 0 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z" fill="${fill}" stroke="rgba(255,255,255,.2)" stroke-width=".6"/>`;
     const mid = i * seg + seg / 2;
-    svg += `<g transform="rotate(${mid}) translate(0 -62)"><text text-anchor="middle" y="-6" font-size="15">${icons[i]}</text>
-      <text text-anchor="middle" y="11" font-size="9" font-weight="900" font-style="italic" fill="${ink[i]}" font-family="Arial Narrow, system-ui">${w.label.toUpperCase()}</text></g>`;
+    svg += `<g transform="rotate(${mid}) translate(0 -64)" color="${ink}">
+      <g transform="translate(-8.5 -24) scale(.71)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconInner(w.icon)}</g>
+      <text text-anchor="middle" y="9" font-size="${(w.short || w.label).length > 8 ? 7 : 8.5}" font-weight="900" font-style="italic" fill="${ink}" font-family="GrzCond, Arial Narrow, system-ui">${(w.short || w.label).toUpperCase()}</text></g>`;
   });
   svg += `<circle r="104" fill="none" stroke="url(#wr)" stroke-width="8"/>`;
-  for (let i = 0; i < 16; i++) { const a = (i * 22.5) * Math.PI / 180; svg += `<circle cx="${104 * Math.cos(a)}" cy="${104 * Math.sin(a)}" r="2.6" fill="#fff"/>`; }
-  svg += `<circle r="22" fill="url(#wc)" stroke="#ffcc4d" stroke-width="2"/><text text-anchor="middle" y="7" font-size="18" fill="#ff8a1f">★</text></svg>`;
-  const wheel = h('div.wheel-wrap');
-  wheel.innerHTML = svg;
-  wheel.prepend(h('div.pin'));
+  for (let i = 0; i < 18; i++) { const a = (i * 20) * Math.PI / 180; svg += `<circle class="wl" style="--d:${i % 2}" cx="${104 * Math.cos(a)}" cy="${104 * Math.sin(a)}" r="2.6" fill="#fff"/>`; }
+  svg += `<circle r="22" fill="url(#wc)" stroke="#ffcc4d" stroke-width="2"/><g transform="translate(-9 -9) scale(.75)" fill="none" stroke="#ff8a1f" stroke-width="2.2">${iconInner('star')}</g></svg>`;
+  const wrap = h('div.wheel-wrap');
+  wrap.innerHTML = svg;
+  wrap.prepend(h('div.pin'));
+  return wrap;
+}
+
+async function spinTo(wrap, rotRef, index, n, extraTurns = 6, ms = 5300) {
+  const seg = 360 / n;
+  const target = 360 * extraTurns + (360 - (index * seg + seg / 2)) + (Math.random() - 0.5) * seg * 0.6;
+  rotRef.v = rotRef.v - (rotRef.v % 360) + target;
+  const svg = wrap.querySelector('svg');
+  svg.style.transitionDuration = ms / 1000 + 's';
+  svg.style.transform = `rotate(${rotRef.v}deg)`;
+  let ticks = 0;
+  const tk = setInterval(() => { if (ticks++ < Math.round(ms / 240)) sfx('tick', 0.35); else clearInterval(tk); }, 160);
+  await sleep(ms);
+  clearInterval(tk);
+}
+
+export function wheelScreen(nav) {
+  const root = h('div.screen');
+  const normalLook = (w, i) => i === 8 ? ['url(#wm)', '#fff'] : i === 7 ? ['url(#wg)', '#1a1000'] : i === 3 ? ['#3f6fd6', '#fff'] : [i % 2 ? '#3b2a21' : 'url(#wo)', '#fff'];
+  const megaLook = (w) => w.r === 3 ? ['url(#wm)', '#fff'] : w.r === 1 ? ['url(#wg)', '#1a1000'] : w.r === 2 ? ['url(#wh)', '#1a1030'] : ['#5a1a00', '#ffcc4d'];
+  const stage = h('div.wheel2');
   const info = h('div.txt');
-  let rot = 0;
-  function renderInfo(msg) {
-    clear(info).append(h('div.label', { style: { fontSize: '12px' } }, 'TÄGLICHER BONUS'), h('div.display', {}, 'Glücksrad'),
-      h('p', {}, msg || (S.state.wheelDone ? 'Heute schon gedreht. Morgen gibt es einen neuen Dreh!' : 'Einmal pro Tag drehen und gewinnen: Päckli, Punkte, Glanz-Sticker oder mit viel Glück einen Spezial-Sticker!')),
-      S.state.wheelDone ? h('button.btn.ghost', { onclick: () => nav('home') }, 'Zur Halle') : h('button.btn', { style: { padding: '14px 34px', fontSize: '17px' }, onclick: spin }, 'Jetzt drehen ↻'));
+  let rot = { v: 0 }, megaSpins = 0, mode = 'normal', wheel = null;
+
+  function show(m) {
+    mode = m;
+    wheel = m === 'mega' ? wheelSvg(MEGA_WHEEL, megaLook) : wheelSvg(WHEEL, normalLook);
+    rot = { v: 0 };
+    stage.classList.toggle('mega', m === 'mega');
+    clear(stage).append(wheel, info);
+    renderInfo();
   }
+  function renderInfo(msg, extra) {
+    const mega = mode === 'mega';
+    clear(info).append(
+      h('div.label', { style: { fontSize: '12px' } }, mega ? 'NUR FÜR GLÜCKSPILZE' : 'TÄGLICHER BONUS'),
+      h('div.display', {}, mega ? 'Mega-Glücksrad' : 'Glücksrad'),
+      h('p', {}, msg || (mega ? 'Legenden-Päckli, Gold-Sticker, Holo-Teamfoto – und mit etwa 5 % Chance Raphael Moor!'
+        : S.state.wheelDone ? 'Heute schon gedreht. Morgen gibt es einen neuen Dreh!' : 'Einmal pro Tag drehen: Päckli, Punkte, Glanz, Spezial – oder das MEGA-RAD!')),
+      extra || null,
+      mega ? (megaSpins > 0 ? h('button.btn.mega-btn', { style: { padding: '14px 34px', fontSize: '17px' }, onclick: spinMega }, `MEGA drehen ↻${megaSpins > 1 ? ' (' + megaSpins + ')' : ''}`)
+        : h('button.btn.ghost', { onclick: () => show('normal') }, 'Zurück zum Glücksrad'))
+        : S.state.wheelDone ? h('button.btn.ghost', { onclick: () => nav('home') }, 'Zur Halle')
+          : h('button.btn', { style: { padding: '14px 34px', fontSize: '17px' }, onclick: spin }, 'Jetzt drehen ↻'),
+      !mega && megaSpins > 0 ? h('button.btn.mega-btn', { onclick: () => show('mega') }, `Mega-Glücksrad (${megaSpins})`) : null);
+  }
+  function lock() { info.querySelectorAll('button').forEach((b) => { b.disabled = true; }); }
+
   async function spin() {
-    info.querySelector('button').disabled = true;
+    lock();
     let r;
     try { r = await rpc('spin_wheel'); } catch (e) { toast(errText(e)); renderInfo(); return; }
-    const target = 360 * 6 + (360 - (r.index * seg + seg / 2)) + (Math.random() - 0.5) * seg * 0.6;
-    rot = rot - (rot % 360) + target;
-    wheel.querySelector('svg').style.transform = `rotate(${rot}deg)`;
-    let ticks = 0;
-    const tk = setInterval(() => { if (ticks++ < 22) sfx('tick', 0.35); else clearInterval(tk); }, 160);
-    await sleep(5300);
-    clearInterval(tk);
+    await spinTo(wheel, rot, r.index, WHEEL.length);
     apply(r);
-    sfx(r.index === 7 ? 'legend' : 'win'); buzz([40, 30, 80]);
     const wr = wheel.getBoundingClientRect();
+    if (r.mega) {
+      megaSpins++;
+      sfx('legend'); buzz([60, 40, 60, 40, 160]);
+      sparks(wr.left + wr.width / 2, wr.top + wr.height / 2, { count: 160, power: 14, colors: ['#ff5cd6', '#7a5cff', '#29d3ff', '#fff'] });
+      flashMega();
+      await sleep(1200);
+      show('mega');
+      renderInfo('MEGA-RAD erwischt! Jetzt das Mega-Glücksrad drehen.');
+      return;
+    }
+    sfx(r.index === 7 ? 'legend' : 'win'); buzz([40, 30, 80]);
     sparks(wr.left + wr.width / 2, wr.top + wr.height / 2, { count: r.index === 7 ? 140 : 80 });
-    const w = WHEEL[r.index];
-    renderInfo(`Gewonnen: ${w.label}!` + (r.sticker ? ' Liegt im Album zum Einkleben bereit.' : ''));
+    renderInfo(`Gewonnen: ${WHEEL[r.index].label}!` + (r.sticker ? ' Liegt bereit zum Einkleben.' : ''));
     if (r.sticker) setTimeout(() => showSticker(r.sticker), 600);
   }
-  root.append(header('Glücksrad'), h('div.wheel2', {}, wheel, info));
-  renderInfo();
+
+  async function spinMega() {
+    lock();
+    let r;
+    try { r = await rpc('spin_mega'); } catch (e) { toast(errText(e)); await loadMega(); renderInfo(); return; }
+    megaSpins = Math.max(0, megaSpins - 1);
+    const fields = MEGA_WHEEL.map((w, i) => [w, i]).filter(([w]) => w.r === r.index);
+    const [w, idx] = fields[Math.floor(Math.random() * fields.length)];
+    const unduck = duck();
+    await spinTo(wheel, rot, idx, MEGA_WHEEL.length, r.index === 3 ? 9 : 7, r.index === 3 ? 7600 : 6200);
+    unduck();
+    apply(r);
+    const wr = wheel.getBoundingClientRect();
+    sparks(wr.left + wr.width / 2, wr.top + wr.height / 2, { count: 160, power: 14 });
+    buzz([60, 40, 140]);
+    if (r.index === 3 && r.sticker) {
+      flashMega();
+      await walkout(r.sticker, meta(r.sticker));
+      renderInfo('RAPHAEL MOOR! Der seltenste Sticker überhaupt – liegt bereit zum Einkleben.');
+      return;
+    }
+    sfx(r.index === 0 ? 'legend' : 'win');
+    if (r.index === 0 && r.cards && r.cards.length) {
+      const qid = pushReward(r.cards, 'Mega-Glücksrad', 'mega:' + Date.now());
+      renderInfo(`Gewonnen: ${w.label}! ${r.cards.length} Sticker inklusive Legende.`,
+        h('button.btn.gold', { onclick: () => nav('packs', { rewardQ: qid }) }, 'Legenden-Päckli aufreissen ⚡'));
+      return;
+    }
+    renderInfo(`Gewonnen: ${w.label}!` + (r.sticker ? ' Liegt bereit zum Einkleben.' : ''));
+    if (r.sticker) setTimeout(() => showSticker(r.sticker), 500);
+  }
+  function flashMega() {
+    const f = h('div.mega-flash', {}, h('div.display', {}, 'MEGA!'));
+    document.body.append(f);
+    setTimeout(() => f.remove(), 1600);
+  }
+  async function loadMega() { try { megaSpins = (await rpc('mega_wheel_state')).spins || 0; } catch { megaSpins = 0; } }
+
+  root.append(header('Glücksrad'), stage);
+  show('normal');
+  loadMega().then(() => { if (mode === 'normal' && root.isConnected !== false) renderInfo(); });
   return root;
 }
 
@@ -491,11 +582,12 @@ export function moreScreen(nav) {
     h('div.ico', {}, ico), h('div', {}, h('div', { style: { fontWeight: 900 } }, title), h('div.small.muted', {}, sub)), h('div.spacer'), '›');
   const lvl = h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } }, levelRing(level(), levelProgress()),
     h('div', {}, h('div', { style: { fontWeight: 900 } }, levelTitle()), h('div.small.muted', {}, `${xp()} Punkte` + (level() < 50 ? ` · noch ${xpNeeded(level() + 1) - xp()} bis Level ${level() + 1}` : ''))));
-  const soundBtn = h('button.btn.ghost.small', { onclick: () => { setSound(!soundEnabled()); soundBtn.textContent = soundEnabled() ? 'Ton: an' : 'Ton: aus'; } }, soundEnabled() ? 'Ton: an' : 'Ton: aus');
+  const soundBtn = h('button.btn.ghost.small', { onclick: () => { setSound(!soundEnabled()); soundBtn.textContent = soundEnabled() ? 'Effekte: an' : 'Effekte: aus'; } }, soundEnabled() ? 'Effekte: an' : 'Effekte: aus');
+  const musicBtn = h('button.btn.ghost.small', { onclick: () => { setMusic(!musicEnabled()); musicBtn.textContent = musicEnabled() ? 'Musik: an' : 'Musik: aus'; } }, musicEnabled() ? 'Musik: an' : 'Musik: aus');
   root.append(header('Mehr'), h('div.page.scroll', {},
     h('div.panel', { style: { padding: '16px', display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' } },
       h('div', { style: { flex: 1, minWidth: '200px' } }, h('div.display', { style: { fontSize: '28px' } }, p.display_name || 'Mitglied'), h('div.small.muted', {}, p.email || '')),
-      lvl, soundBtn,
+      lvl, musicBtn, soundBtn,
       h('button.btn.ghost.small', { onclick: async () => { if (await confirmBox('Abmelden?', 'Du kannst dich jederzeit wieder mit deiner E-Mail anmelden.', 'Abmelden')) { await signOut(); location.reload(); } } }, 'Abmelden')),
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '12px' } },
       item('✏️', 'Name & Team ändern', 'Der Admin gibt die Änderung frei', profileDialog),
@@ -504,8 +596,9 @@ export function moreScreen(nav) {
       item('🏆', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')),
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
+      item('🎴', 'Eventkarten', 'Sammel-Galerie der Events', () => nav('eventcards')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797522149').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1797680689').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

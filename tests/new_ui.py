@@ -48,7 +48,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500)
         if pg.locator(".daily").count(): pg.keyboard.press("Escape"); pg.mouse.click(5, 5)
         for _ in range(3):
-            if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click(); pg.wait_for_timeout(400)
+            if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click(); pg.wait_for_timeout(400)
         def openpage(kind, n):
             pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.SPREADS.findIndex((x) => x.kind === '{kind}')); window.__nav('album'); }})()")
             pg.wait_for_timeout(2600); shot(n)
@@ -57,7 +57,7 @@ with sync_playwright() as p:
         if pg.locator(".intro").count(): pg.locator(".intro").click()
         pg.wait_for_timeout(2600)
         for _ in range(3):
-            if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click(); pg.wait_for_timeout(400)
+            if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click(); pg.wait_for_timeout(400)
         if pg.locator(".daily").count(): pg.keyboard.press("Escape"); pg.mouse.click(5, 5); pg.wait_for_timeout(400)
         pg.evaluate("window.__nav('album')"); pg.wait_for_timeout(2000)
         shot("00_vor_stapel")
@@ -75,7 +75,7 @@ with sync_playwright() as p:
         pg.evaluate(f"(async () => {{ const a = await import('/js/album.js?v=' + {V}); const d = await import('/js/data.js?v=' + {V}); a.openAt(d.spreadOf(94)); window.__nav('album'); }})()"); pg.wait_for_timeout(2600); shot("06_gold_trainer_94")
         pg.evaluate("window.__nav('home')"); pg.wait_for_timeout(1200); shot("07_home")
         for _ in range(3):
-            if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click(); pg.wait_for_timeout(500)
+            if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click(); pg.wait_for_timeout(500)
         pg.locator(".chip.lucky").click(); pg.wait_for_timeout(1200); shot("08_glueckssticker"); pg.locator(".modal button", has_text="Alles klar").click()
         # Pass: hohe XP -> Belohnungen
         q(f"update public.user_state set bonus_xp = bonus_xp + 30000, level_claimed = 0 where user_id = '{uid}';")
@@ -143,7 +143,7 @@ with sync_playwright() as p:
         print(name, "Kalender-Stil:", pg.evaluate("() => { const d = document.querySelector('.cal-door'), w = document.querySelector('.cal-wrap'), g = document.querySelector('.cal-grid'); return [getComputedStyle(d).backgroundImage.slice(0, 60), getComputedStyle(w).paddingLeft, g.getAttribute('style'), w.className]; }"))
         if dn.count():
             dn.first.click(); pg.wait_for_timeout(1500); shot("24_tuerchen")
-            if pg.locator(".reward-box").count(): pg.locator(".reward-box button", has_text="OK").click(); pg.wait_for_timeout(500)
+            if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click(); pg.wait_for_timeout(500)
             print(name, "Türchen in DB:", q(f"select count(*) from public.cal_opens where user_id = '{uid}';"))
         # neue Sticker einzeln ansehen (Trainerkarten, Gold-Trainer, Raphael 1/1)
         pg.evaluate("""async () => {

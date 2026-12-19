@@ -1,24 +1,41 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797522149';
-import { GOOGLE_LOGIN } from './config.js?v=1797522149';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797522149';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797522149';
-import { TOTAL, CHALLENGES } from './data.js?v=1797522149';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797522149';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797522149';
-import { albumScreen, openAt } from './album.js?v=1797522149';
-import { packsScreen } from './packs.js?v=1797522149';
-import { playIntro } from './intro.js?v=1797522149';
-import * as screens from './screens.js?v=1797522149';
-import { adminScreen } from './admin.js?v=1797522149';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797522149';
-import { skillScreen } from './skill.js?v=1797522149';
-import { tradeScreen } from './trade.js?v=1797522149';
-import { passScreen, rewardDialog } from './pass.js?v=1797522149';
-import { gamesScreen, luckyDialog } from './games.js?v=1797522149';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1797522149';
-import * as social from './social.js?v=1797522149';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797522149';
+import * as sb from './sb.js?v=1797680689';
+import { GOOGLE_LOGIN } from './config.js?v=1797680689';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797680689';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797680689';
+import { TOTAL, CHALLENGES, dispNo } from './data.js?v=1797680689';
+import { spreadUrl, fill, clearImages } from './images.js?v=1797680689';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797680689';
+import { albumScreen, openAt } from './album.js?v=1797680689';
+import { packsScreen } from './packs.js?v=1797680689';
+import { playIntro } from './intro.js?v=1797680689';
+import * as screens from './screens.js?v=1797680689';
+import { adminScreen } from './admin.js?v=1797680689';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797680689';
+import { skillScreen } from './skill.js?v=1797680689';
+import { tradeScreen } from './trade.js?v=1797680689';
+import { passScreen, rewardDialog } from './pass.js?v=1797680689';
+import { gamesScreen, luckyDialog } from './games.js?v=1797680689';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1797680689';
+import { eventCardsScreen } from './eventcards.js?v=1797680689';
+import * as social from './social.js?v=1797680689';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1797680689';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1797680689';
+import { rewardCount } from './rewardq.js?v=1797680689';
+import { PROTECTED } from './protect.js?v=1797680689';
+void PROTECTED;
+import { ico } from './icons.js?v=1797680689';
+
+/** Kleiner Musik-Knopf oben (an/aus). */
+function musicChip() {
+  const b = h('button.chip.music-chip', { 'aria-label': 'Musik an oder aus', title: 'Musik' });
+  const draw = (on) => { clear(b).append(ico(on ? 'music' : 'musicoff')); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+  b.onclick = () => setMusic(!musicEnabled());
+  draw(musicEnabled());
+  const off = onMusicChange(draw);
+  new MutationObserver((_, mo) => { if (!b.isConnected && b.dataset.seen) { off(); mo.disconnect(); } else if (b.isConnected) b.dataset.seen = '1'; }).observe(document.body, { childList: true, subtree: true });
+  return b;
+}
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -281,7 +298,7 @@ function nav(name, opts = {}) {
     home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: tradeScreen, games: gamesScreen, pass: passScreen, calendar: calendarScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
     leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
-    admin: adminScreen,
+    admin: adminScreen, eventcards: eventCardsScreen,
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
   current = (map[name] || homeScreen)(nav, opts);
@@ -296,7 +313,7 @@ function renderTabbar(active) {
   tabbar = h('nav.tabbar', {}, TABS.map(([k, ico, label]) => h('button.tab' + (k === active ? '.active' : ''), { onclick: () => { sfx('tick', 0.2); nav(k); } },
     h('span.ico', {}, ico), h('span.txt', {}, label),
     k === 'album' && tray ? h('span.dot', {}, String(tray)) : null,
-    k === 'packs' && S.state.packs ? h('span.dot', {}, String(S.state.packs)) : null,
+    k === 'packs' && (S.state.packs + rewardCount()) ? h('span.dot', {}, String(S.state.packs + rewardCount())) : null,
     k === 'trade' && ready ? h('span.dot', {}, String(ready)) : null)));
   return tabbar;
 }
@@ -313,12 +330,13 @@ function homeScreen(nav, opts = {}) {
 
   const hint = tray ? `${tray} neue Sticker warten aufs Einkleben`
     : S.state.packs > 0 ? `${S.state.packs} Päckli bereit zum Öffnen`
+      : rewardCount() ? `${rewardCount()} Belohnungs-Päckli warten auf dich`
       : !S.state.wheelDone ? 'Glücksrad dreht heute noch gratis' : 'Hol dir Päckli mit Quiz und Challenges';
   const oo = (S.state.oneOfOne || [])[0];
   const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null,
     S.state.event ? `${(EVENT_LOOK[S.state.event.id] || { name: 'Event-Kalender' }).name}: jeden Tag ein Türchen!` : null,
     oo && oo.mine ? 'DU hast den ultra-seltenen Raphael Moor!' : 'Raphael Moor: nur in etwa 1 von 2000 Päckli',
-    S.state.lucky ? (S.state.luckyGot ? '🍀 Glückssticker heute schon gezogen – +150 XP!' : `🍀 Glückssticker heute: Nr. ${S.state.lucky} – wer ihn zieht, bekommt +150 XP`) : null,
+    S.state.lucky ? (S.state.luckyGot ? '🍀 Glückssticker heute schon gezogen – +150 XP!' : `🍀 Glückssticker heute: Nr. ${dispNo(S.state.lucky)} – wer ihn zieht, bekommt +150 XP`) : null,
     `${badgeCount()}/${BADGES.length} Abzeichen`, 'Neu: Mini-Spiele Penalty und Memory', 'Grizzly-Pass: jede Stufe bringt eine Belohnung', 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli', 'Neu: Trainingscamp-Doppelseite', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
     .filter(Boolean).join('     ●     ');
 
@@ -328,8 +346,9 @@ function homeScreen(nav, opts = {}) {
     tvTicker(ticker),
     S.state.streak > 1 ? h('span.chip.hot', {}, '🔥 ', String(S.state.streak)) : null,
     S.state.event ? h('button.chip.event', { onclick: () => nav('calendar'), 'aria-label': 'Event-Kalender' }, ({ weihnachten: '🎄', ostern: '🐣', fasnacht: '🎭', sommer: '☀️' }[S.state.event.id] || '🏆'), h('span.chip-t', {}, ' ' + S.state.event.title.toUpperCase())) : null,
-    S.state.lucky ? h('button.chip.lucky' + (S.state.luckyGot ? '.got' : ''), { onclick: luckyDialog, title: 'Glückssticker des Tages' }, '🍀', h('span.chip-t', {}, ' ' + (S.state.luckyGot ? '✓' : '#' + S.state.lucky))) : null,
+    S.state.lucky ? h('button.chip.lucky' + (S.state.luckyGot ? '.got' : ''), { onclick: luckyDialog, title: 'Glückssticker des Tages' }, '🍀', h('span.chip-t', {}, ' ' + (S.state.luckyGot ? '✓' : '#' + dispNo(S.state.lucky)))) : null,
     h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
+    musicChip(),
     bell(),
     h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
 
@@ -354,7 +373,7 @@ function homeScreen(nav, opts = {}) {
     p.append(packArt());
     return p;
   })));
-  const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs', { special: S.state.specialPacks > 0 && !S.state.packs }) },
+  const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs', { special: S.state.specialPacks > 0 && !S.state.packs && !rewardCount() }) },
     h('div.hd', {}, h('div.label', { style: { fontSize: '11px' } }, 'PÄCKLI'), S.state.packs ? liveDot('LIVE') : null),
     S.state.specialPacks > 0 ? h('div.sp-badge', {}, '★ ', String(S.state.specialPacks), ' SPEZIAL') : null,
     fan,
@@ -412,7 +431,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797522149').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1797680689').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }

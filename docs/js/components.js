@@ -1,8 +1,8 @@
-import { h, modal, toast } from './ui.js?v=1797522149';
-import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797522149';
-import { rpc } from './sb.js?v=1797522149';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797522149';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV } from './data.js?v=1797522149';
+import { h, modal, toast } from './ui.js?v=1797680689';
+import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797680689';
+import { rpc } from './sb.js?v=1797680689';
+import { stickerUrl, fill, pad3 } from './images.js?v=1797680689';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo } from './data.js?v=1797680689';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -17,9 +17,9 @@ export function stickerThumb(id, opts = {}) {
     else el.append(fill(h('img', opts.lazy ? { alt: '', loading: 'lazy' } : { alt: '' }), stickerUrl(id, m)));
   } else {
     el.classList.add('empty');
-    el.append(h('b', {}, !isAlbum(id) ? '★' : pad3(id)));
+    el.append(h('b', {}, !isAlbum(id) ? '★' : pad3(dispNo(id))));
   }
-  if (opts.number !== false) el.append(h('span.no', {}, isGoldV(id) ? 'G' + (id - GOLDV) : !isAlbum(id) ? 'S' + (id - 151) : String(id)));
+  if (opts.number !== false) el.append(h('span.no', {}, isGoldV(id) ? 'G' + dispNo(id - GOLDV) : !isAlbum(id) ? 'S' + (id - 151) : String(dispNo(id))));
   if (opts.count && count(id) > 1) el.append(h('span.cnt', {}, '×' + count(id)));
   return el;
 }
@@ -49,7 +49,7 @@ export function showSticker(id) {
             const toPage = !onGoldPage(id);
             try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${id - GOLDV}.`); close(); dispatchEvent(new Event('grz:album-refresh')); }
             catch (e) { toast(errText(e)); }
-          } }, onGoldPage(id) ? `⇄ Über Nr. ${id - GOLDV} kleben` : '⇄ Auf die Gold-Seite verschieben') : null,
+          } }, onGoldPage(id) ? `⇄ Über Nr. ${dispNo(id - GOLDV)} kleben` : '⇄ Auf die Gold-Seite verschieben') : null,
           h('button.btn.ghost', { style: { marginTop: '18px' }, onclick: close }, 'Schliessen'))),
     );
   });
@@ -73,7 +73,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797522149';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797680689';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

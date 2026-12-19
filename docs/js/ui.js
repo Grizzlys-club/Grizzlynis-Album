@@ -1,6 +1,6 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
-import { play as playSynth, unlockAudio } from './audio.js?v=1797522149';
-import { EMOJI_ICON, ico } from './icons.js?v=1797522149';
+import { play as playSynth, unlockAudio } from './audio.js?v=1797680689';
+import { EMOJI_ICON, ico } from './icons.js?v=1797680689';
 
 // Emojis im Text werden als eigene Symbole gezeichnet (einheitlich auf allen Geräten)
 const EMO_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s?', 'u');
@@ -22,7 +22,7 @@ export function h(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') el.className += (el.className ? ' ' : '') + v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [p, val] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, val); else el.style[p] = val; } }
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'text') el.textContent = v;
     else if (k in el && typeof v !== 'string') el[k] = v;

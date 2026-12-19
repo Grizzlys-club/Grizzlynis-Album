@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797522149';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS } from './data.js?v=1797522149';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797522149';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady } from './images.js?v=1797522149';
-import { rpc } from './sb.js?v=1797522149';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797522149';
-import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797522149';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1797680689';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1797680689';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1797680689';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady } from './images.js?v=1797680689';
+import { rpc } from './sb.js?v=1797680689';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1797680689';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1797680689';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -81,9 +81,9 @@ function askGoldPlace(id) {
   return new Promise((res) => modal((box, close) => {
     box.classList.add('goldplace-box');
     box.append(h('div.display', { style: { fontSize: '24px' } }, '⭐ WOHIN KLEBEN?'),
-      h('small.muted', {}, `Gold-Variante von Nr. ${base} · ${meta(id).caption || ''}`),
+      h('small.muted', {}, `Gold-Variante von Nr. ${dispNo(base)} · ${meta(id).caption || ''}`),
       h('div.goldplace-opts', {},
-        h('button.btn.gold', { onclick: () => { close(); res('over'); } }, h('b', {}, `Über Nr. ${base}`), h('small', {}, isPasted(base) ? 'deckt den normalen Sticker ab' : 'füllt das Feld golden')),
+        h('button.btn.gold', { onclick: () => { close(); res('over'); } }, h('b', {}, `Über Nr. ${dispNo(base)}`), h('small', {}, isPasted(base) ? 'deckt den normalen Sticker ab' : 'füllt das Feld golden')),
         h('button.btn', { disabled: free <= 0, onclick: () => { close(); res('page'); } }, h('b', {}, 'Auf die Gold-Seite'), h('small', {}, free > 0 ? `noch ${free} von ${GOLD_FREE.length} Feldern frei` : 'Gold-Seite ist voll'))),
       h('button.btn.ghost.small', { onclick: () => { close(); res(null); } }, 'Abbrechen'));
   }, { closable: false }));
@@ -183,7 +183,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1797522149').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1797680689').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];
@@ -270,13 +270,72 @@ export function albumScreen(nav) {
     busy = false;
   }
 
+  // ---------------------------------------------------------- Zoomen mit zwei Fingern
+  // Zwei Finger auseinander = hineinzoomen (bis 4x), der Punkt zwischen den Fingern bleibt unter den Fingern.
+  // Loslassen = weich zurück auf normal. Auf dem Laptop geht dasselbe mit dem Trackpad (Pinch) oder Ctrl + Mausrad.
+  const touches = new Map();
+  let pinch = null, zoomBack = 0;
+  const ZMAX = 4;
+  function zoomApply(s, tx, ty, smooth) {
+    book.style.transition = smooth ? 'transform .32s cubic-bezier(.2,.8,.3,1)' : 'none';
+    book.style.transformOrigin = '0 0';
+    book.style.transform = s <= 1.001 ? '' : `translate(${tx}px, ${ty}px) scale(${s})`;
+    root.classList.toggle('zoomed', s > 1.001);
+  }
+  function zoomReset() {
+    if (!book.style.transform) { root.classList.remove('zoomed'); return; }
+    zoomApply(1, 0, 0, true);
+    setTimeout(() => { if (!pinch) book.style.transition = ''; }, 340);
+  }
+  function pinchStart() {
+    const [a, b] = [...touches.values()];
+    // Basis: Buch ohne Zoom
+    book.style.transform = ''; book.style.transition = 'none';
+    const r = book.getBoundingClientRect();
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, left: r.left, top: r.top, px: mx - r.left, py: my - r.top, s: 1 };
+  }
+  function pinchMove() {
+    const [a, b] = [...touches.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const s = Math.max(1, Math.min(ZMAX, d / pinch.d0));
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pinch.s = s;
+    zoomApply(s, mx - pinch.left - pinch.px * s, my - pinch.top - pinch.py * s, false);
+  }
+  book.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2 && !(drag && drag.started)) {
+      drag = null;                                       // kein Umblättern während dem Zoomen
+      for (const id of touches.keys()) { try { book.setPointerCapture(id); } catch { /* */ } }
+      pinchStart();
+    }
+  }, true);
+  book.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) pinchMove();
+  }, true);
+  const pinchEnd = (e) => {
+    touches.delete(e.pointerId);
+    if (pinch && touches.size < 2) { pinch = null; lastDrag = Date.now(); zoomReset(); }
+  };
+  book.addEventListener('pointerup', pinchEnd, true);
+  book.addEventListener('pointercancel', pinchEnd, true);
+  // iPhone/iPad: eigenes Safari-Zoomen verhindern (sonst zoomt die ganze Seite)
+  const noGesture = (e) => { if (root.isConnected) e.preventDefault(); };
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, noGesture, { passive: false });
+  root.cleanupZoom = () => { for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.removeEventListener(ev, noGesture); };
+
   // Ziehen mit dem Finger: die Ecke folgt dem Finger
   let drag = null;
   book.addEventListener('pointerdown', (e) => {
-    if (busy || e.target.closest('.slot.pending')) return;
+    if (busy || pinch || touches.size > 1 || e.target.closest('.slot.pending')) return;
     drag = { x: e.clientX, y: e.clientY, started: false, id: e.pointerId, p: 0 };
   });
   book.addEventListener('pointermove', async (e) => {
+    if (pinch) return;
     if (!drag || drag.id !== e.pointerId) return;
     const dx = e.clientX - drag.x;
     if (!drag.started) {
@@ -321,7 +380,17 @@ export function albumScreen(nav) {
   const onKey = (e) => { if (!root.isConnected) return document.removeEventListener('keydown', onKey); if (e.key === 'ArrowRight') flip(1); else if (e.key === 'ArrowLeft') flip(-1); };
   document.addEventListener('keydown', onKey);
   let wheelAcc = 0, wheelT = 0;
+  let wz = null;
   book.addEventListener('wheel', (e) => {
+    if (e.ctrlKey) {                                     // Trackpad-Pinch / Ctrl + Mausrad: zoomen, danach zurück
+      e.preventDefault();
+      if (!wz) { book.style.transform = ''; const r = book.getBoundingClientRect(); wz = { s: 1, left: r.left, top: r.top, px: e.clientX - r.left, py: e.clientY - r.top }; }
+      wz.s = Math.max(1, Math.min(ZMAX, wz.s * Math.exp(-e.deltaY * 0.01)));
+      zoomApply(wz.s, e.clientX - wz.left - wz.px * wz.s, e.clientY - wz.top - wz.py * wz.s, false);
+      clearTimeout(zoomBack);
+      zoomBack = setTimeout(() => { wz = null; zoomReset(); }, 650);
+      return;
+    }
     if (Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     e.preventDefault();
     if (performance.now() - wheelT > 400) wheelAcc = 0;
@@ -452,7 +521,7 @@ export function albumScreen(nav) {
   const off = onChange(() => { if (!busy) renderSides(); });
   const onMoved = () => { if (!busy) { renderBase(); renderSides(); } };   // Gold-Sticker verschoben
   addEventListener('grz:album-refresh', onMoved);
-  root.cleanup = () => { removeEventListener('resize', onResize); removeEventListener('grz:album-refresh', onMoved); off(); hideTray(); };
+  root.cleanup = () => { removeEventListener('resize', onResize); removeEventListener('grz:album-refresh', onMoved); off(); hideTray(); root.cleanupZoom(); };
   root.api = { pasteAll, toggleTray };
 
   layout();

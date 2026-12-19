@@ -59,7 +59,7 @@ with sync_playwright() as p:
         res = {}
         for s in SCREENS:
             for _ in range(3):   # offene Belohnungs-/Erklärungsfenster schliessen
-                b = pg.locator(".reward-box button:has-text('OK'), .tip-box button")
+                b = pg.locator(".reward-box button.reward-close, .tip-box button")
                 if b.count(): b.first.click(force=True); pg.wait_for_timeout(300)
             pg.evaluate("(s) => window.__nav && window.__nav(s)", s)
             pg.wait_for_timeout(1500)

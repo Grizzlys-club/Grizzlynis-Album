@@ -1,10 +1,10 @@
 // Event-Kalender: Während eines Events gibt es jeden Tag ein Türchen (Weihnachten = Adventskalender).
 // Verpasste Türchen kann man nachholen. Was drin ist, bestimmt der Server – jedes Türchen nur einmal.
-import { h, clear, toast, sfx, buzz, sparks } from './ui.js?v=1797522149';
-import { rpc } from './sb.js?v=1797522149';
-import { S, apply, errText } from './store.js?v=1797522149';
-import { header, firstTip } from './components.js?v=1797522149';
-import { PLAN_INFO, rewardDialog } from './pass.js?v=1797522149';
+import { h, clear, toast, sfx, buzz, sparks } from './ui.js?v=1797680689';
+import { rpc } from './sb.js?v=1797680689';
+import { S, apply, errText } from './store.js?v=1797680689';
+import { header, firstTip } from './components.js?v=1797680689';
+import { PLAN_INFO, rewardDialog } from './pass.js?v=1797680689';
 
 export const EVENT_LOOK = {
   weihnachten: { icon: '🎄', name: 'Adventskalender', door: '#b3121f', door2: '#7c0a14', glow: '#ffd27a', snow: true },
@@ -30,6 +30,7 @@ export function calendarScreen(nav) {
     if (!st.event) {
       body.append(h('div.panel.cal-empty', {}, h('div', { style: { fontSize: '54px' } }, '📅'),
         h('div.display', { style: { fontSize: '26px' } }, 'Gerade läuft kein Event'),
+        h('button.btn.ghost', { style: { marginTop: '10px' }, onclick: () => nav('eventcards') }, '🎴 Eventkarten-Galerie'),
         h('p.muted', {}, st.next ? `Nächstes Event: ${st.next.title} ab ${new Date(st.next.starts).toLocaleDateString('de-CH')} – dann gibt es wieder jeden Tag ein Türchen.` : 'Sobald ein Event startet, gibt es hier jeden Tag ein Türchen.')));
       return;
     }
@@ -44,7 +45,8 @@ export function calendarScreen(nav) {
         h('div.cal-ic', {}, L.icon),
         h('div.grow', {}, h('div.display', { style: { fontSize: '28px' } }, `${L.name} · ${st.event.title}`),
           h('div.small.muted', {}, `${openN} von ${st.len} Türchen geöffnet` + (ready ? ` · ${ready} warten auf dich!` : ' · morgen geht das nächste auf'))),
-        ready > 1 ? h('button.btn', { onclick: () => openDoor(st.doors.find((d) => !d.open && d.day <= st.today).day) }, 'Nächstes öffnen') : null), L),
+        ready > 1 ? h('button.btn', { onclick: () => openDoor(st.doors.find((d) => !d.open && d.day <= st.today).day) }, 'Nächstes öffnen') : null,
+        h('button.btn.ghost', { onclick: () => nav('eventcards') }, '🎴 Eventkarten')), L),
       vars(h('div.cal-grid', {}, st.doors.map((d) => door(d, L))), L));
   }
   function door(d, L) {

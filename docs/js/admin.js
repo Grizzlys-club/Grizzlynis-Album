@@ -1,10 +1,10 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797522149';
-import { rpc, uploadImage, listImages } from './sb.js?v=1797522149';
-import { errText } from './store.js?v=1797522149';
-import { header } from './components.js?v=1797522149';
-import { clearImages } from './images.js?v=1797522149';
-import { statsPanel, eventsPanel } from './social.js?v=1797522149';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797680689';
+import { rpc, uploadImage, listImages } from './sb.js?v=1797680689';
+import { errText } from './store.js?v=1797680689';
+import { header } from './components.js?v=1797680689';
+import { clearImages } from './images.js?v=1797680689';
+import { statsPanel, eventsPanel } from './social.js?v=1797680689';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -180,8 +180,6 @@ export function adminScreen(nav) {
         let path = null;
         if (/^\d{3}\.jpe?g$/.test(n)) path = 'stickers/' + n.replace('.jpeg', '.jpg');
         else if (/^(spread\d+|cover|back|hall)\.jpe?g$/.test(n)) path = 'spreads/' + n.replace('.jpeg', '.jpg');
-        else if (/^fizzy_(bg|jarin|levin|joris)\.jpe?g$/.test(n)) path = 'specials/' + n.replace('.jpeg', '.jpg');
-        else if (/^fizzy_(jarin|levin|joris)_cut\.(png|webp)$/.test(n)) path = 'specials/' + n;
         if (!path) { skip++; continue; }
         try { await uploadImage(path, f); ok++; } catch (e) { fail++; log.textContent += `${f.name}: ${errText(e)}\n`; }
         status.textContent = `Hochgeladen: ${ok} · übersprungen: ${skip} · Fehler: ${fail} · (${ok + skip + fail}/${files.length})`;

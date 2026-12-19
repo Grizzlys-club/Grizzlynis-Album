@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797522149';
-import { rpc } from './sb.js?v=1797522149';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta } from './store.js?v=1797522149';
-import { header, stickerThumb } from './components.js?v=1797522149';
-import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS } from './data.js?v=1797522149';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1797680689';
+import { rpc } from './sb.js?v=1797680689';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta, eventCardCount } from './store.js?v=1797680689';
+import { header, stickerThumb } from './components.js?v=1797680689';
+import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS, dispNo } from './data.js?v=1797680689';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {
@@ -40,7 +40,7 @@ export const BADGES = [
   ['👥', 'Team komplett', 'Eine Mannschaft vollständig', () => [Math.min(1, sectionDone()), 1]],
   ['⭐', 'Gold-Jäger', 'Ein Gold-Sticker eingeklebt', () => [Math.min(1, has(GOLD_IDS)), 1]],
   ['👑', 'Gold-König', 'Alle Gold-Sticker', () => [has(GOLD_IDS), GOLD_IDS.length]],
-  ['🫧', 'Fizzy-Fan', 'Ein Fizzy-Bros-Sticker', () => [Math.min(1, has([156, 157, 158, 159])), 1]],
+  ['🎄', 'Event-Sammler', '5 Eventkarten in der Galerie', () => [Math.min(5, eventCardCount()), 5]],
   ['🌈', 'Holo-Held', 'Ein Holo-Teamfoto', () => [Math.min(1, has(HOLO_IDS)), 1]],
   ['🔥', 'Legenden-Fan', 'Eine Legende eingeklebt', () => [Math.min(1, has(LEGEND_IDS)), 1]],
   ['💎', 'Ultra-selten', 'Raphael Moor gezogen (1 von 2000)', () => [has([ONE_OF_ONE]), 1]],
@@ -80,11 +80,11 @@ export function marketPanel(onOffer) {
     clear(box).append(...list.map((p) => h('div.mk-row.panel', {},
       h('div.mk-who', {}, h('b', {}, p.name || 'Mitglied'), h('small', {}, p.team || '')),
       h('div.mk-col', {}, h('small', {}, `HAT DOPPELT, DIR FEHLT (${p.they_have.length})`),
-        h('div.mk-ids', {}, p.they_have.slice(0, 12).map((id) => h('span.mk-id.get', {}, '#' + id)))),
+        h('div.mk-ids', {}, p.they_have.slice(0, 12).map((id) => h('span.mk-id.get', {}, '#' + dispNo(id))))),
       h('div.mk-col', {}, h('small', {}, `DU HAST DOPPELT, IHM FEHLT (${p.i_have.length})`),
-        h('div.mk-ids', {}, p.i_have.slice(0, 12).map((id) => h('span.mk-id.give', {}, '#' + id)))),
+        h('div.mk-ids', {}, p.i_have.slice(0, 12).map((id) => h('span.mk-id.give', {}, '#' + dispNo(id))))),
       p.they_have.length && p.i_have.length
-        ? h('button.btn.small', { onclick: guard(() => onOffer(p.id, p.i_have[0], p.they_have[0])) }, `#${p.i_have[0]} ⇄ #${p.they_have[0]}`)
+        ? h('button.btn.small', { onclick: guard(() => onOffer(p.id, p.i_have[0], p.they_have[0])) }, `#${dispNo(p.i_have[0])} ⇄ #${dispNo(p.they_have[0])}`)
         : h('span.muted.small', {}, 'kein direkter Tausch'))));
   })();
   return box;

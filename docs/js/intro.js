@@ -3,9 +3,10 @@
 // 2) Das Album fliegt aus der Tiefe heran, leuchtet golden, zittert, Licht dringt aus den Kanten.
 // 3) Der Deckel springt auf, Lichtstrahlen explodieren, die echten Albumseiten flattern im Sturm.
 // 4) Titel mit Glanz, dann zieht ein Lichtwirbel einen ins Buch und aus dem Weiss erscheint die Startseite.
-import { h, buzz, sleep, soundEnabled } from './ui.js?v=1797522149';
-import { spreadUrl, fill } from './images.js?v=1797522149';
-import { playIntroScore } from './audio.js?v=1797522149';
+import { h, buzz, sleep, soundEnabled } from './ui.js?v=1797680689';
+import { spreadUrl, fill } from './images.js?v=1797680689';
+import { playIntroScore } from './audio.js?v=1797680689';
+import { duck } from './music.js?v=1797680689';
 
 const PAGES = 6;
 
@@ -53,6 +54,7 @@ export function playIntro() {
 
     let done = false, raf = 0;
     const score = soundEnabled() ? playIntroScore() : null;
+    const unduck = duck();
 
     // ---- Partikel (Glut, Staub, Funken) auf Canvas
     const ctx = canvas.getContext('2d');
@@ -119,6 +121,7 @@ export function playIntro() {
       if (done) return;
       done = true;
       if (score) score.stop();
+      unduck();
       removeEventListener('resize', resize);
       el.style.pointerEvents = 'none';
       el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }).finished.then(() => { cancelAnimationFrame(raf); el.remove(); });

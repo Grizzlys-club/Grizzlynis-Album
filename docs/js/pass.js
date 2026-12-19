@@ -1,14 +1,15 @@
+import { pushReward } from './rewardq.js?v=1797680689';
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1797522149';
-import { rpc } from './sb.js?v=1797522149';
-import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1797522149';
-import { header, stickerThumb, firstTip } from './components.js?v=1797522149';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1797522149';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1797680689';
+import { rpc } from './sb.js?v=1797680689';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1797680689';
+import { header, stickerThumb, firstTip } from './components.js?v=1797680689';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1797680689';
 
 export const PLAN_INFO = {
   pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
-  sticker: ['🎴', 'Sticker'], sticker2: ['🎴', '2 Sticker'], event2: ['🎴', '2 Sticker'], xp60: ['✨', '+60 XP'], legend: ['🔥', 'Legende'], special: ['👑', 'Spezial-Päckli'],
+  sticker: ['🎴', 'Sticker'], sticker2: ['🎴', '2 Sticker'], event1: ['🎴', 'Eventkarte'], event2: ['🎴', 'Eventkarte + Sticker'], xp60: ['✨', '+60 XP'], legend: ['🔥', 'Legende'], special: ['👑', 'Spezial-Päckli'],
   holo: ['🌈', 'Holo-Teamfoto'], camp: ['⛰️', 'Camp-Sticker'], wheel: ['🎡', 'Extra-Glücksrad'], wish: ['🎯', 'Wunsch-Sticker'],
   goldwish: ['🌟', 'Gold nach Wahl'], mega: ['💥', 'Mega-Päckli'], booster: ['💎', 'Raphael-Booster'], king: ['👑', 'Grizzly-König'],
   bonus: ['🎁', 'Bonus-Päckli'], bonusspecial: ['👑', 'Bonus-Spezial-Päckli'],
@@ -109,13 +110,18 @@ export function wishPicker(kind, done) {
 export function rewardDialog(r, nav, door = false) {
   if (!r || !r.rewards || !r.rewards.length) return;
   sfx('win'); buzz([40, 30, 80]);
+  // Sticker sofort sicher ablegen: wer das Fenster wegklickt, findet das Päckli später unter «Päckli».
+  const qid = r.cards && r.cards.length
+    ? pushReward(r.cards, door ? `Türchen ${r.rewards[0].level}` : `Pass-Stufe ${r.rewards.map((x) => x.level).join(', ')}`, (door ? 'door:' : 'pass:') + r.rewards.map((x) => x.level).join(','))
+    : null;
   modal((box, close) => {
     box.classList.add('reward-box');
     box.append(h('div.display', { style: { fontSize: '28px' } }, door ? `🎁 TÜRCHEN ${r.rewards[0].level}!` : r.rewards.length > 1 ? `🎁 ${r.rewards.length} PASS-STUFEN!` : `🎁 PASS-STUFE ${r.rewards[0].level}!`),
       h('div.reward-list', {}, r.rewards.map((x) => h('div.reward-row', {}, h('b', {}, (door ? 'Türchen ' : 'Stufe ') + x.level), h('span', {}, x.title)))),
       h('div', { style: { display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap' } },
-        r.cards && r.cards.length ? h('button.btn', { onclick: () => { close(); nav('packs', { reward: r.cards }); } }, `Sticker aufdecken (${r.cards.length}) ⚡`) : null,
+        qid ? h('button.btn', { onclick: () => { close(); nav('packs', { rewardQ: qid }); } }, `Päckli aufreissen (${r.cards.length}) ⚡`) : null,
         door ? null : h('button.btn.ghost', { onclick: () => { close(); nav('pass'); } }, 'Zum Pass'),
-        h('button.btn.ghost', { onclick: close }, 'OK')));
+        h('button.btn.ghost.reward-close', { onclick: close }, qid ? 'Später öffnen' : 'OK')),
+      qid ? h('div.small.muted', { style: { marginTop: '10px' } }, 'Das Päckli wartet bei «Päckli» auf dich – es geht nicht verloren.') : null);
   });
 }

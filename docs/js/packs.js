@@ -1,21 +1,29 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797522149';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797522149';
-import { rpc } from './sb.js?v=1797522149';
-import { stickerUrl, fill } from './images.js?v=1797522149';
-import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1797522149';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum } from './data.js?v=1797522149';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797680689';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797680689';
+import { rpc } from './sb.js?v=1797680689';
+import { stickerUrl, fill } from './images.js?v=1797680689';
+import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1797680689';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1797680689';
+import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1797680689';
+import { duck } from './music.js?v=1797680689';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
   const stage = h('div', { style: { position: 'absolute', inset: 0 } });
   root.append(tvBackground({ embers: true }), stage);
   let timer = null;
+  // Aktuelles Belohnungs-Päckli (aus der Warteschlange) – wird nach dem Öffnen wieder geleert,
+  // damit «Nächstes Päckli» nie dasselbe Belohnungs-Päckli nochmals zeigt.
+  let cur = opts && opts.rewardQ ? peekReward(opts.rewardQ) : opts && opts.reward && opts.reward.length ? { qid: null, cards: opts.reward } : null;
+  let autoOpen = !!cur || !!(opts && opts.special);
 
   function idle() {
     clear(stage);
-    const reward = opts && opts.reward && opts.reward.length ? opts.reward : null;
-    const n = reward ? 1 : S.state.packs;
+    clearInterval(timer);
+    const reward = cur && cur.cards && cur.cards.length ? cur.cards : null;
+    const queued = rewardCount();
+    const n = reward ? 1 : S.state.packs || (queued ? 1 : 0);
     const mid = h('div.pk.m');
     const art = reward ? packArt({ theme: rewardTheme(reward), count: reward.length }) : packArt();
     mid.append(art);
@@ -31,7 +39,7 @@ export function packsScreen(nav, opts = {}) {
       h('div.packs2', { style: { top: '50px' } },
         fan,
         reward ? h('div.side', {},
-          h('div.label', { style: { fontSize: '12px' } }, 'DEINE BELOHNUNG'),
+          h('div.label', { style: { fontSize: '12px' } }, cur.title ? 'BELOHNUNG · ' + cur.title.toUpperCase() : 'DEINE BELOHNUNG'),
           h('div.cnt', {}, h('div.display', {}, String(reward.length)), h('div.display', {}, reward.length === 1 ? 'STICKER' : 'STICKER')),
           h('div', { style: { color: 'rgba(255,255,255,.8)', fontSize: '16px' } }, 'Tippe aufs Päckli oder auf «Aufreissen».'),
           h('button.btn', { style: { fontSize: '17px', padding: '14px 34px' }, onclick: () => open(mid, art, false, reward) }, 'Aufreissen'))
@@ -41,6 +49,7 @@ export function packsScreen(nav, opts = {}) {
           h('div', { style: { color: 'rgba(255,255,255,.8)', fontSize: '16px' } },
             n ? 'Jedes Päckli hat 5 Sticker. Mit Glück steckt ein Spezial-Sticker drin.' : 'Neue Gratis-Päckli gibt es in ', n ? null : h('b', { style: { color: 'var(--orange-hot)' } }, countdown)),
           n ? h('button.btn', { style: { fontSize: '17px', padding: '14px 34px' }, onclick: () => open(mid, art) }, 'Päckli öffnen ⚡') : null,
+          queued ? h('button.btn.gold.reward-pack-btn', { onclick: () => { cur = peekReward(); idle(); } }, `🎁 Belohnungs-Päckli öffnen (${queued})`) : null,
           S.state.specialPacks > 0 ? h('button.btn.gold.special-pack-btn', { onclick: () => open(mid, art, true) },
             `★ Spezial-Päckli öffnen (${S.state.specialPacks})`) : null,
           h('div.label', { style: { fontSize: '11px', color: 'var(--text2)', marginTop: '6px' } }, 'MEHR PÄCKLI HOLEN'),
@@ -48,9 +57,12 @@ export function packsScreen(nav, opts = {}) {
             more('❓', 'Quiz', S.state.quizDone ? 'Erledigt' : '+1', 'var(--cyan)', () => nav('quiz')),
             more('🎡', 'Glücksrad', S.state.wheelDone ? 'Morgen' : 'Gratis', 'var(--gold)', () => nav('wheel')),
             more('🏆', 'Challenges', 'Belohnungen', 'var(--gold)', () => nav('challenges'))))));
-    mid.addEventListener('click', () => (reward ? open(mid, art, false, reward) : S.state.packs > 0 && open(mid, art)));
-    if (opts && opts.special && S.state.specialPacks > 0) setTimeout(() => open(mid, art, true), 400);
-    if (opts && opts.reward && opts.reward.length) setTimeout(() => open(mid, art, false, opts.reward), 300);
+    mid.addEventListener('click', () => (reward ? open(mid, art, false, reward) : S.state.packs > 0 ? open(mid, art) : queued ? (cur = peekReward(), idle()) : null));
+    if (autoOpen) {
+      autoOpen = false;
+      if (reward) setTimeout(() => open(mid, art, false, reward), 300);
+      else if (opts && opts.special && S.state.specialPacks > 0) setTimeout(() => open(mid, art, true), 400);
+    }
   }
 
   async function open(mid, art, special = false, given = null) {
@@ -58,12 +70,13 @@ export function packsScreen(nav, opts = {}) {
     mid.dataset.busy = '1';
     let res;
     if (special && !given) { mid.classList.add('special-pk'); }
-    if (given) res = { cards: given };
+    if (given) { res = { cards: given }; if (cur && cur.qid) takeReward(cur.qid); cur = null; }
     else {
       try { res = await rpc(special ? 'open_special_pack' : 'open_pack'); }
       catch (e) { toast(errText(e)); mid.dataset.busy = ''; return; }
       apply(res.state);
     }
+    const unduck = duck(); setTimeout(unduck, 2600);
     stage.querySelectorAll('.pk.l, .pk.r').forEach((p) => p.animate([{ opacity: 0.75 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 300, fill: 'forwards' }));
     mid.animate([{ transform: 'none' }, { transform: 'scale(1.06) rotate(-2deg)' }, { transform: 'scale(1.06) rotate(2deg)' }, { transform: 'scale(1.08)' }], { duration: 380, fill: 'forwards' });
     await sleep(300);
@@ -149,7 +162,7 @@ export function packsScreen(nav, opts = {}) {
             setTimeout(() => { sfx('win'); toast('🍀 Glückssticker des Tages! +150 XP', 3500); }, 450);
           }
           const sec = sectionOf(card.id);
-          sub.textContent = !isAlbum(card.id) ? 'Spezial-Sticker' : `Nr. ${card.id} · ${sec >= 0 ? SECTIONS[sec].title : ''}`;
+          sub.textContent = !isAlbum(card.id) ? 'Spezial-Sticker' : `Nr. ${dispNo(card.id)} · ${sec >= 0 ? SECTIONS[sec].title : ''}`;
         } else {
           const r = big.getBoundingClientRect();
           const pr = pile.getBoundingClientRect();
@@ -172,7 +185,7 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1797522149').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1797680689').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
@@ -184,7 +197,8 @@ export function packsScreen(nav, opts = {}) {
         h('span.chip', {}, '📒 ALBUM ', pct + '%')),
       h('div', { style: { display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' } },
         h('button.btn.gold', { onclick: () => nav('album', { pasteAll: true }) }, 'Alle einkleben'),
-        S.state.packs > 0 ? h('button.btn', { onclick: idle }, `Nächstes Päckli (${S.state.packs})`) : null,
+        rewardCount() ? h('button.btn', { onclick: () => { cur = peekReward(); idle(); } }, `Nächstes Belohnungs-Päckli (${rewardCount()})`)
+          : S.state.packs > 0 ? h('button.btn', { onclick: () => { cur = null; idle(); } }, `Nächstes Päckli (${S.state.packs})`) : null,
         h('button.btn.ghost', { onclick: () => nav('home') }, 'Fertig'))));
     fan.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,1.4,.4,1)' });
   }
@@ -200,12 +214,11 @@ export function walkout(id, m) {
     const K = {
       gold: ['#ffcc4d', 'GOLD-STICKER!', 'Spezial-Sticker · nur ganz selten im Päckli'],
       goldv: ['#ffcc4d', 'GOLD-VARIANTE!', 'Über den normalen Sticker oder auf die Gold-Seite kleben'],
-      fizzy: ['#3dc7ff', id === 159 ? 'FIZZY TRIO!' : 'FIZZY BROS!', id === 159 ? 'Ultra selten · der seltenste Fizzy-Sticker' : 'Spezial-Sticker · nur ganz selten im Päckli'],
       holo: ['#7df9ff', 'HOLO-TEAMFOTO!', 'Kleb es über das echte Teamfoto im Album'],
       legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
-      oneofone: ['#bfe6ff', 'ULTRA-STICKER!', 'Kommt nur in etwa 1 von 2000 Päckli'],
+      oneofone: ['#bfe6ff', 'ULTRA-STICKER!', 'Etwa 1 von 2000 Päckli – oder mit Glück im Mega-Glücksrad'],
       camp: ['#ff8a1f', 'TRAININGSCAMP!', 'Ein Moment aus dem Trainingscamp 2026'],
-      event: ['#ffffff', 'EVENT-STICKER!', 'Gibt es nur während des Events'],
+      event: ['#ffffff', 'EVENTKARTE!', 'Kommt in deine Event-Galerie · gibt es nur während des Events'],
     }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];
     const [color, head, subline] = K;
     const gold = m.kind === 'gold' || m.kind === 'goldv';

@@ -2,6 +2,8 @@
 // Steht irgendwo im Code nur ein Emoji als Inhalt, ersetzt h() es automatisch durch das passende Symbol.
 
 const P = {
+  music: '<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/>',
+  musicoff: '<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M3 3l18 18"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
   arena: '<path d="M3 9c3-2 6-3 9-3s6 1 9 3"/><path d="M3 9v8c3 2 6 3 9 3s6-1 9-3V9"/><path d="M8 12.5v5M12 13v6M16 12.5v5"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5"/><path d="M8 7h8M8 10.5h6"/>',
@@ -96,3 +98,5 @@ export function ico(name, cls = '') {
   return s;
 }
 export const hasIcon = (name) => !!P[name];
+/** Inneres SVG eines Symbols (für eigene SVG-Grafiken wie das Glücksrad). */
+export const iconInner = (name) => P[name] || P.star;

@@ -29,6 +29,18 @@ function init() {
   return ac;
 }
 
+/** Haengt ein <audio>-Element an einen eigenen Lautstaerke-Regler (geht auch auf dem iPhone, wo audio.volume fest ist). */
+export function mediaGain(el) {
+  const c = init();
+  if (!c || !c.createMediaElementSource) return null;
+  try {
+    const src = c.createMediaElementSource(el);
+    const g = c.createGain(); g.gain.value = 0;
+    src.connect(g).connect(c.destination);   // Musik nicht durch den Kompressor der Effekte
+    return { gain: g.gain, ctx: c };
+  } catch { return null; }
+}
+
 /** Muss einmal nach einer Beruehrung laufen (iPhone verlangt das). */
 export function unlockAudio() {
   const c = init();

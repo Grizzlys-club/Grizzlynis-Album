@@ -1,7 +1,7 @@
 // Album-Aufbau (aus dem gedruckten Album berechnet). Enthaelt KEINE Namen:
 // die Beschriftungen kommen nur fuer freigegebene Konten aus der Datenbank.
 
-/** Normale Album-Sticker: 1-151 (gedrucktes Album), 301-313 (U18) und 321-335 (Herren). */
+/** Normale Album-Sticker: 1-151 (gedrucktes Album), 301-321 (U18) und 341-362 (Herren); angezeigt als 152-194. */
 /** Entfernte Sticker (kein Foto vorhanden): Feld bleibt mit Club-Logo belegt, zählt nicht, kommt nicht in Päckli. */
 export const REMOVED_IDS = [11];
 export const isAlbum = (id) => ((id >= 1 && id <= 151) || (id >= 301 && id <= 321) || (id >= 341 && id <= 362)) && !REMOVED_IDS.includes(id);
@@ -22,6 +22,8 @@ export const TEAM_PHOTO_SRC = {
   355: { rc: 330 }, 356: { rc: 331 }, 357: { rc: 332 }, 358: { rc: 309 }, 359: { rc: 311 }, 360: { rc: 333 }, 361: { rc: 334 },
   362: { rc: 335 },
 };
+/** Angezeigte Nummer: U18 und Herren laufen direkt nach den gedruckten Stickern weiter (152-172, 173-194). */
+export const dispNo = (id) => (id >= 301 && id <= 321 ? 151 + (id - 300) : id >= 341 && id <= 362 ? 172 + (id - 340) : id);
 export const ALBUM_IDS = [...Array.from({ length: 151 }, (_, i) => i + 1), ...U18_IDS, ...HERREN_IDS].filter(isAlbum);
 export const TOTAL = ALBUM_IDS.length;
 /** Gold-Variante: Nummer + 1000, liegt genau über dem normalen Feld. */
@@ -45,12 +47,13 @@ export const SECTIONS = [
   { id: 'herren', title: 'Herren', range: [341, 362] },
 ];
 
-// Fizzy Bros und die zwei Gold-Trainer (Ausschnitte). Die übrigen alten Gold-Sticker sind jetzt Gold-Varianten.
-export const SPECIAL_IDS = [154, 156, 157, 158, 159, 160];
+// Die zwei Gold-Trainer (Ausschnitte). Die Fizzy-Bros-Seite gibt es nicht mehr; die übrigen alten Gold-Sticker sind Gold-Varianten.
+export const SPECIAL_IDS = [154, 160];
 export const GOLD_IDS = [154, 160];
 export const GOLDV_IDS = ALBUM_IDS.map((id) => id + GOLDV);
-/** 12 freie Felder auf der Gold-Seite (linke Hälfte der Fizzy-&-Gold-Doppelseite). */
-export const GOLD_FREE = Array.from({ length: 12 }, (_, i) => [0.05 + (i % 4) * 0.105, 0.25 + Math.floor(i / 4) * 0.235, 0.088, 0.1718]);
+/** 12 freie Felder auf der Gold-Doppelseite: je 3 x 2 links und rechts der Mitte. */
+const GOLD_COLS = [0.091, 0.206, 0.321, 0.591, 0.706, 0.821];
+export const GOLD_FREE = Array.from({ length: 12 }, (_, i) => [GOLD_COLS[i % 6], i < 6 ? 0.33 : 0.6, 0.088, 0.1718]);
 // Extras: Holo-Teamfotos (ueberkleben das echte Teamfoto), Legenden, 1 von 1, Event-Sticker
 export const HOLO_BASE = { 165: 7, 166: 21, 167: 35, 168: 48, 169: 64, 170: 79, 171: 93, 172: 110, 173: 125, 174: 150, 175: 151 };
 export const HOLO_IDS = Object.keys(HOLO_BASE).map(Number);
@@ -65,8 +68,8 @@ export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
 export const CAMP_IDS = [260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271];
 // Event-Sticker gibt es nicht mehr (ersetzt durch den Event-Kalender)
 export const EXTRA_IDS = [...CAMP_IDS, ...HOLO_IDS, ...LEGEND_IDS, ONE_OF_ONE];
-/** Alle Sticker, die nicht im normalen Album (1-151) sind. */
-export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS, ...GOLDV_IDS];
+/** Alle Sticker, die nicht im normalen Album sind (inkl. Eventkarten der Galerie). */
+export const BONUS_IDS = [...SPECIAL_IDS, ...EXTRA_IDS, ...GOLDV_IDS, ...ALL_EVENT_IDS];
 
 // Slots: [Nummer, x, y, Breite, Hoehe] als Anteile der Doppelseite
 export const SPREADS = [
@@ -85,7 +88,7 @@ export const SPREADS = [
   { image: 'spread11', title: 'Grossfeld', section: 10, kind: 'spread', slots: [[150,0.1614,0.72,0.1765,0.1808],[151,0.6796,0.008,0.1765,0.1808]] },
   { image: 'spread12', title: 'Trainingscamp', section: -1, kind: 'spread', slots: [] },
   { image: 'camp', title: 'Camp-Sticker 2026', section: -1, kind: 'camp', slots: [[260, 0.03, 0.035, 0.135, 0.138], [261, 0.18, 0.035, 0.135, 0.138], [262, 0.33, 0.035, 0.135, 0.138], [263, 0.535, 0.035, 0.135, 0.138], [264, 0.685, 0.035, 0.135, 0.138], [265, 0.835, 0.035, 0.135, 0.138], [266, 0.03, 0.8, 0.135, 0.138], [267, 0.18, 0.8, 0.135, 0.138], [268, 0.33, 0.8, 0.135, 0.138], [269, 0.535, 0.8, 0.135, 0.138], [270, 0.685, 0.8, 0.135, 0.138], [271, 0.835, 0.8, 0.135, 0.138]] },
-  { image: 'special', title: 'Fizzy & Gold', section: -1, kind: 'special', slots: [[156,0.548,0.55,0.128,0.2499],[157,0.686,0.55,0.128,0.2499],[158,0.824,0.55,0.128,0.2499],[159,0.62,0.205,0.26,0.2661]] },
+  { image: 'special', title: 'Gold-Seite', section: -1, kind: 'special', slots: [] },
   { image: 'legends', title: 'Legenden', section: -1, kind: 'legends', slots: [[190,0.088,0.215,0.088,0.1718],[191,0.206,0.215,0.088,0.1718],[192,0.324,0.215,0.088,0.1718],[193,0.088,0.425,0.088,0.1718],[194,0.206,0.425,0.088,0.1718],[195,0.324,0.425,0.088,0.1718],[196,0.088,0.635,0.088,0.1718],[197,0.206,0.635,0.088,0.1718],[198,0.324,0.635,0.088,0.1718],[176,0.64,0.24,0.22,0.4296]] },
   { image: 'back', title: 'Rückseite', section: -1, kind: 'back', slots: [] }
 ];
@@ -194,9 +197,16 @@ export const CHALLENGES = [
 ];
 
 export const WHEEL = [
-  { label: '1 Päckli', icon: '📦' }, { label: '+100 XP', icon: '⚡' }, { label: '+150 XP', icon: '⚡' },
-  { label: 'Glanz', icon: '✨' }, { label: 'Sticker', icon: '🎴' }, { label: '+250 XP', icon: '⚡' },
-  { label: 'Camp', icon: '⛰️' }, { label: 'SPEZIAL', icon: '👑' },
+  { label: '1 Päckli', icon: 'pack' }, { label: '+100 XP', icon: 'bolt' }, { label: '+150 XP', icon: 'bolt' },
+  { label: 'Glanz', icon: 'sparkle' }, { label: 'Sticker', icon: 'card' }, { label: '+250 XP', icon: 'bolt' },
+  { label: 'Camp', icon: 'mountain' }, { label: 'SPEZIAL', icon: 'crown' }, { label: 'MEGA-RAD', icon: 'wheel' },
+];
+/** Mega-Glücksrad: Felder -> Server-Ergebnis (0 Legenden-Päckli, 1 Gold, 2 Holo, 3 Raphael Moor). */
+export const MEGA_WHEEL = [
+  { label: 'Legenden-Päckli', short: 'LEGENDEN', icon: 'flame', r: 0 }, { label: 'Gold-Sticker', short: 'GOLD', icon: 'star', r: 1 },
+  { label: 'Holo-Teamfoto', short: 'HOLO', icon: 'rainbow', r: 2 }, { label: 'Legenden-Päckli', short: 'LEGENDEN', icon: 'flame', r: 0 },
+  { label: 'Gold-Sticker', short: 'GOLD', icon: 'star', r: 1 }, { label: 'Holo-Teamfoto', short: 'HOLO', icon: 'rainbow', r: 2 },
+  { label: 'Gold-Sticker', short: 'GOLD', icon: 'star', r: 1 }, { label: 'Raphael Moor', short: 'RAPHAEL', icon: 'gem', r: 3 },
 ];
 
 export const DREAM_POSITIONS = ['Torhüter', 'Verteidiger', 'Verteidiger', 'Stürmer', 'Stürmer', 'Stürmer'];
@@ -215,7 +225,6 @@ export const isHolo = (id) => id in HOLO_BASE;
 /** Welcher bewegte Effekt gehört zu diesem Sticker? (CSS: [data-fx]) */
 export function fxOf(id) {
   if (GOLD_IDS.includes(id) || isGoldV(id)) return 'gold';
-  if (id >= 156 && id <= 159) return 'fizzy';
   if (id === ONE_OF_ONE) return 'ultra';
   if (LEGEND_IDS.includes(id)) return 'legend';
   if (id in HOLO_BASE) return 'holo';
@@ -229,5 +238,5 @@ export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' ||
 /** Alle Felder, die man ohne Überkleben füllen kann (ohne Holo-/Gold-Overlays) + die 12 freien Felder der Gold-Seite. */
 // Raphael Moor (1 von 2000) ist ein Bonus-Feld und zählt nicht, damit 100 % für alle erreichbar sind.
 export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE);
-export const FIZZY_IDS = SPECIAL_IDS.filter((id) => !GOLD_IDS.includes(id));
+
 export const FIELD_TOTAL = FIELD_IDS.length + GOLD_FREE.length;

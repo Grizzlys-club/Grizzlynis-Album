@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1797522149';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC } from './data.js?v=1797522149';
-import { drawCard, drawCamp } from './cards.js?v=1797522149';
+import { downloadImage } from './sb.js?v=1797680689';
+import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1797680689';
+import { drawCard, drawCamp } from './cards.js?v=1797680689';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -100,16 +100,12 @@ function canvasUrl(c, type = 'image/jpeg') {
   return new Promise((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), type, 0.92));
 }
 
-// Quellen wie in der App (Specials.swift): Gold aus den normalen Fotos, Fizzy aus eigenen Bildern.
+// Quellen wie in der App (Specials.swift): Gold aus den normalen Fotos.
 const SPECIAL_SRC = {
   152: { kind: 'gold', src: 'stickers/084.jpg' },
   153: { kind: 'gold', src: 'stickers/086.jpg' },
   154: { kind: 'gold', src: 'stickers/065.jpg', crop: [95 / 471, 15 / 341, 170 / 471, 235 / 341] },
   155: { kind: 'gold', src: 'stickers/115.jpg' },
-  156: { kind: 'fizzy', n: 1 },
-  157: { kind: 'fizzy', n: 2 },
-  158: { kind: 'fizzy', n: 3 },
-  159: { kind: 'trio' },
   160: { kind: 'gold', src: 'stickers/094.jpg', crop: [172 / 471, 30 / 341, 156 / 471, 222 / 341] },
   161: { kind: 'gold', src: 'stickers/141.jpg' },
   162: { kind: 'gold', src: 'stickers/074.jpg' },
@@ -146,7 +142,6 @@ for (const b of ALBUM_IDS) SPECIAL_SRC[b + GOLDV] = b <= 151
   : { kind: 'goldv', base: b, src: `rc2/${b}.jpg`, crop: [0.15, 0.02, 0.7, 0.98] };
 // Raphael Moor (ultra-selten, etwa 1 von 2000 Päckli): Porträt aus RudelCheck, eigenes Design
 SPECIAL_SRC[176] = { kind: 'ultra176', src: 'rc2/raphael.jpg' };
-const FIZZY_FILES = ['jarin', 'levin', 'joris'];
 
 async function loadPath(path) {
   const u = await imageUrl(path);
@@ -219,10 +214,8 @@ function specialUrl(id, meta) {
         c = drawEventPlayer(base, def, name);
       } else if (def.kind === 'event') {
         c = await drawEvent(def, (meta && meta.caption) || '');
-      } else if (def.kind === 'trio') {
-        c = await drawTrio();
       } else {
-        c = await drawFizzyPlayer(def.n, name);
+        return null;
       }
       return c ? canvasUrl(c) : null;
     })().catch(() => { cache.delete(key); return null; }));
@@ -427,8 +420,7 @@ function fitText(ctx, s, weight, size, maxW) {
   while (px > 12 && ctx.measureText(s).width > maxW) { px -= 1; ctx.font = `${weight} ${px}px ${SYS}`; }
 }
 
-// ---------------- Fizzy Bros (FizzyArt.swift)
-const AQUA = [61, 199, 255], PINK = [255, 92, 158], ORANGE = [255, 138, 0], LEMON = [255, 224, 51];
+// ---------------- Zeichen-Helfer
 const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 /** Gleicher Zufall wie in der App (64-Bit-LCG), damit die Blasen am selben Ort sind. */
@@ -438,243 +430,33 @@ function lcg(seed) {
   return () => { st = (st * 6364136223846793005n + 1442695040888963407n) & M; return Number((st >> 33n) % 10000n) / 10000; };
 }
 
-let fizzyBgP = null;
-function fizzyBackground() {
-  if (!fizzyBgP) fizzyBgP = (async () => {
-    const img = await loadPath('specials/fizzy_bg.jpg');
-    if (!img) { fizzyBgP = null; return null; }
-    const c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
-    const x = c.getContext('2d');
-    x.filter = 'blur(1.2px)';
-    x.drawImage(img, 0, 0);
-    return c;
-  })();
-  return fizzyBgP;
-}
-
-const cutouts = new Map();
-function cutout(n) {
-  if (!cutouts.has(n)) cutouts.set(n, (async () => {
-    const f = FIZZY_FILES[n - 1];
-    return (await loadPath(`specials/fizzy_${f}_cut.webp`)) || (await loadPath(`specials/fizzy_${f}_cut.png`));
-  })());
-  return cutouts.get(n);
-}
-
-function drawBackground(ctx, r, centerX, bg) {
-  const base = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
-  base.addColorStop(0, '#fff'); base.addColorStop(0.6, rgba(AQUA, 0.55)); base.addColorStop(1, 'rgb(217,242,255)');
-  ctx.fillStyle = base; ctx.fillRect(r.x, r.y, r.w, r.h);
-  if (bg) {
-    const pw = bg.width, ph = bg.height * 0.84;
-    const srcW = pw * (r.w > r.h ? 0.62 : 0.42);
-    const sx = Math.min(Math.max(0, centerX * pw - srcW / 2), pw - srcW);
-    const destH = r.w * ph / srcW;
-    ctx.drawImage(bg, sx, 0, srcW, ph, r.x, r.y, r.w, destH);
-    const fade = ctx.createLinearGradient(0, r.y + destH - destH * 0.35, 0, r.y + destH);
-    fade.addColorStop(0, rgba(AQUA, 0)); fade.addColorStop(1, 'rgb(204,237,255)');
-    ctx.fillStyle = fade; ctx.fillRect(r.x, r.y + destH - destH * 0.35, r.w, r.h);
-  }
-  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(r.x, r.y, r.w, r.h);
-}
-
-function fizzyBubbles(ctx, r, count, seed, alpha) {
-  const rnd = lcg(seed * 7919 + 17);
-  for (let i = 0; i < count; i++) {
-    const rad = 3 + rnd() * 10;
-    const bx = r.x + rnd() * r.w, by = r.y + rnd() * r.h * 0.8;
-    ctx.beginPath(); ctx.arc(bx + rad, by + rad, rad, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(AQUA, 0.18 * alpha); ctx.fill();
-    ctx.lineWidth = 1.4; ctx.strokeStyle = `rgba(255,255,255,${0.9 * alpha})`; ctx.stroke();
-    ctx.beginPath(); ctx.arc(bx + rad * 0.45 + rad * 0.21, by + rad * 0.35 + rad * 0.21, rad * 0.21, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${0.95 * alpha})`; ctx.fill();
-  }
-}
-
-function streak(ctx, r, from, to, y, height) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(r.x - 20, y + height * 0.55); ctx.lineTo(r.x + r.w + 20, y - height * 0.45);
-  ctx.lineTo(r.x + r.w + 20, y + height * 0.05); ctx.lineTo(r.x - 20, y + height * 1.05); ctx.closePath();
-  ctx.clip();
-  const g = ctx.createLinearGradient(r.x, y, r.x + r.w, y);
-  g.addColorStop(0, rgba(from, 0.85)); g.addColorStop(1, rgba(to, 0.85));
-  ctx.fillStyle = g; ctx.fillRect(r.x - 20, y - height, r.w + 40, height * 3);
-  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(r.x - 20, y + height * 0.55); ctx.lineTo(r.x + r.w + 20, y - height * 0.45); ctx.stroke();
-  ctx.restore();
-}
-
-function watermark(ctx, s, r, size) {
-  ctx.save();
-  ctx.translate(r.x + r.w / 2, r.y + r.h * 0.36);
-  ctx.rotate(-0.2);
-  ctx.font = `italic 900 ${size}px "SF Pro Display Condensed", "Arial Narrow", ${SYS}`;
-  if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillText(s, 0, 0);
-  ctx.lineWidth = size * 0.025; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(s, 0, 0);
-  if ('fontStretch' in ctx) ctx.fontStretch = 'normal';
-  ctx.restore();
-}
-
-function drawFitted(ctx, img, rect) {
-  const s = Math.min(rect.w / img.width, rect.h / img.height);
-  const w = img.width * s, h = img.height * s;
-  const x = rect.x + rect.w / 2 - w / 2, y = rect.y + rect.h - h;
-  ctx.save();
-  ctx.shadowColor = rgba(AQUA, 0.9); ctx.shadowBlur = 22 * 2;
-  ctx.drawImage(img, x, y, w, h);
-  ctx.restore();
-  ctx.save();
-  ctx.shadowColor = '#fff'; ctx.shadowBlur = 4 * 2;
-  for (let k = 0; k < 3; k++) ctx.drawImage(img, x, y, w, h);
-  ctx.restore();
-  ctx.drawImage(img, x, y, w, h);
-}
-
-function boxPhoto(ctx, img, rect, inset, radius) {
-  ctx.save();
-  const b = { x: rect.x + inset[0], y: rect.y + inset[1], w: rect.w - 2 * inset[0], h: rect.h - 2 * inset[1] };
-  rr(ctx, b.x, b.y, b.w, b.h, radius); ctx.clip();
-  cover(ctx, img, b.x, b.y, b.w, b.h);
-  ctx.restore();
-}
-
-function wordmarkBand(ctx, r, height, title, titleSize, sub) {
-  const top = r.y + r.h - height;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(r.x, top + 10); ctx.lineTo(r.x + r.w, top - 6); ctx.lineTo(r.x + r.w, r.y + r.h); ctx.lineTo(r.x, r.y + r.h); ctx.closePath();
-  ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = -6;
-  ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
-  ctx.restore();
-  ctx.save();
-  ctx.strokeStyle = rgba(ORANGE); ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(r.x, top + 10); ctx.lineTo(r.x + r.w, top - 6); ctx.stroke();
-  ctx.restore();
-  const th = titleSize * 1.19, sh = 12 * 1.19;
-  const total = th + sh - 6;
-  const ty = r.y + r.h - height / 2 - total / 2 + 2;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `400 ${titleSize}px ${SYS}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.5px';
-  ctx.fillStyle = '#000'; ctx.fillText(title, r.x + r.w / 2, ty + th / 2);
-  ctx.font = `800 12px ${SYS}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
-  ctx.fillStyle = rgba(ORANGE); ctx.fillText(sub, r.x + r.w / 2, ty + th - 6 + sh / 2);
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-}
-
-function pill(ctx, s, x, y, color, width) {
-  ctx.font = `900 11px ${SYS}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
-  const w = width || ctx.measureText(s).width + 18;
-  rr(ctx, x, y, w, 22, 11); ctx.fillStyle = rgba(color); ctx.fill();
-  rr(ctx, x + 0.75, y + 0.75, w - 1.5, 20.5, 10.25); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
-  ctx.fillText(s, x + w / 2 + 0.75, y + 11.5);
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-}
-
-function holoFrame(ctx, w, h, width) {
-  ctx.save();
-  rr(ctx, 0, 0, w, h, 18); rr(ctx, width, width, w - 2 * width, h - 2 * width, 10, false);
-  ctx.clip('evenodd');
-  const g = ctx.createLinearGradient(0, 0, w, h);
-  [ORANGE, PINK, AQUA, LEMON, ORANGE, PINK].forEach((c, i) => g.addColorStop(i / 5, rgba(c)));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,.35)';
-  for (let k = 0; k < 4; k++) {
-    const x = k * w / 3 - 40;
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 26, 0); ctx.lineTo(x + 26 + h * 0.4, h); ctx.lineTo(x + h * 0.4, h); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-  rr(ctx, width, width, w - 2 * width, h - 2 * width, 10);
-  ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-}
-
-async function drawFizzyPlayer(n, name) {
-  const [bg, cut, photo] = await Promise.all([fizzyBackground(), cutout(n), loadPath(`specials/fizzy_${FIZZY_FILES[n - 1]}.jpg`)]);
-  if (!cut && !photo) return null;
-  const [c, ctx] = canvas(W, H);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  const r = { x: 12, y: 12, w: W - 24, h: H - 24 };
-  ctx.save();
-  rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.clip();
-  drawBackground(ctx, r, [0.31, 0.47, 0.66][n - 1], bg);
-  fizzyBubbles(ctx, r, 18, n * 31, 0.7);
-  streak(ctx, r, ORANGE, PINK, r.y + r.h * 0.42, 120);
-  watermark(ctx, 'FIZZY', r, 120);
-  const pr = { x: r.x - 30, y: r.y + 34, w: r.w + 60, h: r.h - 34 - 66 };
-  if (cut) drawFitted(ctx, cut, pr);
-  else boxPhoto(ctx, photo, pr, [30, 10], 14);
-  fizzyBubbles(ctx, r, 7, n * 97 + 5, 0.95);
-  wordmarkBand(ctx, r, 72, 'Fizzy Bros', 40, name);
-  ctx.restore();
-  pill(ctx, 'SPEZIAL', 24, 24, AQUA);
-  pill(ctx, `${n}/3`, W - 24 - 44, 24, ORANGE, 44);
-  holoFrame(ctx, W, H, 12);
-  return c;
-}
-
-async function drawTrio() {
-  const w = 471, h = 341;
-  const [bg, ...rest] = await Promise.all([fizzyBackground(), cutout(1), cutout(2), cutout(3),
-    ...FIZZY_FILES.map((f) => loadPath(`specials/fizzy_${f}.jpg`))]);
-  const cuts = rest.slice(0, 3), photos = rest.slice(3);
-  const [c, ctx] = canvas(w, h);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-  const r = { x: 12, y: 12, w: w - 24, h: h - 24 };
-  ctx.save();
-  rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.clip();
-  drawBackground(ctx, r, 0.5, bg);
-  fizzyBubbles(ctx, r, 22, 7, 0.7);
-  streak(ctx, r, PINK, ORANGE, r.y + r.h * 0.36, 100);
-  watermark(ctx, 'FIZZY BROS', r, 96);
-  for (const i of [0, 2, 1]) {
-    const pw = i === 1 ? 230 : 200, ph = i === 1 ? 272 : 240;
-    const cx = r.x + r.w * [0.2, 0.5, 0.8][i];
-    const rect = { x: cx - pw / 2, y: r.y + r.h - 62 - ph, w: pw, h: ph };
-    if (cuts[i]) drawFitted(ctx, cuts[i], rect);
-    else if (photos[i]) boxPhoto(ctx, photos[i], rect, [26, 8], 12);
-  }
-  fizzyBubbles(ctx, r, 9, 99, 0.95);
-  wordmarkBand(ctx, r, 64, 'Fizzy Bros', 40, 'DAS TRIO · ULTRA SELTEN');
-  ctx.restore();
-  pill(ctx, 'ULTRA', 24, 24, PINK);
-  holoFrame(ctx, w, h, 12);
-  return c;
-}
-
 // ---------------- Spezialseite im Album (SpecialPageBackground)
-/** Zeichnet den Hintergrund der Spezial-Doppelseite (links Gold, rechts Fizzy Bros) wie in der App. */
+/** Zeichnet die Gold-Doppelseite: Strahlen und Goldstaub über die ganze Breite, 12 freie Gold-Felder. */
 export function drawSpecialPage(ctx, Wd, Hd) {
   const u = Hd / 340;   // App-Punkte -> Pixel (Album im Querformat ca. 340 pt hoch)
-  const half = Wd / 2;
-  // Gold: Strahlen, Goldstaub, Krone
-  let g = ctx.createRadialGradient(half / 2, Hd * 0.52, 10 * u, half / 2, Hd * 0.52, half * 0.95);
-  g.addColorStop(0, '#6b4700'); g.addColorStop(1, '#0b0600'); ctx.fillStyle = g; ctx.fillRect(0, 0, half, Hd);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, half, Hd); ctx.clip(); ctx.translate(half / 2, Hd * 0.52);
-  for (let i = 0; i < 48; i++) { ctx.rotate(Math.PI / 24); ctx.fillStyle = i % 2 ? 'rgba(255,210,90,.13)' : 'rgba(255,210,90,.03)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30 * u, -Wd); ctx.lineTo(30 * u, -Wd); ctx.fill(); }
+  const cx = Wd / 2, cy = Hd * 0.55;
+  let g = ctx.createRadialGradient(cx, cy, 10 * u, cx, cy, Wd * 0.62);
+  g.addColorStop(0, '#7a5200'); g.addColorStop(0.55, '#2a1a00'); g.addColorStop(1, '#0b0600'); ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+  ctx.save(); ctx.translate(cx, cy);
+  for (let i = 0; i < 64; i++) { ctx.rotate(Math.PI / 32); ctx.fillStyle = i % 2 ? 'rgba(255,210,90,.12)' : 'rgba(255,210,90,.025)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40 * u, -Wd); ctx.lineTo(40 * u, -Wd); ctx.fill(); }
   ctx.restore();
   const gr = lcg(9);
-  for (let i = 0; i < 160; i++) { ctx.fillStyle = `rgba(255,${200 + gr() * 55 | 0},120,${.2 + gr() * .7})`; ctx.beginPath(); ctx.arc(gr() * half, gr() * Hd, (0.4 + gr() * 1.4) * u, 0, 7); ctx.fill(); }
-  ctx.save(); ctx.translate(half / 2, 24 * u); ctx.scale(u * 0.32, u * 0.32);
+  for (let i = 0; i < 300; i++) { ctx.fillStyle = `rgba(255,${200 + gr() * 55 | 0},120,${.2 + gr() * .7})`; ctx.beginPath(); ctx.arc(gr() * Wd, gr() * Hd, (0.4 + gr() * 1.4) * u, 0, 7); ctx.fill(); }
+  // Mittelfalz dezent
+  g = ctx.createLinearGradient(cx - 14 * u, 0, cx + 14 * u, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(cx - 14 * u, 0, 28 * u, Hd);
+  // Krone + Titel in der Mitte oben
+  ctx.save(); ctx.translate(cx, 26 * u); ctx.scale(u * 0.36, u * 0.36);
   g = ctx.createLinearGradient(-60, -40, 60, 40); ['#fff6cc', '#ffcf40', '#a8700f', '#ffe680'].forEach((c2, i, a) => g.addColorStop(i / (a.length - 1), c2));
   ctx.fillStyle = g; ctx.shadowColor = '#ffcc33'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.moveTo(-62, 30); ctx.lineTo(-72, -28); ctx.lineTo(-34, 2); ctx.lineTo(0, -40); ctx.lineTo(34, 2); ctx.lineTo(72, -28); ctx.lineTo(62, 30); ctx.closePath(); ctx.fill(); ctx.restore();
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.font = `italic 900 ${Math.round(24 * u)}px "Arial Narrow", ${SYS}`;
-  g = ctx.createLinearGradient(0, 36 * u, 0, 62 * u); g.addColorStop(0, '#fff6cc'); g.addColorStop(1, '#ffcf40');
-  ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 16 * u; ctx.fillStyle = g; ctx.fillText('GOLD-SEITE', half / 2, 36 * u); ctx.shadowBlur = 0;
+  ctx.font = `italic 900 ${Math.round(30 * u)}px GrzCond, "Arial Narrow", ${SYS}`;
+  g = ctx.createLinearGradient(0, 40 * u, 0, 70 * u); g.addColorStop(0, '#fff6cc'); g.addColorStop(1, '#ffcf40');
+  ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 18 * u; ctx.fillStyle = g; ctx.fillText('GOLD-SEITE', cx, 40 * u); ctx.shadowBlur = 0;
   ctx.font = `800 ${Math.round(6.5 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = 2 * u + 'px';
-  ctx.fillStyle = 'rgba(255,236,170,.85)'; ctx.fillText('JEDER SPIELER KANN IN GOLD KOMMEN', half / 2, 62 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  // Erklärung + 12 freie Gold-Felder
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(255,240,200,.9)';
-  ctx.font = `700 ${Math.round(6.5 * u)}px ${SYS}`;
-  ctx.fillText('Hier oder direkt über den normalen Sticker kleben', half / 2, 74 * u, half * 0.88);
+  ctx.fillStyle = 'rgba(255,236,170,.85)'; ctx.fillText('JEDER SPIELER KANN IN GOLD KOMMEN', cx, 74 * u); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.fillStyle = 'rgba(255,240,200,.8)'; ctx.font = `700 ${Math.round(6.5 * u)}px ${SYS}`;
+  ctx.fillText('Gold-Sticker hier oder direkt über den normalen Sticker kleben', cx, 86 * u, Wd * 0.8);
   for (const [x, y, w2, h2] of GOLD_FREE) {
     const X = x * Wd, Y = y * Hd, SW = w2 * Wd, SH = h2 * Hd;
     ctx.save(); rr(ctx, X, Y, SW, SH, 6 * u); ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fill();
@@ -684,29 +466,6 @@ export function drawSpecialPage(ctx, Wd, Hd) {
     ctx.font = `900 ${Math.round(5.5 * u)}px ${SYS}`; ctx.fillText('GOLD', X + SW / 2, Y + SH / 2 + 10 * u);
     ctx.restore();
   }
-  // Fizzy
-  g = ctx.createLinearGradient(half, 0, Wd, Hd);
-  g.addColorStop(0, 'rgb(184,230,255)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgb(158,219,255)');
-  ctx.fillStyle = g; ctx.fillRect(half, 0, half, Hd);
-  const rnd = lcg(42);
-  for (let i = 0; i < 70; i++) {
-    const rad = (2 + rnd() * 9) * u;
-    const x = half + rnd() * half, y = rnd() * Hd;
-    ctx.beginPath(); ctx.arc(x + rad, y + rad, rad, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(102,191,255,.25)'; ctx.fill();
-    ctx.lineWidth = 1.2 * u; ctx.strokeStyle = '#fff'; ctx.stroke();
-  }
-  for (const [x, y, r0] of [[0.08, 0.86, 26], [0.93, 0.18, 22], [0.9, 0.9, 18]]) {
-    const cx = half + x * half, cy = y * Hd, r = r0 * u;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = 'rgb(255,140,0)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2); ctx.fillStyle = 'rgb(255,204,102)'; ctx.fill();
-  }
-  ctx.font = `400 ${Math.round(30 * u)}px ${SYS}`;
-  ctx.fillStyle = '#000'; ctx.fillText('Fizzy Bros', half + half / 2, 8 * u);
-  ctx.font = `900 ${Math.round(9 * u)}px ui-rounded, ${SYS}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = 3 * u + 'px';
-  ctx.fillStyle = 'rgb(13,102,217)'; ctx.fillText('SPEZIAL-STICKER', half + half / 2, 46 * u);
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
 
 /** Leeres Spezial-Feld wie in der App: gestrichelt, Symbol und Name. */
@@ -1556,7 +1315,7 @@ function drawTeamSticker(img, id, meta, crop) {
   ctx.fillStyle = '#fff'; rr(ctx, 272, 33, 36, 37, 4); ctx.fill();
   ctx.lineWidth = 2.2; ctx.strokeStyle = '#111'; ctx.stroke();
   ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 ${String(id).length > 2 ? 15 : 18}px ${SYS}`; ctx.fillText(String(id), 290, 52);
+  ctx.font = `700 ${String(dispNo(id)).length > 2 ? 15 : 18}px ${SYS}`; ctx.fillText(String(dispNo(id)), 290, 52);
   // Name: Vorname gross, Nachname klein (schwarz, schmal)
   const full = ((meta && (meta.full_name || meta.caption)) || '').trim();
   const parts = full.split(/\s+/), first = (parts[0] || '').toUpperCase(), last = parts.slice(1).join(' ').toUpperCase();
@@ -1689,7 +1448,7 @@ function drawTeamEmpty(ctx, m, X, Y, SW, SH, u) {
   // grosse Nummer: weiss mit oranger Kontur
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let fs = (SW > SH ? 105 : 112) * k;
-  const num = String(m.id), nf = (p) => `400 ${p}px GrzNum, GrzCond, "Arial Narrow", ${SYS}`;
+  const num = String(dispNo(m.id)), nf = (p) => `400 ${p}px GrzNum, GrzCond, "Arial Narrow", ${SYS}`;
   ctx.font = nf(fs); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
   while (fs > 10 && ctx.measureText(num).width > SW - 30 * k) { fs -= 2; ctx.font = nf(fs); }
   const ny = Y + (SH - barH) * 0.42;
@@ -1736,7 +1495,7 @@ function drawTeamCoachLand(a, b, id, meta) {
   ctx.fillText('U18 · TRAINER', 0, 0); ctx.restore();
   // Nummer
   ctx.fillStyle = '#fff'; rr(ctx, LW - 62, 16, 44, 34, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#111'; ctx.stroke();
-  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 16px ${SYS}`; ctx.fillText(String(id), LW - 40, 33.5);
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 16px ${SYS}`; ctx.fillText(String(dispNo(id)), LW - 40, 33.5);
   // Namen unter dem jeweiligen Foto
   const names = ((meta && (meta.full_name || meta.caption)) || '').split('/').map((x) => x.trim());
   const colW = (LW - BAND) / 2;

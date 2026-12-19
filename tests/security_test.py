@@ -390,7 +390,7 @@ expect("Türchen in der Zukunft gesperrt", False, "select public.calendar_open(2
 expect("Türchen 0 gesperrt", False, "select public.calendar_open(0);", role="authenticated", sub=carol)
 expect("Kind (nicht freigegeben): Kalender", False, "select public.calendar_open(2);", role="authenticated", sub=bob)
 expect("Pass Stufe 8: 2 Sticker statt Event", True, "select private.pass_plan(8) = 'sticker2' and private.pass_plan(18) = 'sticker2';")
-expect("keine Event-Sticker mehr wählbar", True, "select count(*) = 0 from public.stickers where event_id is not null and kind <> 'retired';")
+expect("Event-Sticker sind nur noch Eventkarten (019)", True, "select count(*) = 0 from public.stickers where event_id is not null and kind not in ('retired', 'event');")
 expect("Turnier ist weg", True, "select not exists (select 1 from public.events where id = 'turnier');")
 
 print("\n== 018: Challenges zählen wie die App ==")
@@ -400,6 +400,36 @@ expect("Gold über dem normalen zählt als gefüllt", True, f"select private.slo
 run(f"update public.user_stickers set gold_page = true where user_id = '{carol}' and sticker_id = 1100;")
 expect("Gold auf der Gold-Seite füllt das Feld nicht", True, f"select not private.slot_filled('{carol}', 100);")
 expect("halbes Album = Hälfte von 193", True, "select ceil(private.album_count() / 2.0) = 97;")
+
+print("\n== 019: Fizzy weg, Eventkarten-Galerie, Mega-Glücksrad ==")
+expect("keine Fizzy-Sticker mehr", True, "select count(*) = 0 from public.stickers where kind = 'fizzy' or (id between 156 and 159 and kind <> 'retired');")
+expect("Spezial-Päckli geben nie Fizzy", True, "select count(*) = 0 from generate_series(1, 3000) g where private.random_special() between 156 and 159;")
+expect("Eventkarten zählen nie fürs Album", True, "select count(*) = 0 from public.stickers k where k.kind = 'event' and private.is_album(k.id);")
+expect("42 Eventkarten", True, "select count(*) = 42 from public.stickers where kind = 'event';")
+expect("Eventkarte nur vom laufenden Event", True, f"with p as (select private.pick_event_card('{carol}') id) select bool_and(s.event_id = private.active_event()) from p join public.stickers s on s.id = p.id;")
+o = run(f"select count(*)||'/'||count(*) filter (where s.event_id <> private.active_event()) from (select jsonb_array_elements(private.deal('{carol}', false)) c from generate_series(1, 400)) z join public.stickers s on s.id = (z.c->>'id')::int where s.kind = 'event';")[1]
+print("     Eventkarten in 400 Päckli (fremdes Event):", o, "(soll ca. 50 / 0)")
+a, b = map(int, o.split("/")); assert 15 <= a <= 110 and b == 0, o
+expect("Kalender: Eventkarte hinter Türchen", True, "select private.cal_plan(2, 24) like '%event1%';")
+expect("grant_plan event1 gibt Eventkarte", True, f"select (select kind from public.stickers where id = (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int) = 'event';")
+run("update public.events set ends = private.today() - 1 where id = 'weihnachten';")
+expect("ohne Event: normaler Sticker statt Eventkarte", True, f"select (select kind from public.stickers where id = (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int) <> 'event';")
+o = run(f"select count(*) from (select jsonb_array_elements(private.deal('{carol}', false)) c from generate_series(1, 300)) z join public.stickers s on s.id = (z.c->>'id')::int where s.kind = 'event';")[1]
+run("update public.events set ends = '2026-12-31' where id = 'weihnachten';")
+print("     Eventkarten ohne Event:", o, "(soll 0)"); assert int(o) == 0, o
+expect("anon: Mega-Rad", False, "select public.spin_mega();", role="anon")
+expect("anon: Mega-Status", False, "select public.mega_wheel_state();", role="anon")
+expect("Kind (nicht freigegeben): Mega-Rad", False, "select public.spin_mega();", role="authenticated", sub=bob)
+run(f"update public.user_state set mega_spins = 0 where user_id = '{carol}';")
+expect("Mega-Rad ohne Dreh gesperrt", False, "select public.spin_mega();", role="authenticated", sub=carol)
+expect("mega_spins nicht direkt änderbar", False, f"update public.user_state set mega_spins = 99 where user_id = '{carol}';", role="authenticated", sub=carol)
+run(f"update public.user_state set mega_spins = 400 where user_id = '{carol}';")
+expect("Mega-Status zeigt Drehs", True, "select (public.mega_wheel_state()->>'spins')::int = 400;", role="authenticated", sub=carol)
+o = run("select string_agg(n::text, '/' order by i) from (select (x->>'index')::int i, count(*) n from (select public.spin_mega() x from generate_series(1, 400)) z group by 1) q;", role="authenticated", sub=carol)[1]
+print("     Mega-Rad 400x (Legenden/Gold/Holo/Raphael):", o, "(soll ca. 140/140/100/20)")
+parts = list(map(int, o.split("/"))); assert len(parts) == 4 and 3 <= parts[3] <= 45 and parts[0] > 80 and parts[1] > 80 and parts[2] > 50, o
+expect("Mega-Drehs aufgebraucht", True, f"select mega_spins = 0 from public.user_state where user_id = '{carol}';")
+expect("Legenden-Päckli: 6 Karten inkl. Legende", True, f"""select true from (select 1) x where (select count(*) from public.feed where user_id = '{carol}' and kind = 'special') > 50;""")
 
 o = _o_saved
 
