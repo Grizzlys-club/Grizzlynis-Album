@@ -1,7 +1,7 @@
 // Beim ersten Öffnen nach dem Update: grosser Bildschirm mit den Neuigkeiten.
-import { h, sfx } from './ui.js?v=1798027651';
-import { ico } from './icons.js?v=1798027651';
-import { packStill } from './pack3d.js?v=1798027651';
+import { h, sfx } from './ui.js?v=1798027945';
+import { ico } from './icons.js?v=1798027945';
+import { packStill } from './pack3d.js?v=1798027945';
 const KEY = 'grz.seen.v2';
 const NEWS = [['pack', '3D-Päckli', 'Mit dem Finger aufreissen, alles echt gerendert', 'packs'], ['sparkle', 'Hologramme', 'Sticker neigen sich und schimmern wie Folie', 'album'], ['shop', 'Mega-Shop', 'Über 60 Designs, Effekte und Klänge', 'shop'], ['swap', 'Marktplatz', 'Doppelte verkaufen und Auktionen', 'market'], ['pad', '3D-Spiele', 'Penalty, Goalie, Slalom, Torwand – mit Coins', 'games'], ['book', 'Neues Album', 'Echt umblättern, 52 Event-Sticker, U18 und Herren neu', 'album']];
 export function whatsNew(nav) {

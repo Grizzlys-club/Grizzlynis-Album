@@ -1319,3 +1319,4 @@ html.lowfx .tvbg .ln, html.lowfx .goal.ready::after, html.lowfx .wl { animation:
 /* Bewegte Lichtlinien nur auf der Startseite und bei den Päckli – Listen laufen dadurch flüssig */
 .screen:not(.home) > .tvbg .ln { animation: none; } .tvbg { contain: strict; } .tvbg .embers { will-change: transform; }
 .grid .shiny::after, .ec-grid .shiny::after, .mk-grid .shiny::after, .mk-dbl .shiny::after, .fu-page .shiny::after { animation: none !important; }
+.hero-logo, .upd-logo, .i-logo { border-radius: 0 !important; background: none !important; box-shadow: none !important; }

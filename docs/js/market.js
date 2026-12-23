@@ -1,11 +1,11 @@
 // Marktplatz: Doppelte für Grizzlys-Coins verkaufen, kaufen und ersteigern.
 // Reservieren, Bezahlen und Übergeben passiert nur auf dem Server – jeder Sticker wechselt genau einmal den Besitzer.
-import { h, clear, toast, sfx, buzz, confirmBox, guard, modal } from './ui.js?v=1798027651';
-import { rpc } from './sb.js?v=1798027651';
-import { S, apply, meta, count, errText } from './store.js?v=1798027651';
-import { stickerThumb, header, firstTip } from './components.js?v=1798027651';
-import { SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE } from './data.js?v=1798027651';
-import { ico } from './icons.js?v=1798027651';
+import { h, clear, toast, sfx, buzz, confirmBox, guard, modal } from './ui.js?v=1798027945';
+import { rpc } from './sb.js?v=1798027945';
+import { S, apply, meta, count, errText } from './store.js?v=1798027945';
+import { stickerThumb, header, firstTip } from './components.js?v=1798027945';
+import { SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE } from './data.js?v=1798027945';
+import { ico } from './icons.js?v=1798027945';
 
 export const label = (id) => isGoldV(id) ? `Gold ${dispNo(id - GOLDV)}` : eventNo(id) ? eventNo(id) : isAlbum(id) ? `Nr. ${dispNo(id)}` : 'Spezial';
 const nm = (id) => meta(id).caption || (isGoldV(id) ? meta(id - GOLDV).caption : '') || 'Sticker';

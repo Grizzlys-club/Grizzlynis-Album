@@ -1,37 +1,37 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1798027651';
-import { GOOGLE_LOGIN } from './config.js?v=1798027651';
-import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798027651';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798027651';
-import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798027651';
-import { spreadUrl, fill, clearImages } from './images.js?v=1798027651';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798027651';
-import { albumScreen, openAt } from './album.js?v=1798027651';
-import { packsScreen } from './packs.js?v=1798027651';
-import { playIntro } from './intro.js?v=1798027651';
-import * as screens from './screens.js?v=1798027651';
-import { adminScreen } from './admin.js?v=1798027651';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798027651';
-import { skillScreen } from './skill.js?v=1798027651';
-import { tradeScreen } from './trade.js?v=1798027651';
-import { passScreen, rewardDialog } from './pass.js?v=1798027651';
-import { gamesScreen, luckyDialog } from './games.js?v=1798027651';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798027651';
-import { eventCardsScreen } from './eventcards.js?v=1798027651';
-import * as social from './social.js?v=1798027651';
-import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798027651';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798027651';
-import { rewardCount } from './rewardq.js?v=1798027651';
-import { checkGifts } from './gifts.js?v=1798027651';
-import { shopScreen, coinChip } from './shop.js?v=1798027651';
-import { applyLook } from './looks.js?v=1798027651';
-import { marketScreen } from './market.js?v=1798027651';
-import { whatsNew } from './whatsnew.js?v=1798027651';
-import { fusionScreen } from './fusion.js?v=1798027651';
-import { PROTECTED } from './protect.js?v=1798027651';
+import * as sb from './sb.js?v=1798027945';
+import { GOOGLE_LOGIN } from './config.js?v=1798027945';
+import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798027945';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798027945';
+import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798027945';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798027945';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798027945';
+import { albumScreen, openAt } from './album.js?v=1798027945';
+import { packsScreen } from './packs.js?v=1798027945';
+import { playIntro } from './intro.js?v=1798027945';
+import * as screens from './screens.js?v=1798027945';
+import { adminScreen } from './admin.js?v=1798027945';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798027945';
+import { skillScreen } from './skill.js?v=1798027945';
+import { tradeScreen } from './trade.js?v=1798027945';
+import { passScreen, rewardDialog } from './pass.js?v=1798027945';
+import { gamesScreen, luckyDialog } from './games.js?v=1798027945';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798027945';
+import { eventCardsScreen } from './eventcards.js?v=1798027945';
+import * as social from './social.js?v=1798027945';
+import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798027945';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798027945';
+import { rewardCount } from './rewardq.js?v=1798027945';
+import { checkGifts } from './gifts.js?v=1798027945';
+import { shopScreen, coinChip } from './shop.js?v=1798027945';
+import { applyLook } from './looks.js?v=1798027945';
+import { marketScreen } from './market.js?v=1798027945';
+import { whatsNew } from './whatsnew.js?v=1798027945';
+import { fusionScreen } from './fusion.js?v=1798027945';
+import { PROTECTED } from './protect.js?v=1798027945';
 void PROTECTED;
-import { maintenanceOn, updateScreen } from './update.js?v=1798027651';
-import { ico } from './icons.js?v=1798027651';
+import { maintenanceOn, updateScreen } from './update.js?v=1798027945';
+import { ico } from './icons.js?v=1798027945';
 
 /** Kleiner Musik-Knopf oben (an/aus). */
 function musicChip() {
@@ -176,7 +176,7 @@ function loginScreen(err = '') {
   clear(app).append(h('div.screen', {}, h('div.backdrop'),
     h('div.auth', {},
       h('div.hero', {},
-        h('img.hero-logo', { src: 'icons/icon-512.png', alt: 'Grizzlys' }),
+        h('img.hero-logo', { src: 'icons/grizzlys-badge.png', alt: 'Grizzlys' }),
         h('div.label', {}, 'Unihockey am Greifensee'),
         h('div.display', {}, 'Grizzlys'),
         h('div.display', { style: { fontSize: '26px', color: 'var(--champagne)' } }, 'Stickeralbum · Saison 26/27'),
@@ -464,7 +464,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1798027651').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798027945').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -515,7 +515,7 @@ boot().catch((e) => errorScreen(errText(e)));
       const v = (html.match(/app\.js\?v=(\d+)/) || [])[1];
       if (v && v !== mine) pending = true;
     } catch { /* offline */ }
-    if (pending && curScreen === 'home' && !document.querySelector('.walkout, .modal-back, .overlay')) location.reload();
+    if (pending && curScreen === 'home' && !document.querySelector('.code-input, .auth input:focus, .p3d, .g3, .v2-box, .intro') && !document.querySelector('.walkout, .modal-back, .overlay')) location.reload();
   }
   setInterval(check, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });

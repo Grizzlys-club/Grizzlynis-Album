@@ -1,8 +1,8 @@
 // Gekaufte Looks: Farben, Hintergründe und Klänge setzen, Päckli-Effekte und Fingereffekte zeichnen.
-import { ico } from './icons.js?v=1798027651';
-import { setSoundPack } from './audio.js?v=1798027651';
-import { lowPower } from './gl.js?v=1798027651';
-import { S } from './store.js?v=1798027651';
+import { ico } from './icons.js?v=1798027945';
+import { setSoundPack } from './audio.js?v=1798027945';
+import { lowPower } from './gl.js?v=1798027945';
+import { S } from './store.js?v=1798027945';
 
 export const SLOTS = ['theme', 'homebg', 'cover', 'packfx', 'wrap', 'frame2', 'sound', 'effect'];
 let trial = null;   // Ausprobieren im Shop: ein Artikel für kurze Zeit, ohne ihn zu besitzen

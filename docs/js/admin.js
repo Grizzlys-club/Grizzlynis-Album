@@ -1,12 +1,12 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798027651';
-import { rpc, uploadImage, listImages } from './sb.js?v=1798027651';
-import { errText } from './store.js?v=1798027651';
-import { header } from './components.js?v=1798027651';
-import { clearImages } from './images.js?v=1798027651';
-import { statsPanel, eventsPanel } from './social.js?v=1798027651';
-import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798027651';
-import { giftsPanel, overviewPanel } from './admingifts.js?v=1798027651';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798027945';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798027945';
+import { errText } from './store.js?v=1798027945';
+import { header } from './components.js?v=1798027945';
+import { clearImages } from './images.js?v=1798027945';
+import { statsPanel, eventsPanel } from './social.js?v=1798027945';
+import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798027945';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798027945';
 
 const P2 = { economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
