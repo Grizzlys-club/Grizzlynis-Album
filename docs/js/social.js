@@ -1,11 +1,11 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { ico } from './icons.js?v=1798016964';
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1798016964';
-import { header, stickerThumb } from './components.js?v=1798016964';
-import { TOTAL, BONUS_IDS, SECTIONS } from './data.js?v=1798016964';
-import { stickerUrl, fill } from './images.js?v=1798016964';
+import { ico } from './icons.js?v=1798025017';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1798025017';
+import { header, stickerThumb } from './components.js?v=1798025017';
+import { TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798025017';
+import { stickerUrl, fill } from './images.js?v=1798025017';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
@@ -30,6 +30,21 @@ export function pickAvatar(onDone) {
 }
 
 // ---------------------------------------------------------------- Rangliste
+/** Album eines anderen Mitglieds ansehen (nur wenn es die Person selbst freigegeben hat). */
+export async function memberAlbum(id) {
+  let a; try { a = await rpc('member_album', { p_user: id }); } catch (e) { toast(errText(e)); return; }
+  const have = new Set(a.pasted), groups = SPREADS.filter((s) => s.section >= 0 || String(s.kind || '').startsWith('ev:')), seen = new Set(), secs = new Map();
+  for (const sp of groups) { const k = sp.section >= 0 ? SECTIONS[sp.section].title : sp.title; if (!secs.has(k)) secs.set(k, []); for (const s of sp.slots || []) if (!seen.has(s[0])) { seen.add(s[0]); secs.get(k).push(s[0]); } }
+  modal((box) => {
+    box.classList.add('malbum');
+    box.append(h('div.ma-head', {}, avatar(a.avatar, 54), h('div.grow', {}, h('h2.display.title', {}, a.name || 'Mitglied'), h('div.small.muted', {}, `${a.team || ''} · ${a.pasted.length} Sticker eingeklebt`))),
+      ...[...secs].map(([t, ids]) => { const got = ids.filter((x) => have.has(x) || have.has(GOLDV + x)); return got.length ? h('details.ma-sec', { ontoggle: (e) => { const g = e.target.querySelector('.ma-grid'); if (e.target.open && !g.firstChild) g.append(...got.map((x) => stickerThumb(have.has(GOLDV + x) ? GOLDV + x : x, { forceShow: true, height: 104, number: false }))); } }, h('summary', {}, h('b', {}, t), h('span', {}, `${got.length}/${ids.length}`)), h('div.ma-grid')) : null; }));
+  });
+}
+function shareSwitch(on, done) {
+  const sw = h('button.switch' + (on ? '.on' : ''), { 'aria-label': 'Mein Album zeigen', onclick: guard(async () => { try { await rpc('set_album_share', { p_on: !on }); toast(!on ? 'Andere Mitglieder dürfen dein Album ansehen.' : 'Dein Album ist wieder privat.'); done(); } catch (e) { toast(errText(e)); } }) }, h('i'));
+  return h('div.panel.ma-share', {}, h('div.grow', {}, h('b', {}, 'Mein Album zeigen'), h('div.small.muted', {}, 'Freigegebene Mitglieder dürfen sehen, was du eingeklebt hast. Niemand sonst.')), sw);
+}
 export function leaderScreen(nav) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.scroll');
@@ -51,11 +66,13 @@ export function leaderScreen(nav) {
           data.lastWinners.map((w) => h('span', {}, ['🥇', '🥈', '🥉'][w.rank - 1], ' ', w.name, ` (${w.pasted})`))) : null) : null,
       rows.length ? h('div.list', {}, rows.map((r, i) => h('div.row.lb' + (r.me ? '.sel' : ''), {},
         h('div.display', { style: { fontSize: '28px', width: '42px', color: i < 3 ? 'var(--gold)' : '#fff' } }, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)),
-        (() => { const a = avatar(r.avatar, 44); if (r.frame) { a.classList.add('av-frame-' + r.frame); a.title = 'Pass-Rahmen'; } if (r.frame === 'krone') a.dataset.crown = '1'; return a; })(),
+        (() => { const a = avatar(r.avatar, 44); if (r.frame) { a.classList.add('av-frame-' + r.frame); a.title = 'Pass-Rahmen'; } if (r.frame === 'krone') a.dataset.crown = '1'; if (r.frame2) a.classList.add('pf2', 'pf2-' + r.frame2.split(':')[1]); return a; })(),
         h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), h('div.small.muted', {}, r.team || '')),
+        r.album ? h('button.btn.ghost.small', { onclick: () => memberAlbum(r.album) }, 'Album') : null,
         r.specials ? h('span.chip', {}, '★ ' + r.specials) : null,
         h('div.display.num', { style: { fontSize: '24px' } }, tab === 'week' ? `+${r.pasted}` : `${r.pasted}/${TOTAL}`))))
         : h('div.muted', { style: { padding: '20px' } }, 'Diese Woche hat noch niemand eingeklebt. Sei der Erste!'),
+      shareSwitch(!!data.sharing, load),
       h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: () => pickAvatar(load) }, '🖼 Mein Profilbild ändern'));
   }
   async function renderTeams() {

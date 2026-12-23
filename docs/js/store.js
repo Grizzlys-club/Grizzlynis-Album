@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798016964';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798016964';
+import { rpc, select } from './sb.js?v=1798025017';
+import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798025017';
 
 export const S = {
   profile: null,
@@ -111,9 +111,9 @@ export async function paste(ids) {
 
 // Fehlermeldungen der Datenbank verstaendlich machen
 const MSG = {
-  tuer_verpasst: 'Dieses Türchen war nur an seinem Tag offen.', team_fehlt: 'Bitte wähle deine Mannschaft.', name_ungueltig: 'Bitte gib deinen Vor- und Nachnamen ein.', schon_vollstaendig: 'Deine Angaben sind schon vollständig.',
-  shop_zu: 'Der Shop ist gerade geschlossen.', markt_zu: 'Der Marktplatz ist gerade geschlossen.', preis_ungueltig: 'Dieser Preis ist nicht erlaubt.', nicht_handelbar: 'Diesen Sticker kann man nicht verkaufen.', zu_viele_angebote: 'Du hast schon das Maximum an offenen Angeboten.',
-  angebot_weg: 'Dieses Angebot gibt es nicht mehr.', eigenes_angebot: 'Das ist dein eigenes Angebot.', zu_oft_gleiche_person: 'Heute schon 5 Geschäfte mit dieser Person. Morgen geht es wieder.', schon_vorne: 'Du bist schon Höchstbietender.', gebot_zu_tief: 'Dein Gebot ist zu tief.', gebot_vorhanden: 'Es gibt schon ein Gebot – jetzt kann man nicht mehr zurückziehen.', kein_spiel: 'Dieses Spiel ist schon abgerechnet.', ungueltig: 'Das geht so nicht.',
+  tuer_verpasst: 'Dieses Türchen war nur an seinem Tag offen.', team_fehlt: 'Bitte wähle deine Mannschaft.', schon_vollstaendig: 'Deine Angaben sind schon vollständig.',
+  fusion_zu: 'Die Fusion ist gerade geschlossen.', shop_zu: 'Der Shop ist gerade geschlossen.', markt_zu: 'Der Marktplatz ist gerade geschlossen.', preis_ungueltig: 'Dieser Preis ist nicht erlaubt.', nicht_handelbar: 'Diesen Sticker kann man nicht verkaufen.',
+  angebot_weg: 'Dieses Angebot gibt es nicht mehr.', eigenes_angebot: 'Das ist dein eigenes Angebot.', zu_oft_gleiche_person: 'Heute schon 5 Geschäfte mit dieser Person. Morgen geht es wieder.', schon_vorne: 'Du bist schon Höchstbietender.', gebot_zu_tief: 'Dein Gebot ist zu tief.', gebot_vorhanden: 'Es gibt schon ein Gebot – jetzt kann man nicht mehr zurückziehen.', kein_spiel: 'Dieses Spiel ist schon abgerechnet.',
   zu_wenig_coins: 'Dafür hast du noch zu wenig Grizzly-Coins.', schon_gekauft: 'Das hast du schon gekauft.', nicht_gekauft: 'Das musst du zuerst kaufen.',
   kein_mega_dreh: 'Du hast keinen Mega-Dreh mehr.', genau_5: 'Wähle genau 5 doppelte Sticker.', keine_doppelten: 'Du brauchst diese Sticker doppelt (einer bleibt immer).',
   sticker_ungueltig: 'Dieser Sticker geht nicht.', anzahl_ungueltig: 'Diese Anzahl geht nicht.', art_ungueltig: 'Unbekanntes Geschenk.',

@@ -14,6 +14,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
     c = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True)
     c.route(SUPA + "/**", handle)
+    c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
     pg = c.new_page()
     errs = []
     pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))

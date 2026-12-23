@@ -1,12 +1,13 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798016964';
-import { stickerUrl } from './images.js?v=1798016964';
-import { header, stickerThumb, firstTip } from './components.js?v=1798016964';
-import { canGL, lowPower } from './gl.js?v=1798016964';
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798016964';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798025017';
+import { stickerUrl } from './images.js?v=1798025017';
+import { header, stickerThumb, firstTip } from './components.js?v=1798025017';
+import { canGL, lowPower } from './gl.js?v=1798025017';
+const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798025017';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -40,7 +41,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798015873');
+    const m = await import('./games3d.js?v=1798025017');
     return m[name]();
   }
   async function penaltyStart() {
@@ -99,7 +100,7 @@ function puzzle() {
       const board = h('div.puz'), info = h('div.muted', {}, 'Tippe zwei Teile an, um sie zu tauschen.'), quit = () => { over = true; clearInterval(iv); close(); done(null); };
       box.append(h('div.pen-top', {}, h('div.display', { style: { fontSize: '22px' } }, 'Sticker-Puzzle'), h('span.pen-lvl', {}, '0')), board, info, h('button.btn.ghost.small', { onclick: quit }, 'Beenden'));
       const lvl = box.querySelector('.pen-lvl'), url = await stickerUrl(id, meta(id)); if (!url) { quit(); return; }
-      ord = shuffle(Array.from({ length: n }, (_, i) => i)); if (ord.every((v, i) => v === i)) ord.reverse();
+      ord = mix(Array.from({ length: n }, (_, i) => i)); if (ord.every((v, i) => v === i)) ord.reverse();
       const draw = () => { clear(board).append(...ord.map((v, i) => h('button.puz-t' + (sel === i ? '.on' : '') + (v === i ? '.ok' : ''), { 'aria-label': `Teil ${i + 1}`, style: { backgroundImage: `url(${url})`, backgroundPosition: `${(v % CO) * (100 / (CO - 1))}% ${Math.floor(v / CO) * (100 / (RO - 1))}%` }, onclick: () => tap(i) }))); };
       const tap = async (i) => { if (over) return; if (sel < 0) { sel = i; sfx('papier', 0.6); draw(); return; } if (sel !== i) { [ord[sel], ord[i]] = [ord[i], ord[sel]]; moves++; sfx(ord[i] === i || ord[sel] === sel ? 'paste' : 'papier', 0.7); buzz(12); } sel = -1; draw(); if (ord.every((v, k) => v === k)) { over = true; clearInterval(iv); const sec = (Date.now() - t0) / 1000, sc = Math.max(20, Math.round(100 - Math.max(0, moves - 9) * 3 - Math.max(0, sec - 25) * 0.7)); board.classList.add('done'); sfx('win'); await sleep(900); close(); done(sc); } };
       const iv = setInterval(() => { lvl.textContent = `${Math.floor((Date.now() - t0) / 1000)} s · ${moves} Züge`; }, 300); draw();

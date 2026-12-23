@@ -1,16 +1,17 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798016964';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { stickerUrl, fill } from './images.js?v=1798016964';
-import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798016964';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798016964';
-import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798016964';
-import { openPack3d, packStill, warmPack } from './pack3d.js?v=1798015543';
-import { holoCard } from './holo.js?v=1798016964';
-import { walkStage } from './walkstage.js?v=1798016964';
-import { duck } from './music.js?v=1798016964';
-import { SHOP_PACKFX } from './shop.js?v=1798016964';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798025017';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { stickerUrl, fill } from './images.js?v=1798025017';
+import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798025017';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798025017';
+import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798025017';
+import { openPack3d, packStill, warmPack } from './pack3d.js?v=1798025017';
+import { holoCard } from './holo.js?v=1798025017';
+import { walkStage } from './walkstage.js?v=1798025017';
+import { duck } from './music.js?v=1798025017';
+import { playPackFx } from './looks.js?v=1798025017';
+const SHOP_PACKFX = { konfetti: ['#ff5c9e', '#ffcc4d', '#4dd9ff', '#7dff5a', '#fff'], blitz: ['#ffffff', '#bff3ff', '#4dd9ff'], schnee: ['#ffffff', '#dff6ff', '#bff3ff'], funken: ['#ffcc4d', '#ff9e2e', '#fff'], feuer: ['#ff2a00', '#ff6b00', '#ff9e2e', '#ffcc4d'], kralle: ['#ff6b00', '#2a0e00', '#ffb36a'], tor: ['#ffffff', '#e2231a', '#ff6b00'], rauch: ['#ff6b00', '#dddddd', '#777777'], galaxie: ['#8b7bff', '#ff2bd6', '#29f0ff', '#fff'], gold: ['#ffcc4d', '#fff1b8', '#c98a12'] };
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -104,7 +105,7 @@ export function packsScreen(nav, opts = {}) {
     const r = mid.getBoundingClientRect();
     const fx = document.documentElement.dataset.packfx;
     sparks(r.left + r.width / 2, r.top + r.height * 0.1, fx && SHOP_PACKFX[fx] ? { count: 170, power: 14, colors: SHOP_PACKFX[fx] } : { count: 80 });
-    if (fx) { const o = h('div.packfx-burst.fx-' + fx); document.body.append(o); setTimeout(() => o.remove(), 1600); }
+    if (fx) playPackFx(fx);
     await sleep(450);
     root.classList.remove('shake');
     reveal(res.cards);
@@ -112,7 +113,7 @@ export function packsScreen(nav, opts = {}) {
 
   function burst(fx, x, y) {
     sparks(x, y, fx && SHOP_PACKFX[fx] ? { count: 170, power: 14, colors: SHOP_PACKFX[fx] } : { count: 70 });
-    if (fx) { const o = h('div.packfx-burst.fx-' + fx); document.body.append(o); setTimeout(() => o.remove(), 1600); }
+    if (fx) playPackFx(fx);
   }
   // Mehrere Päckli auf einmal: alle Sticker direkt in der Übersicht
   async function openMany(n) {
@@ -220,9 +221,9 @@ export function packsScreen(nav, opts = {}) {
     if (many) cards = [...cards].sort((a, b) => (isAlbum(a.id) - isAlbum(b.id)) || (b.isNew - a.isNew));
     const fan = h(many ? 'div.fan.many' : 'div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
-      if (many) { if (c.isNew) t.classList.add('isnew'); t.addEventListener('click', () => import('./components.js?v=1798016964').then((m) => m.showSticker(c.id))); return t; }
+      if (many) { if (c.isNew) t.classList.add('isnew'); t.addEventListener('click', () => import('./components.js?v=1798025017').then((m) => m.showSticker(c.id))); return t; }
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1798016964').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1798025017').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);

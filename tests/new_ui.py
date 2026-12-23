@@ -17,6 +17,7 @@ with sync_playwright() as p:
     for name, vw, vh in [("ipad", 1180, 820), ("handy", 844, 390)]:
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
+        c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
@@ -95,17 +96,15 @@ with sync_playwright() as p:
             print(name, "Raphael im Wunsch-Raster:", raphael)
         pg.evaluate("window.__nav('games')"); pg.wait_for_timeout(1200); shot("13_spiele")
         pg.locator(".game-card").first.click(); pg.wait_for_timeout(800); shot("14_penalty")
-        for k in range(5):
-            pg.locator(".pen-zone").nth(k % 6).click(); pg.wait_for_timeout(300)
-            for _ in range(200):
-                l = pg.evaluate("parseFloat(document.querySelector('.pen-power b').style.left || '0')")
-                if 50 < l < 72: break
-                pg.wait_for_timeout(15)
-            pg.locator(".pen-shoot").click(); pg.wait_for_timeout(1900)
+        pg.locator(".g3-start button").click(timeout=20000); pg.wait_for_timeout(700)
+        vw, vh = pg.viewport_size["width"], pg.viewport_size["height"]
+        for k in range(14):
+            if not pg.locator(".g3").count(): break
+            pg.mouse.move(vw / 2, vh * .8); pg.mouse.down(); pg.mouse.move(vw / 2 + (k % 3 - 1) * 60, vh * .55, steps=3); pg.mouse.move(vw / 2 + (k % 3 - 1) * 130, vh * .3, steps=3); pg.mouse.up(); pg.wait_for_timeout(2600)
         shot("15_penalty_ende")
         st = q(f"select score||'/'||xp from public.game_plays where user_id = '{uid}' and game = 'penalty';")
         print(name, "Penalty gespeichert:", st)
-        pg.locator(".pen-box button", has_text="Beenden").click(); pg.wait_for_timeout(600)
+        pg.wait_for_timeout(800); pg.keyboard.press("Escape"); pg.wait_for_timeout(500)
         pg.locator(".game-card").nth(1).click(); pg.wait_for_timeout(1200); shot("16_memory")
         pg.locator(".mem-card").nth(0).click(); pg.locator(".mem-card").nth(1).click(); pg.wait_for_timeout(300); shot("17_memory_offen")
         pg.locator(".mem-box button", has_text="Beenden").click(); pg.wait_for_timeout(500)
@@ -122,12 +121,7 @@ with sync_playwright() as p:
         pg.locator(".seg button", has_text="Teams").click(); pg.wait_for_timeout(1500); shot("19_team_rangliste")
         # entfernter Sticker Nr. 11: Feld mit Club-Logo; Fehlen-Zahl
         pg.evaluate("window.__nav('album')"); pg.wait_for_timeout(1500)
-        for _ in range(30):
-            bb = pg.locator('button[aria-label="Zurückblättern"]:visible').first
-            if bb.is_disabled(): break
-            bb.click(force=True); pg.wait_for_timeout(700)
-        for _ in range(2):
-            pg.locator('button[aria-label="Weiterblättern"]:visible').first.click(force=True); pg.wait_for_timeout(900)
+        pg.evaluate("(async()=>{const v=new URL(document.querySelector('script[type=module]').src).searchParams.get('v');(await import('/js/album.js?v='+v)).openAt(2)})()"); pg.evaluate("window.__nav('home')"); pg.wait_for_timeout(400); pg.evaluate("window.__nav('album')"); pg.wait_for_timeout(2000)
         shot("20_u9_ohne_11")
         print(name, "Feld 11 mit Logo:", pg.locator('.slot.retired[data-id="11"]').count())
         pg.evaluate("window.__nav('stickers')"); pg.wait_for_timeout(1200)
@@ -138,11 +132,11 @@ with sync_playwright() as p:
         pg.locator(".tip-box button").click(); pg.wait_for_timeout(400); pg.evaluate("localStorage.removeItem('grz.tiptest')")
         # Event-Kalender
         pg.evaluate("window.__nav('calendar')"); pg.wait_for_timeout(1800); shot("23_kalender")
-        dn = pg.locator(".cal-door:not(.open):not(.locked)")
+        dn = pg.locator(".cal-door:not(.open):not(.locked):not(.missed)")
         print(name, "Türchen bereit:", dn.count())
         print(name, "Kalender-Stil:", pg.evaluate("() => { const d = document.querySelector('.cal-door'), w = document.querySelector('.cal-wrap'), g = document.querySelector('.cal-grid'); return [getComputedStyle(d).backgroundImage.slice(0, 60), getComputedStyle(w).paddingLeft, g.getAttribute('style'), w.className]; }"))
         if dn.count():
-            dn.first.click(); pg.wait_for_timeout(1500); shot("24_tuerchen")
+            dn.first.click(force=True); pg.wait_for_timeout(1500); shot("24_tuerchen")
             if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click(); pg.wait_for_timeout(500)
             print(name, "Türchen in DB:", q(f"select count(*) from public.cal_opens where user_id = '{uid}';"))
         # neue Sticker einzeln ansehen (Trainerkarten, Gold-Trainer, Raphael 1/1)

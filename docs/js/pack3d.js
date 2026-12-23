@@ -1,7 +1,7 @@
 // Das 3D-Päckli: Folienbeutel mit Knittern, Prägung und Spiegelung. Oben aufreissen (Finger/Maus wischen),
 // der Streifen rollt sich ab, Folienfetzen fliegen, Licht je nach Seltenheit, dann steigen die Karten heraus.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798016964';
-import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798016964';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798025017';
+import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798025017';
 
 const img = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 let art = null;
@@ -26,7 +26,7 @@ const WRAP = {
   diamant: { a: '#eef6ff', b: '#b7cfe6', ink: '#0b0f16', text: '#0b0f16', metal: 1, rough: 0.07, irid: 1, pat: 'diamant' },
 };
 export const GLOW = { normal: '#ff9a3d', gold: '#ffd65a', legend: '#ff5a1e', holo: '#a9c8ff', camp: '#9dff9a', ultra: '#bfe9ff', special: '#ffc23d' };
-const lookOf = (theme) => { const w = document.documentElement.dataset.wrap; return theme === 'normal' && w && WRAP[w] ? { ...LOOK.normal, ...WRAP[w] } : LOOK[theme] || LOOK.normal; };
+const lookOf = (theme, w = document.documentElement.dataset.wrap) => { return theme === 'normal' && w && WRAP[w] ? { ...LOOK.normal, ...WRAP[w] } : LOOK[theme] || LOOK.normal; };
 
 const W = 2.1, H = 3.15, TY = H / 2 - 0.42;      // Masse und Höhe der Aufreisslinie
 async function drawFront(L, count, back) {
@@ -69,8 +69,8 @@ const jag = (x) => 0.022 * Math.sin(x * 23) + 0.016 * Math.sin(x * 61 + 1.3) + 0
 const puff = (x, y) => { const u = Math.abs(x) / (W / 2), v = Math.abs(y) / (H / 2); return 0.2 * Math.pow(Math.max(0, 1 - Math.pow(u, 3.2)), 0.75) * Math.pow(Math.max(0, 1 - Math.pow(v, 5)), 0.8) + 0.006; };
 
 /** Baut das Päckli: Körper (vorne/hinten) und Aufreissstreifen (vorne/hinten) als eigene Netze. */
-async function build(THREE, theme, count) {
-  const L = lookOf(theme), nm = new THREE.CanvasTexture(creaseCanvas());
+async function build(THREE, theme, count, wrap) {
+  const L = lookOf(theme, wrap), nm = new THREE.CanvasTexture(creaseCanvas());
   const mk = (tex) => new THREE.MeshPhysicalMaterial({ map: tex, metalness: L.metal, roughness: L.rough, normalMap: nm, normalScale: new THREE.Vector2(0.55, 0.55), clearcoat: 0.5, clearcoatRoughness: 0.22, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16, envMapIntensity: 1.15, iridescence: L.irid || 0, iridescenceIOR: 1.7, iridescenceThicknessRange: [120, 620], side: THREE.DoubleSide });
   const f = mk(canvasTex(THREE, await drawFront(L, count))), b = mk(canvasTex(THREE, await drawFront(L, count, true)));
   const sheet = (y0, y1, side, sx, sy) => {
@@ -86,15 +86,15 @@ async function build(THREE, theme, count) {
 
 /** Standbild des 3D-Päckli (für Startseite, Shop und Päckli-Ansicht); wird pro Sorte zwischengespeichert. */
 const stills = new Map();
-export async function packStill(theme = 'normal', count = 5) {
+export async function packStill(theme = 'normal', count = 5, wrap = document.documentElement.dataset.wrap || '') {
   if (!canGL()) return null;
-  const key = theme + '|' + count + '|' + (theme === 'normal' ? document.documentElement.dataset.wrap || '' : '');
+  const key = theme + '|' + count + '|' + (theme === 'normal' ? wrap : '');
   if (!stills.has(key)) {
     stills.set(key, (async () => {
       const host = h('div', { style: { position: 'fixed', left: '-2000px', top: '0', width: '330px', height: '480px' } }); document.body.append(host);
       try {
         const st = await stage3d(host, { fov: 26, shadows: false }); st.renderer.setPixelRatio(1.6); st.renderer.setSize(330, 480, false);
-        const { pack } = await build(st.THREE, theme, count); pack.rotation.set(0.04, -0.3, 0.03); st.scene.add(pack);
+        const { pack } = await build(st.THREE, theme, count, wrap); pack.rotation.set(0.04, -0.3, 0.03); st.scene.add(pack);
         const l = new st.THREE.DirectionalLight(0xffffff, 1.6); l.position.set(-2, 3, 5); st.scene.add(l); st.camera.position.set(0, 0, 7.6);
         st.renderer.render(st.scene, st.camera);
         const blob = await new Promise((ok) => st.canvas.toBlob(ok, 'image/webp', 0.92)); st.dispose(); return URL.createObjectURL(blob);

@@ -139,34 +139,62 @@ begin
 end $$;
 
 -- ================================================================ 5) Event-Motive statt Personen
--- 24 gestaltete Motive (6 pro Event). Die alten Personen-Eventkarten gehen in Coins zurück (40 pro Stück).
+-- 52 gestaltete Motive (13 pro Event: Logo, Bären-Team, Vereinsfoto). Die alten Personen-Eventkarten gehen in Coins zurück (40 pro Stück).
 do $$ begin
   if not exists (select 1 from private.app_settings where key = 'eventmotive_done') then
     create temp table _ev(id int, ev text, name text) on commit drop;
-    insert into _ev values (180, 'weihnachten', 'Grizzly mit Zipfelmütze'),
-  (181, 'weihnachten', 'Christbaum aus Bällen'),
-  (182, 'weihnachten', 'Christbaumkugel'),
-  (210, 'weihnachten', 'Schneemann'),
-  (211, 'weihnachten', 'Goldtor im Schnee'),
-  (212, 'weihnachten', 'Päckli-Berg'),
-  (200, 'fasnacht', 'Maskenbär'),
-  (201, 'fasnacht', 'Guggen-Pauke'),
-  (202, 'fasnacht', 'Partyball'),
-  (234, 'fasnacht', 'Konfetti-Kanone'),
-  (235, 'fasnacht', 'Räbeliechtli'),
-  (236, 'fasnacht', 'Jonglage'),
-  (183, 'ostern', 'Osterhase'),
-  (184, 'ostern', 'Osternest'),
-  (185, 'ostern', 'Grizzly-Ei'),
-  (222, 'ostern', 'Küken'),
-  (223, 'ostern', 'Osterkorb'),
-  (224, 'ostern', 'Frühlingsblumen'),
-  (206, 'sommer', 'Ballsonne'),
-  (207, 'sommer', 'Glacé'),
-  (208, 'sommer', 'Strandtag'),
-  (246, 'sommer', 'Palmeninsel'),
+    insert into _ev values (180, 'weihnachten', 'Logo mit Samichlausmütze'),
+  (181, 'weihnachten', 'Samichlaus-Teamfoto'),
+  (182, 'weihnachten', 'Grizzlys-Christbaumkugel'),
+  (210, 'weihnachten', 'Lebkuchen-Logo'),
+  (211, 'weihnachten', 'Bären-Schneekugel'),
+  (212, 'weihnachten', 'Samichlaus-Grizzly'),
+  (214, 'weihnachten', 'Ball-Christbaum'),
+  (215, 'weihnachten', 'Päckli-Überraschung'),
+  (216, 'weihnachten', 'Eis-Logo'),
+  (217, 'weihnachten', 'Winter-Goalie'),
+  (218, 'weihnachten', 'Advents-Logo'),
+  (219, 'weihnachten', 'Schneebär'),
+  (213, 'weihnachten', 'Vereinsfoto im Schnee'),
+  (200, 'fasnacht', 'Maskenbär-Logo'),
+  (201, 'fasnacht', 'Fasnachts-Teamfoto'),
+  (202, 'fasnacht', 'Guggen-Grizzly'),
+  (234, 'fasnacht', 'Goldene Plakette'),
+  (235, 'fasnacht', 'Neon-Logo'),
+  (236, 'fasnacht', 'Clown-Grizzly'),
+  (238, 'fasnacht', 'Piraten-Grizzly'),
+  (239, 'fasnacht', 'König Grizzly'),
+  (240, 'fasnacht', 'Zauber-Grizzly'),
+  (241, 'fasnacht', 'Konfetti-Kanone'),
+  (242, 'fasnacht', 'Disco-Logo'),
+  (243, 'fasnacht', 'Super-Grizzly'),
+  (237, 'fasnacht', 'Vereinsfoto im Konfetti'),
+  (183, 'ostern', 'Logo mit Hasenohren'),
+  (184, 'ostern', 'Osterhasen-Teamfoto'),
+  (185, 'ostern', 'Schoggi-Logo'),
+  (222, 'ostern', 'Grizzlys-Osterei'),
+  (223, 'ostern', 'Frisch geschlüpft'),
+  (224, 'ostern', 'Osterkorb-Grizzly'),
+  (226, 'ostern', 'Drei im Ei'),
+  (227, 'ostern', 'Goldenes Osterei'),
+  (244, 'ostern', 'Blumen-Grizzly'),
+  (245, 'ostern', 'Wiesen-Logo'),
+  (156, 'ostern', 'Eierlauf'),
+  (157, 'ostern', 'Rüebli-Grizzly'),
+  (225, 'ostern', 'Vereinsfoto im Grünen'),
+  (206, 'sommer', 'Logo mit Sonnenbrille'),
+  (207, 'sommer', 'Strand-Teamfoto'),
+  (208, 'sommer', 'Logo-Glacé'),
+  (246, 'sommer', 'Sandburg-Logo'),
   (247, 'sommer', 'Sommer-Pokal'),
-  (248, 'sommer', 'Badespass');
+  (248, 'sommer', 'Badespass'),
+  (250, 'sommer', 'Surfer-Grizzly'),
+  (251, 'sommer', 'Glacé-Grizzly'),
+  (158, 'sommer', 'Wasserball'),
+  (159, 'sommer', 'Beach-Goalie'),
+  (203, 'sommer', 'Sonnenuntergang'),
+  (204, 'sommer', 'Taucher-Grizzly'),
+  (249, 'sommer', 'Vereinsfoto am Strand');
     perform set_config('grz.reason', 'eventkarten-umtausch', true);
     update public.user_state s set coins = s.coins + z.c from (select u.user_id, 40 * sum(u.count)::int as c from public.user_stickers u
       join public.stickers k on k.id = u.sticker_id where k.event_id is not null and k.id not in (select id from _ev) and u.count > 0 group by 1) z where z.user_id = s.user_id;
@@ -175,7 +203,7 @@ do $$ begin
     update public.profiles p set avatar = null from public.stickers k where k.id = p.avatar and k.event_id is not null;
     delete from public.user_stickers u using public.stickers k where k.id = u.sticker_id and k.event_id is not null and k.id not in (select id from _ev);
     update public.stickers set kind = 'retired', has_image = false, caption = 'Entfernt', full_name = null where event_id is not null and id not in (select id from _ev);
-    update public.stickers k set kind = 'event', has_image = true, event_id = e.ev, caption = e.name, full_name = e.name, landscape = false from _ev e where e.id = k.id;
+    update public.stickers k set kind = 'event', has_image = true, event_id = e.ev, caption = e.name, full_name = e.name, landscape = e.id in (213, 237, 225, 249) from _ev e where e.id = k.id;
     insert into private.app_settings(key, value) values ('eventmotive_done', 'true');
   end if;
 end $$;
@@ -284,6 +312,8 @@ insert into public.shop_items(id, cat, name, price, sort) values
   ('item:rad', 'item', 'Glücksrad-Dreh', 400, 1),
   ('item:spezial', 'item', 'Spezial-Päckli', 1500, 2)
 on conflict (id) do nothing;
+-- Zwei limitierte Artikel (Stückzahl gilt für alle zusammen; im Admin-Bereich änderbar)
+update public.shop_items set stock = 30 where id in ('cover:diamant', 'wrap:diamant') and stock is null and not exists (select 1 from public.coin_log where reason = 'shop');
 
 -- Tagesangebot: jeden Tag drei andere Artikel günstiger (für alle gleich, vom Datum bestimmt)
 create or replace function private.deals() returns text[] language sql stable security definer set search_path = '' as $$
@@ -526,6 +556,123 @@ language sql stable security definer set search_path = '' as $$
   from public.user_state s where s.user_id = uid
 $$;
 
+-- Fusion: Schalter und Coins aus den Einstellungen
+create or replace function public.fuse(p_ids int[]) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid uuid := private.require_approved(); x int; n int; sid int; gold boolean := random() < 0.12;
+begin
+  if not private.flag('fusion_on') then raise exception 'fusion_zu'; end if;
+  perform 1 from public.user_state where user_id = uid for update;
+  if p_ids is null or cardinality(p_ids) <> 5 then raise exception 'genau_5'; end if;
+  for x in select distinct unnest(p_ids) loop
+    n := (select count(*) from unnest(p_ids) y where y = x);
+    if not private.is_album(x) or coalesce((select count from public.user_stickers where user_id = uid and sticker_id = x for update), 0) - n < 1 then
+      raise exception 'keine_doppelten';
+    end if;
+  end loop;
+  for x in select distinct unnest(p_ids) loop
+    n := (select count(*) from unnest(p_ids) y where y = x);
+    update public.user_stickers set count = count - n where user_id = uid and sticker_id = x;
+  end loop;
+  -- zuerst ein Sticker, der noch fehlt; mit 12 % eine Gold-Variante
+  if gold then sid := private.pick(uid, array['goldv']); end if;
+  if sid is null then
+    select k.id into sid from public.stickers k
+    where private.is_album(k.id) and k.has_image
+    order by (exists (select 1 from public.user_stickers u where u.user_id = uid and u.sticker_id = k.id and u.count > 0)), random() limit 1;
+  end if;
+  perform private.give(uid, sid);
+  if private.num('fusion_coins') > 0 then perform private.move_coins(uid, private.num('fusion_coins')::int, 'fusion', sid::text); end if;
+  return private.state_json(uid) || jsonb_build_object('sticker', sid,
+    'isNew', (select count from public.user_stickers where user_id = uid and sticker_id = sid) = 1);
+end $$;
+
+-- Album zeigen: jede Person entscheidet selbst, nur freigegebene Mitglieder sehen es
+alter table public.user_state add column if not exists share_album boolean not null default false;
+create or replace function public.set_album_share(p_on boolean) returns boolean language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_approved();
+begin
+  insert into public.user_state(user_id) values (uid) on conflict do nothing;
+  update public.user_state set share_album = coalesce(p_on, false) where user_id = uid; return coalesce(p_on, false);
+end $$;
+create or replace function public.member_album(p_user uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare uid uuid := private.require_approved(); p public.profiles;
+begin
+  select * into p from public.profiles where id = p_user and status = 'approved';
+  if p.id is null or not (p_user = uid or exists (select 1 from public.user_state where user_id = p_user and share_album)) then raise exception 'nicht_gefunden'; end if;
+  return jsonb_build_object('name', p.display_name, 'team', p.team, 'avatar', p.avatar, 'pasted', coalesce((select jsonb_agg(sticker_id order by sticker_id) from public.user_stickers where user_id = p_user and pasted and count > 0), '[]'::jsonb));
+end $$;
+
+-- Skill-Challenge: man muss nur noch die halbe Zeit zu sehen sein
+create or replace function public.skill_finish(p_token uuid, p_report jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_approved(); a public.skill_attempts; r jsonb; secs float8; wall float8;
+        ok boolean; need int; minsec int; reason text := null;
+begin
+  select * into a from public.skill_attempts where token = p_token and user_id = uid for update;
+  if a.token is null or a.day <> private.today() then raise exception 'ungueltig'; end if;
+  if a.result is not null then raise exception 'schon_geprueft'; end if;
+  r := private.skill_task(a.task);
+  need := (r->>'need')::int; minsec := (r->>'min')::int;
+  secs := coalesce((p_report->>'seconds')::float8, 0);
+  wall := extract(epoch from now() - a.started_at);
+  -- Die Aufnahme kann nicht laenger gedauert haben als die Zeit seit dem Start (Serveruhr)
+  if secs > wall + 3 then reason := 'zeit'; end if;
+  if reason is null and (secs < minsec + 2 or secs > 95) then reason := 'laenge'; end if;
+  if reason is null and coalesce((p_report->>'codeHits')::int, 0) < 2 then reason := 'code'; end if;
+  if reason is null and coalesce((p_report->>'visible')::float8, 0) < 0.5 then reason := 'sichtbar'; end if;
+  if reason is null and (coalesce((p_report->>'active')::float8, 0) < 0.6 or coalesce((p_report->>'movement')::float8, 0) < 0.025) then reason := 'bewegung'; end if;
+  if reason is null and r->>'check' = 'flights' and coalesce((p_report->>'flights')::int, 0) < need then reason := 'ball'; end if;
+  if reason is null and coalesce((p_report->>'frames')::int, 0) < secs * 3 then reason := 'bilder'; end if;
+  ok := reason is null;
+  update public.skill_attempts set result = p_report, approved = ok where token = p_token;
+  if ok then
+    update public.user_state set skill_day = private.today(), packs = least(packs + 1, 99), bonus_xp = bonus_xp + 3, updated_at = now()
+     where user_id = uid and (skill_day is distinct from private.today());
+  end if;
+  return jsonb_build_object('approved', ok, 'reason', reason, 'state', private.state_json(uid));
+end $$;
+
+-- Zurücksetzen räumt auch Marktplatz, Spiele, Buchungen und Geschenke auf
+create or replace function public.admin_reset_all(p_confirm text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := private.require_admin(); n int;
+begin
+  if p_confirm is distinct from 'ALLES ZURÜCKSETZEN' then raise exception 'bestaetigung_falsch'; end if;
+  select count(*) into n from public.user_state;
+  delete from public.market_listings; delete from public.arcade_runs; delete from public.coin_log; delete from public.gifts;
+  delete from public.trades; delete from public.quiz_attempts; delete from public.skill_attempts;
+  delete from public.duels; delete from public.activity; delete from public.weekly_winners;
+  delete from public.user_stickers; delete from public.user_state; delete from public.one_of_one; delete from public.feed;
+  update public.profiles set avatar = null;
+  update public.codes set uses = 0;
+  perform private.log('alles_zurueckgesetzt', null, jsonb_build_object('konten', n));
+  return jsonb_build_object('ok', true, 'konten', n);
+end $$;
+
+-- Rangliste zeigt auch den gekauften Profilrahmen
+create or replace function public.leaderboard() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_approved(); ws timestamptz := (private.week_start()::timestamp at time zone 'Europe/Zurich');
+begin
+  return jsonb_build_object('sharing', coalesce((select share_album from public.user_state where user_id = uid), false),
+    'all', coalesce((select jsonb_agg(row_to_json(z) order by z.pasted desc, z.name) from (
+      select p.display_name as name, p.team, p.id = uid as me, p.avatar, (select us.frame from public.user_state us where us.user_id = p.id) as frame, (select us.equip->>'frame2' from public.user_state us where us.user_id = p.id) as frame2, case when p.id <> uid and exists (select 1 from public.user_state us where us.user_id = p.id and us.share_album) then p.id end as album,
+             (select count(*) from public.user_stickers u where u.user_id = p.id and u.pasted and private.is_album(u.sticker_id)) as pasted,
+             (select count(*) from public.user_stickers u where u.user_id = p.id and u.pasted and not private.is_album(u.sticker_id)) as specials
+      from public.profiles p where p.status = 'approved'
+      order by pasted desc limit 50) z), '[]'::jsonb),
+    'week', coalesce((select jsonb_agg(row_to_json(z) order by z.pasted desc, z.name) from (
+      select p.display_name as name, p.team, p.id = uid as me, p.avatar, (select us.frame from public.user_state us where us.user_id = p.id) as frame, (select us.equip->>'frame2' from public.user_state us where us.user_id = p.id) as frame2, case when p.id <> uid and exists (select 1 from public.user_state us where us.user_id = p.id and us.share_album) then p.id end as album,
+             (select count(*) from public.user_stickers u where u.user_id = p.id and u.pasted and u.pasted_at >= ws) as pasted
+      from public.profiles p where p.status = 'approved'
+      order by pasted desc limit 50) z where z.pasted > 0), '[]'::jsonb),
+    'weekStart', private.week_start(),
+    'lastWinners', coalesce((select jsonb_agg(jsonb_build_object('rank', w.rank, 'name', p.display_name, 'pasted', w.pasted, 'avatar', p.avatar) order by w.rank)
+       from public.weekly_winners w join public.profiles p on p.id = w.user_id
+       where w.week = (select max(week) from public.weekly_winners)), '[]'::jsonb));
+end $$;
+
 -- ================================================================ 10) Admin-Steuerung
 create or replace function public.admin_v2() returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 begin
@@ -585,7 +732,7 @@ end $$;
 revoke execute on all functions in schema private from public, anon, authenticated;
 grant execute on function private.is_approved(), private.is_admin() to authenticated;
 do $$ declare f text; begin
-  foreach f in array array['complete_profile(text,text)', 'push_subscribe_waiting(jsonb)', 'request_access(text,text,text,text)', 'duel_answer(uuid,int,int)', 'calendar_open(int)', 'admin_set_status(uuid,text)', 'shop_list()', 'shop_buy(text)', 'shop_equip(text,text)', 'coin_history()',
+  foreach f in array array['set_album_share(boolean)', 'member_album(uuid)', 'fuse(int[])', 'skill_finish(uuid, jsonb)', 'leaderboard()', 'admin_reset_all(text)', 'complete_profile(text,text)', 'push_subscribe_waiting(jsonb)', 'request_access(text,text,text,text)', 'duel_answer(uuid,int,int)', 'calendar_open(int)', 'admin_set_status(uuid,text)', 'shop_list()', 'shop_buy(text)', 'shop_equip(text,text)', 'coin_history()',
     'market_state()', 'market_prices(int)', 'market_sell(int,text,int,int)', 'market_buy(bigint)', 'market_bid(bigint,int)', 'market_cancel(bigint)', 'market_watch_toggle(bigint)',
     'arcade_state()', 'arcade_start(text)', 'arcade_finish(uuid,int)', 'admin_v2()', 'admin_set(text,text)', 'admin_shop_item(text,int,boolean,timestamptz,int)', 'admin_coins(uuid,int,text)', 'admin_market_remove(bigint)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon';

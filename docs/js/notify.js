@@ -1,13 +1,13 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { S, apply, meta } from './store.js?v=1798016964';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798016964';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { S, apply, meta } from './store.js?v=1798025017';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798025017';
 
 const KEY = 'grz.notify';
 export const TYPES = [
-  ['trade', '⇄', 'Tausch & Duelle', 'Neue Angebote, angenommene Tausche, Quiz-Duelle'],
+  ['trade', '⇄', 'Tausch & Duelle', 'Angebote, Marktplatz, Auktionen und Quiz-Duelle'],
   ['packs', '🎁', 'Päckli-Erinnerung', 'Einmal am Morgen, nur wenn du noch nicht da warst'],
   ['events', '🎄', 'Events', 'Wenn ein neues Event startet'],
 ];
@@ -65,6 +65,15 @@ export async function enablePush() {
   prefs.system = true; save();
   return true;
 }
+/** Wartende Personen: nur die Meldung «Zugang freigeschaltet». */
+export async function waitingPush() {
+  const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('push_verboten');
+  const reg = await swReady; if (!reg) throw new Error('push_nicht_moeglich');
+  const key = await publicKey(); if (!key) throw new Error('push_server');
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+  await rpc('push_subscribe_waiting', { p_sub: sub.toJSON() });
+}
+export const pushError = (e) => { const m = String(e.message || e); return m.includes('push_verboten') ? 'Mitteilungen sind im Browser blockiert. Erlaube sie in den Einstellungen des Browsers.' : 'Mitteilungen gehen auf diesem Gerät gerade nicht. Diese Seite prüft trotzdem alle 20 Sekunden.'; };
 export async function disablePush() {
   const reg = await swReady; const sub = reg && await reg.pushManager.getSubscription();
   if (sub) { try { await rpc('push_unsubscribe', { p_endpoint: sub.endpoint }); } catch { /* */ } await sub.unsubscribe(); }
@@ -112,7 +121,7 @@ export function startWatching() {
       // Nur das Wichtige: Angebote an mich, Duelle, angenommene Tausche, Event-Start
       if (st.incoming > prev.incoming) push('trade', 'Neues Tausch-Angebot! ⇄', 'Jemand möchte mit dir tauschen.', 'trade');
       if ((st.duelTurn || 0) > prev.duel) push('trade', 'Quiz-Duell', 'Du bist dran!', 'duel');
-      if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Der Event-Kalender ist offen – jeden Tag ein Türchen!', 'packs');
+      if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Der Event-Kalender ist offen. Jedes Türchen geht nur an seinem Tag auf!', 'calendar');
       last = { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
       apply(st);
       const trades = await rpc('my_trades');

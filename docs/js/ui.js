@@ -1,6 +1,6 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
-import { play as playSynth, unlockAudio } from './audio.js?v=1798016964';
-import { EMOJI_ICON, ico } from './icons.js?v=1798016964';
+import { play as playSynth, unlockAudio } from './audio.js?v=1798025017';
+import { EMOJI_ICON, ico } from './icons.js?v=1798025017';
 
 // Emojis im Text werden als eigene Symbole gezeichnet (einheitlich auf allen Geräten)
 const EMO_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s?', 'u');
@@ -33,6 +33,11 @@ export function h(tag, attrs = {}, ...children) {
     if (c instanceof Node) el.append(c); else el.append(...textNodes(String(c)));
   }
   return el;
+}
+
+// Auch die eingebauten DOM-Befehle zeigen nie «null» oder «undefined» als Text
+for (const [proto, names] of [[Element.prototype, ['append', 'prepend', 'replaceChildren']]]) for (const n of names) {
+  const org = proto[n]; if (org) proto[n] = function (...c) { return org.apply(this, c.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false)); };
 }
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -92,7 +97,7 @@ export function sfx(name, vol = 0.8) {
     a.play().catch(() => {});
   } catch { /* */ }
 }
-export function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch { /* */ } }
+export function buzz(p) { try { navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive) && navigator.vibrate(p); } catch { /* */ } }
 
 // ------------------------------------------------------------ Funken
 export function sparks(x, y, { count = 50, colors = ['#ffcc4d', '#ff6b00', '#fff'], power = 9 } = {}) {

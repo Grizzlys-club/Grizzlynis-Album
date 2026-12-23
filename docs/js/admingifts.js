@@ -1,10 +1,10 @@
 // Admin: Geschenke schicken (z. B. zum Geburtstag), Inhalt des nächsten Päckli festlegen, Übersicht.
 // Alles läuft über Server-Funktionen, die bei jedem Aufruf Admin + Zwei-Faktor prüfen.
-import { h, clear, toast, confirmBox, sfx, guard } from './ui.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { S, meta, errText } from './store.js?v=1798016964';
-import { stickerThumb } from './components.js?v=1798016964';
-import { isAlbum, isGoldV, GOLDV, dispNo, ONE_OF_ONE } from './data.js?v=1798016964';
+import { h, clear, toast, confirmBox, sfx, guard } from './ui.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { S, meta, errText } from './store.js?v=1798025017';
+import { stickerThumb } from './components.js?v=1798025017';
+import { isAlbum, isGoldV, GOLDV, dispNo, ONE_OF_ONE } from './data.js?v=1798025017';
 
 const KINDS = [
   ['gold', '⭐', 'Gold-Sticker', 'zufällig, zuerst solche, die fehlen', 10],
@@ -14,7 +14,7 @@ const KINDS = [
   ['stickers', '🎴', 'Bestimmte Sticker', 'du wählst genau aus (bis 20)', 1],
   ['packs', '📦', 'Päckli', 'normale Päckli', 20],
   ['special', '👑', 'Spezial-Päckli', 'mit garantiertem Spezial-Sticker', 20],
-  ['coins', '🪙', 'Grizzly-Coins', 'Spielgeld für den Shop', 1000],
+  ['coins', '🪙', 'Grizzlys-Coins', 'Spielgeld für den Shop', 1000],
   ['wheel', '🎡', 'Glücksrad-Dreh', 'Extra-Dreh', 10],
   ['mega', '💎', 'Mega-Glücksrad', 'Mega-Dreh', 10],
 ];

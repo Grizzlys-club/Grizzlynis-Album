@@ -1,12 +1,12 @@
 // Eventkarten-Galerie: Sammelkarten der Events (Weihnachten, Fasnacht, Ostern, Sommer).
 // Sie zählen NICHT fürs Album-Prozent – man sammelt sie hier in einer eigenen Galerie.
 // Es gibt sie nur während des Events: selten im Päckli und hinter Kalender-Türchen.
-import { h, clear } from './ui.js?v=1798016964';
-import { S, count, meta } from './store.js?v=1798016964';
-import { EVENT_ORDER, EVENT_IDS, EVENT_TITLES } from './data.js?v=1798016964';
-import { header, stickerThumb, showSticker } from './components.js?v=1798016964';
-import { EVENT_LOOK } from './calendar.js?v=1798016964';
-import { ico } from './icons.js?v=1798016964';
+import { h, clear } from './ui.js?v=1798025017';
+import { S, count, meta } from './store.js?v=1798025017';
+import { EVENT_ORDER, EVENT_IDS, EVENT_TITLES } from './data.js?v=1798025017';
+import { header, stickerThumb, showSticker } from './components.js?v=1798025017';
+import { EVENT_LOOK } from './calendar.js?v=1798025017';
+import { ico } from './icons.js?v=1798025017';
 
 export function eventCardsScreen(nav) {
   const root = h('div.screen.with-tabs');
@@ -32,7 +32,7 @@ export function eventCardsScreen(nav) {
           h('div.ec-head', {},
             h('span.ec-ic', {}, L.icon),
             h('div.grow', {}, h('div.display', { style: { fontSize: '22px' } }, EVENT_TITLES[ev] || ev),
-              h('div.small.muted', {}, got === ids.length ? 'Komplett gesammelt!' : `${got} von ${ids.length} Karten`)),
+              h('div.small.muted', {}, got === ids.length ? 'Komplett gesammelt!' : `${got} von ${ids.length} Stickern`)),
             ev === active ? h('button.chip.event', { onclick: () => nav('calendar') }, 'LÄUFT JETZT') : h('span.chip', {}, got === ids.length ? '✅' : '🔒')),
           h('div.grid.ec-grid', {}, ids.map((id) => count(id) > 0
             ? stickerThumb(id, { count: true, number: false, onClick: () => showSticker(id) })

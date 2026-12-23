@@ -3,24 +3,24 @@
 //   1. Videolaenge  2. Tagescode (Finger am Anfang)  3. Du bist zu sehen  4. Bewegung  5. Ball bzw. Dauer
 // Das Video wird nirgends gespeichert und nie hochgeladen. Der Server vergibt Aufgabe, Code und
 // Einmal-Schluessel, zaehlt die Versuche (3 pro Tag) und prueft die Messwerte noch einmal selbst.
-import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { S, apply, errText } from './store.js?v=1798016964';
-import { header } from './components.js?v=1798016964';
+import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { S, apply, errText } from './store.js?v=1798025017';
+import { header } from './components.js?v=1798025017';
 
 export const TASKS = [
   ['Ball hochhalten', 'Ball 10 Mal mit der Schaufel hochhalten, ohne dass er den Boden berührt.', 'Die KI zählt die Ballflüge: mindestens 10.', '⤴︎'],
-  ['Slalom', 'Ball im Slalom um 5 Gegenstände (zum Beispiel Flaschen) führen, ohne einen zu berühren.', 'Mindestens 12 Sekunden in Bewegung, man muss dich ganz sehen.', '〰︎'],
-  ['Die Acht', 'Ball 5 Runden in einer Acht um zwei Gegenstände führen.', 'Mindestens 15 Sekunden in Bewegung, man muss dich ganz sehen.', '∞'],
+  ['Slalom', 'Ball im Slalom um 5 Gegenstände (zum Beispiel Flaschen) führen, ohne einen zu berühren.', 'Mindestens 12 Sekunden in Bewegung, man muss deine Beine und Arme sehen.', '〰︎'],
+  ['Die Acht', 'Ball 5 Runden in einer Acht um zwei Gegenstände führen.', 'Mindestens 15 Sekunden in Bewegung, man muss deine Beine und Arme sehen.', '∞'],
   ['Zielschiessen', '5 Schüsse auf ein Ziel (zum Beispiel ein Kissen oder ein Mini-Tor).', 'Die KI zählt die Schüsse: mindestens 5.', '◎'],
   ['Wandpässe', '10 Pässe gegen eine Wand. Den Ball jedes Mal sauber annehmen.', 'Die KI zählt die Ballflüge: mindestens 10.', '⇄'],
-  ['Ballführung', 'Ball 20 Sekunden ohne Pause vor dem Körper von links nach rechts führen.', 'Mindestens 20 Sekunden in Bewegung, man muss dich ganz sehen.', '🏑'],
+  ['Ballführung', 'Ball 20 Sekunden ohne Pause vor dem Körper von links nach rechts führen.', 'Mindestens 20 Sekunden in Bewegung, man muss deine Beine und Arme sehen.', '🏑'],
   ['Rückhand-Schüsse', '6 Schüsse mit der Rückhand auf ein Ziel.', 'Die KI zählt die Schüsse: mindestens 6.', '↩︎'],
   ['Lupfen', 'Ball 8 Mal mit dem Stock über einen kleinen Gegenstand lupfen (zum Beispiel einen Schuh).', 'Die KI zählt die Ballflüge: mindestens 8.', '↗︎'],
-  ['Sprint mit Ball', '4 Mal hin und zurück sprinten (etwa 5 Meter) und dabei den Ball am Stock führen.', 'Mindestens 15 Sekunden in Bewegung, man muss dich ganz sehen.', '⚡'],
+  ['Sprint mit Ball', '4 Mal hin und zurück sprinten (etwa 5 Meter) und dabei den Ball am Stock führen.', 'Mindestens 15 Sekunden in Bewegung, man muss deine Beine und Arme sehen.', '⚡'],
   ['Direktabnahme', 'Ball gegen die Wand spielen und 6 Mal direkt zurückschiessen, ohne ihn anzuhalten.', 'Die KI zählt die Ballflüge: mindestens 12 (hin und zurück).', '⚡'],
-  ['Kreisel', 'Ball 5 Mal eng um dich selbst herumführen, einmal links und einmal rechts herum.', 'Mindestens 15 Sekunden in Bewegung, man muss dich ganz sehen.', '⟳'],
-  ['Ballkontrolle', 'Ball 25 Sekunden auf engem Raum führen: vor, zurück, links, rechts.', 'Mindestens 25 Sekunden in Bewegung, man muss dich ganz sehen.', '▢'],
+  ['Kreisel', 'Ball 5 Mal eng um dich selbst herumführen, einmal links und einmal rechts herum.', 'Mindestens 15 Sekunden in Bewegung, man muss deine Beine und Arme sehen.', '⟳'],
+  ['Ballkontrolle', 'Ball 25 Sekunden auf engem Raum führen: vor, zurück, links, rechts.', 'Mindestens 25 Sekunden in Bewegung, man muss deine Beine und Arme sehen.', '▢'],
 ];
 
 // ---------------------------------------------------------------- KI laden (einmal)
@@ -163,15 +163,17 @@ export function skillScreen(nav) {
     const steps = [
       ['⏱', 'Videolänge', `${rule.min + 2} bis 90 Sekunden`],
       ['✋', 'Tagescode', 'Am Anfang die Finger zeigen'],
-      ['🧍', 'Du bist zu sehen', 'Von Kopf bis Fuss, 70 % der Zeit'],
+      rule.check === 'flights' ? ['🧍', 'Arme oder Beine zu sehen', 'Die Hälfte der Zeit reicht – der Kopf muss nicht drauf sein'] : ['🧍', 'Du bist zu sehen', 'Arme und Beine, die Hälfte der Zeit reicht'],
       ['🏃', 'Bewegung', 'Ohne lange Pausen'],
       rule.check === 'flights' ? ['🏑', 'Schwünge mit dem Stock', 'Die KI sieht deine Schüsse/Pässe'] : ['🏑', 'Laufen mit dem Ball', 'Stock unten, du bewegst dich'],
       rule.check === 'flights' ? ['🟠', 'Ballflüge', `Mindestens ${rule.need}, passend zu deinen Schwüngen`] : ['⏳', 'Dauer', `Mindestens ${rule.min} Sekunden bei der Aufgabe`],
     ];
     const bar = h('div.sk-att', {}, [0, 1, 2].map((i) => h('i' + (i < info.left ? '.on' : ''))),
       h('span', {}, info.done ? 'Heute geschafft' : info.left === 0 ? 'Keine Versuche mehr heute' : `Noch ${info.left} ${info.left === 1 ? 'Versuch' : 'Versuche'} heute`));
-    const go = h('button.btn.sk-rec', { disabled: info.done || info.left === 0 }, '● Video aufnehmen');
-    go.addEventListener('click', start);
+    let mode = 'allein'; try { mode = localStorage.getItem('grz.skillmode') || 'allein'; } catch { /* */ }
+    const seg = h('div.seg'), modeTip = h('p.small.muted'), drawMode = () => { clear(seg).append(...[['allein', 'Ich filme allein'], ['partner', 'Jemand filmt mich']].map(([k, l]) => h('button' + (k === mode ? '.on' : ''), { onclick: () => { mode = k; try { localStorage.setItem('grz.skillmode', k); } catch { /* */ } drawMode(); } }, l))); modeTip.textContent = mode === 'allein' ? 'Du richtest die Kamera ein, gehst in Position und hast 10 Sekunden Zeit.' : 'Dein Partner hält das Handy ruhig, drückt auf Start und Stopp. Countdown: 3 Sekunden.'; }; drawMode();
+    const go = h('button.btn.sk-rec', { disabled: info.done || info.left === 0 }, '● Kamera einrichten');
+    go.addEventListener('click', () => start(mode));
     clear(body).append(h('div.sk2', {},
       h('div.panel.sk-task', {},
         h('div.label', { style: { color: 'var(--lime)' } }, 'SKILL DES TAGES · +1 PÄCKLI'),
@@ -185,43 +187,47 @@ export function skillScreen(nav) {
           : h('div', {},
             h('div.label', {}, 'SO GEHT’S'),
             h('ol.sk-how', {},
-              h('li', {}, 'Handy oder Laptop fest hinstellen, sodass man dich ganz sieht.'),
+              h('li', {}, 'Kamera einrichten: Die App sagt dir, ob du näher kommen oder weiter weg musst.'),
               h('li', {}, 'Nach dem Start: zuerst die Finger vom Tagescode 2 Sekunden in die Kamera halten.'),
               h('li', {}, 'Dann die Aufgabe machen, ohne Pause. Fertig? Auf Stopp tippen.'))),
-        bar, go,
+        info.done ? null : seg, info.done ? null : modeTip, bar, go,
         h('p.small.muted', {}, '🔒 Das Video wird nicht gespeichert und nicht hochgeladen. Die KI läuft nur auf deinem Gerät.'))));
   }
 
-  async function start() {
+  async function start(mode) {
     // KI laden
     const ov = h('div.sk-load', {}, h('div.spinner'), h('div', {}, 'KI wird geladen …'));
     clear(body).append(ov);
     let ai;
     try { ai = await loadAI((t) => { ov.lastChild.textContent = t; }); }
     catch (e) { console.error(e); clear(body).append(h('div.error', { style: { padding: '20px' } }, 'Die KI konnte auf diesem Gerät nicht starten. Versuch es mit Chrome oder Safari (aktuell).')); return; }
-    let att;
-    try { att = await rpc('skill_start'); } catch (e) { toast(errText(e)); intro(); return; }
-    record(ai, att);
+    record(ai, mode);
   }
 
-  async function record(ai, att) {
-    const [title] = TASKS[att.task];
-    const rule = att.rule;
+  async function record(ai, mode) {
+    const rule = info.rule; let att = { task: info.task, fingers: '?' };
     const video = h('video', { playsinline: true, muted: true, autoplay: true });
     video.muted = true; video.setAttribute('playsinline', '');
     const draw = h('canvas.sk-draw');
-    const codeCard = h('div.sk-code', {}, h('small', {}, 'TAGESCODE'), h('div.display', {}, String(att.fingers)), h('span', {}, 'FINGER\nZEIGEN'));
+    const codeCard = h('div.sk-code.wait', {}, h('small', {}, 'TAGESCODE'), h('div.display', {}, '?'), h('span', {}, 'FINGER\nZEIGEN'));
     const big = h('div.sk-count');
     const rec = h('div.sk-recdot', {}, '● REC ', h('b', {}, '0:00'));
     const live = h('div.sk-live', {}, '');
     const stopB = h('button.btn.sk-stop', { disabled: true }, '■ Stopp');
     const flip = h('button.iconbtn.sk-flip', { title: 'Kamera wechseln' }, '⟲');
-    const stage = h('div.sk-stage', {}, video, draw, codeCard, big, rec, live, h('div.sk-bottom', {}, flip, stopB));
+    const goB = h('button.btn.sk-start', {}, mode === 'partner' ? 'Start' : 'Start in 10 Sekunden'), wideB = h('button.btn.ghost.small.sk-wide', { style: { display: 'none' } }, 'Weitwinkel'), guide = h('div.sk-guide', {}, h('i'), h('b', {}, 'Stell dich vor die Kamera')); stopB.style.display = 'none';
+    const stage = h('div.sk-stage', {}, video, draw, codeCard, big, rec, live, h('div.sk-bottom', {}, flip, wideB, stopB, goB), guide);
     clear(body).append(stage);
     let facing = 'environment', stream = null, running = true, t0 = 0;
+    let wide = false, wideId = null;
     async function openCam() {
       if (stream) stream.getTracks().forEach((t) => t.stop());
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { ...(wide && wideId ? { deviceId: { exact: wideId } } : { facingMode: facing }), width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      // Weitwinkel: entweder eigene Ultraweit-Kamera (iPhone/Samsung) oder Zoom unter 1
+      const tr = stream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (facing === 'environment' && !wideId) { const d = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).find((x) => x.kind === 'videoinput' && /ultra|0\.5|weitwinkel/i.test(x.label)); if (d) wideId = d.deviceId; }
+      const zoomOut = cap.zoom && cap.zoom.min < 1; if (zoomOut) await tr.applyConstraints({ advanced: [{ zoom: wide ? cap.zoom.min : 1 }] }).catch(() => {});
+      wideB.style.display = facing === 'environment' && (wideId || zoomOut) ? '' : 'none'; wideB.textContent = wide ? 'Weitwinkel: an' : 'Weitwinkel: aus';
       video.srcObject = stream; video.classList.toggle('mirror', facing === 'user');
       await video.play().catch(() => {});
     }
@@ -232,14 +238,29 @@ export function skillScreen(nav) {
     // erst wenn die Kamera wirklich Bilder liefert
     for (let i = 0; i < 40 && video.readyState < 2; i++) await sleep(100);
     if (video.readyState < 2) { toast('Die Kamera liefert kein Bild. Bitte nochmals versuchen.', 5000); cam.stop(); intro(); return; }
+    wideB.addEventListener('click', async () => { if (t0) return; wide = !wide; try { await openCam(); } catch { wide = false; await openCam().catch(() => {}); } });
+    // Einrichten: Live-Hilfe, wie man stehen muss. Der Versuch zählt erst beim Start.
+    let ts = ai.ts || 1; const sctx = draw.getContext('2d');
+    await new Promise((ok) => {
+      let lastP = 0, on = true; goB.onclick = () => { on = false; ok(); };
+      (function look(now) {
+        if (!on) return; if (!running) return ok();
+        if (video.readyState >= 2 && now - lastP > 160) { lastP = now; try { const r = ai.pose.detectForVideo(video, ts++), lm = r.landmarks && r.landmarks[0]; drawPose(sctx, draw, video, lm, [], facing === 'user'); const [txt, good] = advice(lm, rule.check === 'flights'); guide.lastChild.textContent = txt; guide.classList.toggle('ok', good); } catch { /* */ } }
+        requestAnimationFrame(look);
+      })(performance.now());
+    });
+    if (!running) return;
+    goB.remove(); wideB.style.display = 'none'; guide.remove();
+    try { att = await rpc('skill_start'); } catch (e) { toast(errText(e)); cam.stop(); intro(); return; }
+    codeCard.classList.remove('wait'); codeCard.querySelector('.display').textContent = String(att.fingers); const [title] = TASKS[att.task];
     // Countdown
-    for (const n of [3, 2, 1]) { big.textContent = n; sfx('tick', 0.9); buzz(20); await sleep(900); }
-    big.textContent = ''; sfx('pop');
+    for (const n of mode === 'partner' ? [3, 2, 1] : [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) {
+      if (!running) return; big.textContent = n; sfx('tick', 0.9); buzz(20); await sleep(900); }
+    big.textContent = ''; sfx('pop'); stopB.style.display = '';
     t0 = performance.now();
     const ctx = draw.getContext('2d');
     const ball = new BallTracker();
     const poseSamples = []; let lastPose = 0, lastHand = 0, lastBall = 0, codeHits = 0, handSamples = 0, frames = 0, lastSec = -1, errors = 0, bl = [];
-    let ts = ai.ts || 1;   // streng steigende Zeitstempel für die KI
     const swings = []; let prevW = null, lastSwing = -9;
     let hipPath = 0, prevHip = null, lowHands = 0, handChecks = 0;
     const swingMin = att.task === 0 || att.task === 7 ? 0.9 : 1.6;   // Handgelenk-Tempo (Bildbreiten pro Sekunde)
@@ -263,7 +284,8 @@ export function skillScreen(nav) {
               const r = ai.pose.detectForVideo(video, ts++);
               const lm = r.landmarks && r.landmarks[0];
               const vis = lm ? lm.filter((p) => (p.visibility ?? 1) > 0.5).length : 0;
-              const ok = !!lm && vis >= 10 && (lm[0].visibility ?? 1) > 0.5 && [25, 26, 27, 28].some((k) => (lm[k].visibility ?? 1) > 0.5);
+              const sees = (ks) => ks.some((k) => (lm[k].visibility ?? 1) > 0.5), arms = !!lm && sees([13, 14, 15, 16]), legs = !!lm && sees([25, 26, 27, 28]);
+              const ok = !!lm && vis >= 6 && (rule.check === 'flights' ? arms || legs : arms && legs);
               poseSamples.push({ t: sec, ok, lm: ok ? [15, 16, 27, 28].map((k) => ({ x: lm[k].x, y: lm[k].y, v: lm[k].visibility ?? 1 })) : null });
               ball.setBody(ok ? [15, 16, 19, 20, 27, 28, 31, 32].filter((k) => (lm[k].visibility ?? 1) > 0.4).map((k) => ({ x: lm[k].x, y: lm[k].y })) : null);
               if (ok) {
@@ -334,8 +356,8 @@ export function skillScreen(nav) {
         rep.seconds > 90 ? 'Das Video ist zu lang. Höchstens 90 Sekunden.' : `Das Video ist zu kurz. Für diese Aufgabe braucht es mindestens ${rule.min + 2} Sekunden.`],
       [`Tagescode (${att.fingers} Finger)`, rep.codeHits >= 2, rep.codeHits >= 2 ? 'Erkannt' : 'Nicht erkannt',
         `Zeig gleich am Anfang ${att.fingers} Finger deutlich in die Kamera (2 Sekunden halten), dann mach die Aufgabe.`],
-      ['Du bist zu sehen', rep.visible >= 0.7, `${Math.round(rep.visible * 100)} % der Zeit (nötig: 70 %)`,
-        'Ich sehe dich nicht gut genug. Stell das Gerät so hin, dass man dich die ganze Zeit von Kopf bis Fuss sieht.'],
+      ['Du bist zu sehen', rep.visible >= 0.5, `${Math.round(rep.visible * 100)} % der Zeit (nötig: 50 %)`,
+        rule.check === 'flights' ? 'Ich sehe deine Arme und Beine zu selten. Stell das Gerät etwas weiter weg oder schalte den Weitwinkel ein.' : 'Ich sehe dich nicht gut genug. Arme und Beine müssen drauf sein – geh etwas weiter weg oder schalte den Weitwinkel ein.'],
       ['Bewegung', rep.active >= 0.6 && rep.movement >= 0.025, `${Math.round(rep.active * 100)} % der Zeit aktiv (nötig: 60 %)`,
         'Da bewegt sich zu wenig oder es gibt lange Pausen. Mach die ganze Aufgabe ohne Unterbruch vor der Kamera.'],
       rule.check === 'flights'
@@ -378,6 +400,15 @@ export function skillScreen(nav) {
 
   intro();
   return root;
+}
+
+/** Kurzer Tipp zur Position: [Text, passt?] */
+function advice(lm, part) {
+  if (!lm) return ['Ich sehe dich noch nicht', false];
+  const v = (k) => (lm[k].visibility ?? 1) > 0.5 && lm[k].y > -0.02 && lm[k].y < 1.02 && lm[k].x > -0.02 && lm[k].x < 1.02, arms = v(15) || v(16) || v(13) || v(14), feet = v(27) || v(28), knees = v(25) || v(26), ys = lm.filter((p) => (p.visibility ?? 1) > 0.5).map((p) => p.y), tall = ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+  if (part) return arms || knees ? (tall > 0 && tall < 0.25 ? ['Komm etwas näher', false] : ['Passt! Arme oder Beine sind drauf', true]) : ['Kamera so drehen, dass man Arme und Stock sieht', false];
+  if (!feet && !knees) return ['Geh einen Schritt zurück oder neige die Kamera nach unten', false]; if (!arms) return ['Deine Arme fehlen im Bild', false]; if (tall < 0.3) return ['Komm etwas näher', false];
+  return ['Passt! Du bist gut zu sehen', true];
 }
 
 function drawPose(ctx, canvas, video, lm, balls, mirror) {

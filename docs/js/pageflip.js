@@ -1,9 +1,9 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798016964';
-import { meta, isPasted, count } from './store.js?v=1798016964';
-import { lowPower } from './gl.js?v=1798016964';
-import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, teamBg, teamArtReady, fontsReady } from './images.js?v=1798016964';
+import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798025017';
+import { meta, isPasted, count } from './store.js?v=1798025017';
+import { lowPower } from './gl.js?v=1798025017';
+import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798025017';
 
 const cache = new Map();   // Schluessel -> Promise<objectURL>
 const STRIPS = 12;
@@ -51,7 +51,7 @@ export function spreadBitmap(i, width) {
       const [photo] = await Promise.all([teamBg(sp.kind.slice(5).split(':')[0]), teamArtReady(), fontsReady]);
       drawTeamPage(sp.kind.slice(5), ctx, W, H, photo);
     } else if (isDrawnPage(sp.kind)) {
-      await fontsReady; drawPageBg(sp.kind, ctx, W, H);
+      const k = bgKey(sp.kind), [img] = await Promise.all([k ? teamBg(k) : null, fontsReady]); drawPageBg(sp.kind, ctx, W, H, img);
     } else {
       const bg = await loadImg(await spreadUrl(sp.image));
       ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, W, H);

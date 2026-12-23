@@ -2,9 +2,6 @@
 // Steht irgendwo im Code nur ein Emoji als Inhalt, ersetzt h() es automatisch durch das passende Symbol.
 
 const P = {
-  glove: '<path d="M7 11V6.2a1.7 1.7 0 0 1 3.4 0V10M10.400 10V4.800a1.700 1.700 0 0 1 3.400 0V10M13.800 10V6a1.700 1.700 0 0 1 3.400 0v7.500c0 4-2.200 7-5.700 7-2.600 0-4-1.200-5.200-3.300L4 13.500c-.8-1.500 1.200-2.700 2.300-1.500L7.500 13.500"/>',
-  run: '<circle cx="14.500" cy="4.500" r="2"/><path d="M7 10l4-2.500 3 2-2.500 4.500 3 2.500-1 5M11.500 14l-2 3.500H5M14 9.500l2 2.500h3"/>',
-  target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="1"/>',
   puzzle: '<path d="M5 8h4.500a2 2 0 1 1 4 0H18v4.500a2 2 0 1 0 0 4V20H5z"/>',
   coin: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.2v5.6M10.2 10.6c.4-.9 3.4-1 3.4.5s-3.4.9-3.4 2.4c0 1.4 3 1.4 3.6.4"/>',
   shop: '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5.5 13v7.5h13V13"/><path d="M10 20.5v-4.5h4v4.5"/>',

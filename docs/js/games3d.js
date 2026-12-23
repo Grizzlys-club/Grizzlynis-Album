@@ -1,8 +1,8 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798016964';
-import { stage3d, canvasTex } from './gl.js?v=1798016964';
-import { duck } from './music.js?v=1798016964';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798025017';
+import { stage3d, canvasTex } from './gl.js?v=1798025017';
+import { duck } from './music.js?v=1798025017';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
@@ -204,4 +204,26 @@ export async function torwand3d() {
   st.run((dt, t) => { st.crowd(t, dt); st.fx(dt); hop += dt; if (phase === 'ziel' && hop > Math.max(0.75, 1.7 - shot * 0.18)) { hop = 0; tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; } glow.position.set(holes[tgt][0], holes[tgt][1], 0.13); glow.scale.setScalar(1 + Math.sin(t * 9) * 0.05);
     if (phase === 'flug') { t0 += dt; const k = Math.min(1, t0 / dur); ball.position.lerpVectors(B0, to, k); ball.position.y += Math.sin(k * Math.PI) * 0.5; ball.rotation.x -= dt * 20; if (k >= 1) judge(); } if (phase === 'ende') { t0 += dt; if (res) ball.position.z -= dt * 6 * Math.exp(-t0 * 2); else ball.position.z += dt * 4 * Math.exp(-t0); ball.position.y = Math.max(0.17, ball.position.y - dt * t0 * 7); } });
   try { await G.start(); reset(); const r = await Promise.race([fin, G.gone]); return r === 'ende' ? null : r; } catch { return null; } finally { removeEventListener('pointerup', upE); G.end(); }
+}
+
+// ================================================================ Intro: Licht an, Schuss, Tor
+export async function introShot(host, stopped) {
+  const st = await hall(host, { fov: 40 }), { THREE, scene, camera, renderer } = st;
+  const [ball, goal, stick] = await Promise.all([model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'stock')]);
+  if (stopped()) { st.dispose(); return; }
+  goal.scale.setScalar(1.25); goal.position.z = -0.6; ball.scale.setScalar(0.17); stick.scale.setScalar(0.4); scene.add(goal, ball, stick); const B = new THREE.Vector3(0, 0.17, 5.6), V = new THREE.Vector3();
+  renderer.toneMappingExposure = 0.02; let t = 0, hit = false, net = false, step = 0;
+  await new Promise((ok) => {
+    st.run((dt) => {
+      if (stopped()) return ok(); t += dt;
+      for (const [k, at] of [[1, 0.25], [2, 0.6], [3, 0.95]]) if (step < k && t > at) { step = k; sfx('tick', 1); renderer.toneMappingExposure = [0, 0.22, 0.55, 1][k]; }
+      const sw = Math.max(0, Math.min(1, (t - 1.45) / 0.42)), hitT = 1.45 + 0.42 * 0.62, f = Math.max(0, Math.min(1, (t - hitT) / 0.62));
+      stick.position.set(0.95 - sw * 1.15, 0.05 + Math.pow(Math.abs(sw - 0.62), 1.4) * 1.5, 5.75 - sw * 0.7); stick.rotation.set(-0.35 + sw * 0.5, 0.2, -0.9 + sw * 1.5);
+      if (t < hitT) ball.position.copy(B); else { if (!hit) { hit = true; sfx('schuss', 1); buzz(30); st.pop(B, 14, '#ffcc4d', 2.4); } ball.position.set(-0.95 * f, 0.17 + Math.sin(f * Math.PI * 0.62) * 1.5, 5.6 - f * 6.3); ball.rotation.set(-t * 16, t * 7, 0); }
+      const k = 1 - Math.pow(1 - Math.min(1, t / 1.6), 3), c = f * f * (3 - 2 * f); camera.position.set(-1.9 + k * 1.2 - c * 0.35, 0.42 + k * 0.25 + c * 0.6, 9.6 - k * 1.4 - c * 5.2); V.copy(ball.position).lerp(new THREE.Vector3(0, 0.75, 1), 0.35 * (1 - f)); camera.lookAt(V); camera.rotation.z += (1 - k) * 0.08;
+      if (f >= 1 && !net) { net = true; sfx('jubel', 0.9); st.cheer(1); st.pop(new THREE.Vector3(-0.95, 1.5, -0.4), 50, '#ff6b00', 6); buzz([40, 20, 80]); }
+      st.crowd(t, dt); st.fx(dt); if (t > hitT + 0.62 + 0.38) ok();
+    });
+  });
+  return () => st.dispose();
 }

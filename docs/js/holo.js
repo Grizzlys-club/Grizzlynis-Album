@@ -1,7 +1,7 @@
 // Hologramm-Karten: Neigung in 3D und Folienschichten, die auf Maus, Finger und (wenn erlaubt) Handybewegung reagieren.
 // Das Stickerbild selbst bleibt unverändert – es liegen nur Lichtschichten darüber.
-import { h } from './ui.js?v=1798016964';
-import { lowPower } from './gl.js?v=1798016964';
+import { h } from './ui.js?v=1798025017';
+import { lowPower } from './gl.js?v=1798025017';
 
 const FOIL = { gold: 'gold', holo: 'regen', legend: 'feuer', ultra: 'diamant', camp: 'silber', weihnachten: 'silber', fasnacht: 'regen', ostern: 'silber', sommer: 'silber' };
 const live = new Set();

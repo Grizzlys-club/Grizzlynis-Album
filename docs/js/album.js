@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798016964';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798016964';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1798016964';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798016964';
-import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1798016964';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798025017';
+import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798025017';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1798025017';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798025017';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1798025017';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -102,13 +102,13 @@ function specialBg(sp) {
   if (done) { ctx.drawImage(done, 0, 0); return c; }
   const u = Hd / 340;
   const paint = (cx, img) => {
-    if (String(sp.kind).startsWith('team:')) drawTeamPage(sp.kind.slice(5), cx, Wd, Hd, img); else drawPageBg(sp.kind, cx, Wd, Hd);
+    if (String(sp.kind).startsWith('team:')) drawTeamPage(sp.kind.slice(5), cx, Wd, Hd, img); else drawPageBg(sp.kind, cx, Wd, Hd, img);
     for (const [id, x, y, w, hh] of sp.slots) {
       if (isGoldV(id) || isHolo(id)) continue;      // Overlays haben kein eigenes leeres Feld
       drawPageEmpty(sp.kind, meta(id), x * Wd, y * Hd, w * Wd, hh * Hd, u)(cx);
     }
   };
-  const team = String(sp.kind).startsWith('team:') ? sp.kind.slice(5).split(':')[0] : null;
+  const team = bgKey(sp.kind);
   if (team && teamBgNow(team) !== undefined && fontsLoaded() && teamArtDone()) {
     // vorgeladen: sofort fertig zeichnen
     paint(ctx, teamBgNow(team));
@@ -116,7 +116,7 @@ function specialBg(sp) {
   } else if (team) {
     // erst fertig zeichnen (Foto + Schrift geladen), dann einblenden – keine springenden Zahlen
     ctx.fillStyle = '#2a2622'; ctx.fillRect(0, 0, Wd, Hd);
-    Promise.all([teamBg(sp.kind.slice(5).split(':')[0]), fontsReady, teamArtReady()]).then(([img]) => {
+    Promise.all([teamBg(team), fontsReady, teamArtReady()]).then(([img]) => {
       const off = document.createElement('canvas'); off.width = Wd; off.height = Hd;
       paint(off.getContext('2d'), img);
       if (S.meta.size) pageCache.set(key, off);
@@ -131,7 +131,7 @@ function specialBg(sp) {
 
 export function albumScreen(nav) {
   const root = h('div.screen');
-  teamArtReady(); teamBg("u18"); teamBg("herren");                   // Hallenfotos vorladen (kein Flackern beim Umblättern)
+  teamArtReady(); teamBg("u18"); teamBg("herren"); if (S.state.event && EVENT_IDS[S.state.event.id]) teamBg('ev_' + S.state.event.id);                   // Hallenfotos vorladen (kein Flackern beim Umblättern)
   firstTip('album', '📒', 'Dein Album', [
     'Wische oder tippe auf die Pfeile, um umzublättern.',
     'Rechts liegen deine neuen Sticker: antippen, und er fliegt an seinen Platz. «Alle» klebt alles auf einmal ein.',
@@ -183,7 +183,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1798016964').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1798025017').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

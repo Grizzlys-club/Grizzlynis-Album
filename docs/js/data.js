@@ -61,9 +61,10 @@ export const LEGEND_IDS = [190, 191, 192, 193, 194, 195, 196, 197, 198];
 export const ONE_OF_ONE = 176;
 // Spieler-Event-Sticker: [Event-Nummer, normaler Spieler-Sticker] (Foto und Name kommen vom Spieler-Sticker)
 export const EVENT_PLAYERS = {};
+export const TEAMS = ['U9 Fällandä', 'U9 Schwerzi', 'U9 Volki', 'U11 Fällandä', 'U11 Schwerzi', 'U13 Fällandä', 'U13 Schwerzi', 'U16 Fällandä', 'U16 Schwerzi', 'U18', 'Herren', 'Anderes'];
 export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'ostern', 'sommer'];
-// 24 gestaltete Motive (ohne Personen), 6 pro Event – gerendert in Blender, liegen in events/<Nummer>.webp
-const EVENT_BASE = { weihnachten: [180, 181, 182, 210, 211, 212], fasnacht: [200, 201, 202, 234, 235, 236], ostern: [183, 184, 185, 222, 223, 224], sommer: [206, 207, 208, 246, 247, 248] };
+// 52 gestaltete Motive, 13 pro Event: Logo, Bären-Team und (als Nr. 7) das Vereinsfoto im Event-Rahmen – gerendert in Blender, liegen in events/<Nummer>.webp
+const EVENT_BASE = {weihnachten: [180, 181, 182, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219], fasnacht: [200, 201, 202, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243], ostern: [183, 184, 185, 222, 223, 224, 225, 226, 227, 244, 245, 156, 157], sommer: [206, 207, 208, 246, 247, 248, 249, 250, 251, 158, 159, 203, 204]};
 export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, EVENT_BASE[e]]));
 /** Nummer auf dem Event-Sticker: W1–W6, F1–F6, O1–O6, S1–S6 */
 export const eventNo = (id) => { for (const e of EVENT_ORDER) { const k = EVENT_BASE[e].indexOf(id); if (k >= 0) return e[0].toUpperCase() + (k + 1); } return ''; };
@@ -99,7 +100,9 @@ export const SPREADS = [
 // Event-Seiten: links die 3 Event-Sticker, rechts die Spieler-Edition
 export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', sommer: 'Sommer' };
 function eventSlots(ev) {
-  return EVENT_BASE[ev].map((id, i) => [id, [0.026, 0.178, 0.33, 0.53, 0.682, 0.834][i], 0.38, 0.14, 0.2732]);
+  // Links sechs Motive, rechts oben gross das Vereinsfoto, darunter sechs weitere – gleiche Feldgrösse wie im ganzen Album
+  const L = [0.0418, 0.188, 0.3342], R = [0.5419, 0.6881, 0.8343], ids = EVENT_BASE[ev], rest = ids.filter((_, i) => i !== 6), FW = 0.1239, FH = 0.2418;
+  return [[ids[6], 0.593, 0.045, 0.314, 0.3217], ...rest.map((id, i) => i < 6 ? [id, L[i % 3], [0.415, 0.7][i / 3 | 0], FW, FH] : [id, R[i % 3], [0.415, 0.7][(i - 6) / 3 | 0], FW, FH])];
 }
 // U18 und Herren: gezeichnete Seiten direkt nach der U16, genau im Raster der gedruckten Seiten
 // (gleiche Feldgrössen und Positionen wie z. B. U16 Schwerzi): Kasten oben links mit Teamfoto,

@@ -188,12 +188,25 @@ const SOUNDS = {
   },
 };
 
+// ---------------- Gekaufte Klang-Pakete: gleiche Ereignisse, anderer Charakter
+const sq = (t, f, d, v, type = 'square') => tone(t, { f, type, a: 0.001, d, vol: v });
+const PACKS = {
+  halle: { pop(t, v) { SOUNDS.schuss(t, v * 0.5); }, tick(t, v) { SOUNDS.pfosten(t, v * 0.35); }, paste(t, v) { noise(t, { type: 'lowpass', f: 1200, f2: 240, a: 0.001, d: 0.16, vol: 0.8 * v, wet: 0.7 }); tone(t, { f: 150, f2: 60, a: 0.001, d: 0.2, vol: 0.5 * v, wet: 0.5 }); }, win(t, v) { SOUNDS.jubel(t, v); SOUNDS.win(t + 0.1, v * 0.7); } },
+  retro: { pop(t, v) { sq(t, 660, 0.05, 0.14 * v); sq(t + 0.05, 990, 0.07, 0.14 * v); }, tick(t, v) { sq(t, 1400, 0.03, 0.1 * v); }, paste(t, v) { sq(t, 300, 0.05, 0.16 * v); sq(t + 0.05, 200, 0.08, 0.16 * v); }, win(t, v) { [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => sq(t + i * 0.075, N(s + 12), 0.08, 0.12 * v)); }, shine(t, v) { for (let i = 0; i < 8; i++) sq(t + i * 0.04, N(12 + i * 3), 0.05, 0.09 * v); }, flip(t, v) { sq(t, 240, 0.12, 0.08 * v, 'sawtooth'); }, fanfare(t, v) { [7, 7, 7, 12, 10, 12, 19].forEach((s, i) => sq(t + i * 0.11, N(s + 12), 0.12, 0.12 * v)); } },
+  stadion: { pop(t, v) { tone(t, { f: 92, f2: 60, a: 0.001, d: 0.14, vol: 0.7 * v, wet: 0.4 }); }, tick(t, v) { noise(t, { type: 'highpass', f: 5000, a: 0.001, d: 0.05, vol: 0.4 * v, wet: 0.3 }); }, paste(t, v) { boom(t, 0.55 * v); }, win(t, v) { brass(t, N(-5), 0.35, 0.09 * v); brass(t, N(2), 0.35, 0.07 * v); brass(t + 0.4, N(-5), 0.7, 0.09 * v); brass(t + 0.4, N(2), 0.7, 0.07 * v); SOUNDS.jubel(t + 0.2, v); } },
+  magie: { pop(t, v) { bell(t, N(28), 0.13 * v, 0.35, 0.7); }, tick(t, v) { bell(t, N(36), 0.09 * v, 0.14, 0.4); }, paste(t, v) { bell(t, N(12), 0.13 * v, 0.6, 0.8); bell(t + 0.05, N(19), 0.1 * v, 0.7, 0.8); }, win(t, v) { [0, 2, 4, 7, 9, 12, 16, 19, 24].forEach((s, i) => bell(t + i * 0.055, N(s + 12), 0.09 * v, 1.1, 0.9, (i - 4) * 0.2)); }, flip(t, v) { SOUNDS.flip(t, v * 0.6); bell(t + 0.08, N(31), 0.05 * v, 0.6, 0.9); } },
+  kino: { pop(t, v) { tone(t, { f: 70, f2: 40, a: 0.002, d: 0.22, vol: 0.7 * v, wet: 0.6 }); tone(t, { f: 700, f2: 350, a: 0.001, d: 0.05, vol: 0.12 * v }); }, tick(t, v) { tone(t, { f: 1900, f2: 1500, type: 'sine', a: 0.001, d: 0.03, vol: 0.2 * v, wet: 0.5 }); }, paste(t, v) { boom(t, 0.7 * v); noise(t, { type: 'bandpass', f: 500, f2: 120, a: 0.002, d: 0.5, vol: 0.25 * v, wet: 0.8 }); }, win(t, v) { boom(t, 0.6 * v); brass(t, N(-12), 1.3, 0.1 * v, 0.8); brass(t + 0.05, N(-5), 1.3, 0.08 * v, 0.8); brass(t + 0.5, N(0), 1.1, 0.08 * v, 0.8); brass(t + 0.5, N(4), 1.1, 0.06 * v, 0.8); } },
+};
+let packName = '';
+export const setSoundPack = (n) => { packName = PACKS[n] ? n : ''; };
+export function previewPack(n) { const old = packName; packName = n; play('pop'); setTimeout(() => { packName = n; play('paste'); }, 420); setTimeout(() => { packName = n; play('win'); }, 900); setTimeout(() => { packName = old; }, 1000); }
+
 /** Spielt ein Geraeusch. Gibt false zurueck, wenn Web Audio nicht geht (dann WAV-Ersatz). */
 export function play(name, vol = 0.8) {
   const c = init();
   if (!c || !SOUNDS[name]) return false;
   if (c.state !== 'running') c.resume().catch(() => {});
-  try { SOUNDS[name](c.currentTime + 0.005, Math.max(0, Math.min(1.2, vol / 0.8))); return true; }
+  try { ((packName && PACKS[packName][name]) || SOUNDS[name])(c.currentTime + 0.005, Math.max(0, Math.min(1.2, vol / 0.8))); return true; }
   catch { return false; }
 }
 

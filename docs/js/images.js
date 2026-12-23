@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1798016964';
-import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798016964';
-import { drawCard, drawCamp } from './cards.js?v=1798016964';
+import { downloadImage } from './sb.js?v=1798025017';
+import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798025017';
+import { drawCard, drawCamp } from './cards.js?v=1798025017';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -207,7 +207,9 @@ function specialUrl(id, meta) {
         await fontsReady;
         const pic = await loadEl(`events/${id}.webp`).catch(() => null);
         if (!pic) return null;
-        c = drawEventSticker(pic, id, meta, def.ev);
+        // Nr. 7: das echte Vereinsfoto kommt aus dem geschützten Speicher in den gestalteten Rahmen (unverändert)
+        const club = meta && meta.landscape ? await loadPath('rc3/club.jpg').catch(() => null) : null;
+        c = club ? drawEventPhoto(pic, club, id, meta, def.ev) : drawEventSticker(pic, id, meta, def.ev);
       } else {
         return null;
       }
@@ -1143,12 +1145,12 @@ function drawEventPlayer(base, def, name) {
 }
 
 // ---------------- Albumseite pro Event
-export function drawEventSpread(ev, ctx, Wd, Hd) {
+export function drawEventSpread(ev, ctx, Wd, Hd, img) {
   const u = Hd / 340, half = Wd / 2, e = EVT[ev], r = rand(ev.length * 13);
   let g = ctx.createLinearGradient(0, 0, 0, Hd); g.addColorStop(0, e.bg[0]); g.addColorStop(1, e.bg[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
-  // Deko
-  if (ev === 'weihnachten') {
+  if (img) cover(ctx, img, 0, 0, Wd, Hd);   // 3D-Kulisse; ohne Bild bleibt die gezeichnete Deko
+  else if (ev === 'weihnachten') {
     for (let i = 0; i < 260; i++) { ctx.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`; ctx.beginPath(); ctx.arc(r() * Wd, r() * Hd, (0.5 + r() * 1.8) * u, 0, 7); ctx.fill(); }
     ctx.strokeStyle = '#1b2a1b'; ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.moveTo(0, 6 * u); ctx.quadraticCurveTo(half / 2, 34 * u, half, 6 * u); ctx.stroke();
     const cols = ['#ff3b3b', '#ffd23b', '#3bd16f', '#3bb5ff', '#ff6be0'];
@@ -1176,17 +1178,12 @@ export function drawEventSpread(ev, ctx, Wd, Hd) {
     ctx.fillStyle = '#2bb7d6'; ctx.beginPath(); ctx.moveTo(0, Hd - 22 * u); for (let x = 0; x <= Wd; x += 24 * u) ctx.quadraticCurveTo(x + 12 * u, Hd - 32 * u, x + 24 * u, Hd - 22 * u); ctx.lineTo(Wd, Hd); ctx.lineTo(0, Hd); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // Titel links
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.font = `800 ${Math.round(40 * u)}px GrzCond, "Arial Narrow", ${SYS}`;
-  ctx.shadowColor = e.glow; ctx.shadowBlur = 14 * u; ctx.fillStyle = ev === 'ostern' ? '#2f7a45' : '#fff';
-  ctx.fillText(EVENT_TITLES[ev].toUpperCase(), half / 2, 40 * u);
-  ctx.shadowColor = 'transparent';
-  ctx.font = `800 ${Math.round(8.5 * u)}px ${SYS}`; ctx.fillStyle = ev === 'ostern' ? '#2f7a45' : 'rgba(255,255,255,.85)';
-  ctx.fillText('Nur während des Events zu finden', half / 2, 86 * u);
-  ctx.font = `800 ${Math.round(7 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${2 * u}px`;
-  ctx.fillText(`${EVENT_IDS[ev].length} STICKER ZUM SAMMELN`, half / 2, 102 * u);
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  // Titel links: Vereinslogo-Plakette, Event, Hinweis
+  const dark = 'rgba(0,0,0,.55)';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff'; ctx.shadowColor = dark; ctx.shadowBlur = 12 * u; ctx.shadowOffsetY = 2 * u;
+  let px = 62; const t = EVENT_TITLES[ev].toUpperCase(), fit = () => { ctx.font = `800 ${px * u}px GrzCond, "Arial Narrow", ${SYS}`; }; fit(); while (ctx.measureText(t).width > half * 0.84) { px--; fit(); }
+  ctx.fillText(t, half / 2, 84 * u); ctx.shadowBlur = 6 * u; ctx.font = `700 ${15 * u}px GrzCond, ${SYS}`; ctx.fillText('Nur während des Events zu finden', half / 2, 106 * u);
+  ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0;
   // Falz-Schatten
   g = ctx.createLinearGradient(half - 14 * u, 0, half + 14 * u, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(half - 14 * u, 0, 28 * u, Hd);
@@ -1194,17 +1191,24 @@ export function drawEventSpread(ev, ctx, Wd, Hd) {
 
 /** Event-Sticker: 3D-Motiv randlos, Namensfeld und Schrift wie bei den gedruckten Stickern */
 const EV_COL = { weihnachten: ['#b3121f', '#5f0a12'], fasnacht: ['#6b2bd1', '#33106e'], ostern: ['#2f9e57', '#14532c'], sommer: ['#0c86b8', '#07415a'] };
-function drawEventSticker(pic, id, meta, ev) {
-  const [c, ctx] = canvas(W, H), [A, B] = EV_COL[ev];
-  cover(ctx, pic, 0, 0, W, 396);
-  const g = ctx.createLinearGradient(0, 374, W, H); g.addColorStop(0, A); g.addColorStop(1, B);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 392); ctx.lineTo(W, 370); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.moveTo(0, 389); ctx.lineTo(W, 367); ctx.lineTo(W, 371); ctx.lineTo(0, 393); ctx.closePath(); ctx.fill();
+function eventBar(ctx, id, meta, ev, w, y, hh, nx) {
+  const [A, B] = EV_COL[ev], g = ctx.createLinearGradient(0, y, w, hh); g.addColorStop(0, A); g.addColorStop(1, B);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, y + 14); ctx.lineTo(w, y - 8); ctx.lineTo(w, hh); ctx.lineTo(0, hh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.moveTo(0, y + 11); ctx.lineTo(w, y - 11); ctx.lineTo(w, y - 7); ctx.lineTo(0, y + 15); ctx.closePath(); ctx.fill();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
-  const name = ((meta && meta.caption) || '').toUpperCase(); let px = 38; ctx.font = `800 ${px}px GrzCond, ${SYS}`; while (px > 16 && ctx.measureText(name).width > W - 40) { px--; ctx.font = `800 ${px}px GrzCond, ${SYS}`; }
-  ctx.fillText(name, 20, 430); ctx.font = `600 17px GrzCond, ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`${EVENT_TITLES[ev].toUpperCase()} 2026/27`, 20, 453); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  ctx.fillStyle = '#fff'; rr(ctx, 292, 16, 34, 36, 4.5); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#0b0b0b'; ctx.stroke(); ctx.fillStyle = '#0b0b0b'; ctx.textAlign = 'center'; ctx.font = `800 24px GrzCond, ${SYS}`; ctx.fillText(eventNo(id), 309, 42.5);
-  return c;
+  const name = ((meta && meta.caption) || '').toUpperCase(); const small = hh < 400; let px = small ? 29 : 38; const f = () => { ctx.font = `800 ${px}px GrzCond, ${SYS}`; }; f(); while (px > 16 && ctx.measureText(name).width > w - 40) { px--; f(); }
+  ctx.fillText(name, 20, hh - (small ? 25 : 43)); ctx.font = `600 ${small ? 12 : 17}px GrzCond, ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`${EVENT_TITLES[ev].toUpperCase()} 2026/27`, 20, hh - (small ? 9 : 20)); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.fillStyle = '#fff'; rr(ctx, nx, 14, 34, 36, 4.5); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#0b0b0b'; ctx.stroke(); ctx.fillStyle = '#0b0b0b'; ctx.textAlign = 'center'; ctx.font = `800 24px GrzCond, ${SYS}`; ctx.fillText(eventNo(id), nx + 17, 40.5);
+}
+function drawEventSticker(pic, id, meta, ev) { const [c, ctx] = canvas(W, H); cover(ctx, pic, 0, 0, W, 396); eventBar(ctx, id, meta, ev, W, 378, H, 292); return c; }
+/** Vereinsfoto im Event-Rahmen: Das Foto liegt hinter dem Rahmenbild und scheint durch dessen Ausschnitt. */
+const CLUB_CROP = [0, 0, 1, 1], CLUB_HOLE = [0.07, 0.33, 0.86, 0.485];
+function drawEventPhoto(pic, club, id, meta, ev) {
+  const LW = H, LH = W, ph = LW * (pic.naturalHeight || pic.height) / (pic.naturalWidth || pic.width), [c, ctx] = canvas(LW, LH), iw = club.naturalWidth || club.width, ih = club.naturalHeight || club.height;
+  const [hx, hy, hw, hh] = CLUB_HOLE, dw = hw * LW, dh = hh * ph, k = CLUB_CROP, sw = k[2] * iw, sh = sw * dh / dw;
+  ctx.fillStyle = EV_COL[ev][1]; ctx.fillRect(0, 0, LW, LH);
+  ctx.drawImage(club, k[0] * iw, (k[1] + k[3] / 2) * ih - sh / 2, sw, sh, hx * LW, hy * ph, dw, dh);
+  ctx.drawImage(pic, 0, 0, LW, ph); eventBar(ctx, id, meta, ev, LW, LH - 62, LH, LW - 48); return c;
 }
 
 /** Leeres Feld auf den Extra-Seiten */
@@ -1223,12 +1227,14 @@ export function drawExtraEmpty(ctx, kind, caption, X, Y, SW, SH, u) {
 }
 
 /** Hintergrund einer gezeichneten Albumseite (Spezial, Legenden, Events). */
-export function drawPageBg(kind, ctx, Wd, Hd) {
+/** Name des Hintergrundbilds einer gezeichneten Seite: Mannschaft oder Event. */
+export const bgKey = (kind) => { const k = String(kind); return k.startsWith('team:') ? k.slice(5).split(':')[0] : k.startsWith('ev:') ? 'ev_' + k.slice(3) : null; };
+export function drawPageBg(kind, ctx, Wd, Hd, img) {
   if (String(kind).startsWith('team:')) drawTeamPage(kind.slice(5), ctx, Wd, Hd);
   else if (kind === 'legends') drawLegendsPage(ctx, Wd, Hd);
   else if (kind === 'events') drawEventsPage(ctx, Wd, Hd);
   else if (kind === 'events2') drawEventsPage2(ctx, Wd, Hd);
-  else if (String(kind).startsWith('ev:')) drawEventSpread(kind.slice(3), ctx, Wd, Hd);
+  else if (String(kind).startsWith('ev:')) drawEventSpread(kind.slice(3), ctx, Wd, Hd, img);
   else drawSpecialPage(ctx, Wd, Hd);
 }
 /** Leeres Feld auf einer gezeichneten Albumseite. */
@@ -1369,7 +1375,7 @@ const TEAM_BG_FOCUS = { u18: 0.27, herren: 0.42 };
 const teamBgReady = new Map();
 export function teamBg(team) {
   const key = 'teambg:' + team;
-  if (!cache.has(key)) cache.set(key, loadPath(`rc2/bg_${team}.jpg`).catch(() => null).then((img) => { teamBgReady.set(team, img); return img; }));
+  if (!cache.has(key)) cache.set(key, (team.startsWith('ev_') ? loadEl(`events/bg_${team.slice(3)}.webp`) : loadPath(`rc2/bg_${team}.jpg`)).catch(() => null).then((img) => { teamBgReady.set(team, img); return img; }));
   return cache.get(key);
 }
 /** Schon geladenes Hallenfoto (oder undefined, wenn noch nicht da) – zum Zeichnen ohne Warten. */

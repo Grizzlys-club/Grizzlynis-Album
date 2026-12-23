@@ -1,15 +1,15 @@
 // Überraschungen vom Verein (Admin-Geschenke): erscheinen beim Öffnen der App als Geschenk-Box.
-import { h, modal, sfx, buzz, sparks, toast, sleep } from './ui.js?v=1798016964';
-import { rpc } from './sb.js?v=1798016964';
-import { S, apply, errText } from './store.js?v=1798016964';
-import { pushReward } from './rewardq.js?v=1798016964';
-import { duck } from './music.js?v=1798016964';
+import { h, modal, sfx, buzz, sparks, toast, sleep } from './ui.js?v=1798025017';
+import { rpc } from './sb.js?v=1798025017';
+import { S, apply, errText } from './store.js?v=1798025017';
+import { pushReward } from './rewardq.js?v=1798025017';
+import { duck } from './music.js?v=1798025017';
 
 const WHAT = {
   gold: (n) => (n > 1 ? `${n} Gold-Sticker` : 'einen Gold-Sticker'), holo: (n) => (n > 1 ? `${n} Holo-Teamfotos` : 'ein Holo-Teamfoto'),
   legend: (n) => (n > 1 ? `${n} Legenden` : 'eine Legende'), camp: (n) => (n > 1 ? `${n} Camp-Sticker` : 'einen Camp-Sticker'),
   stickers: () => 'Sticker', packs: (n) => `${n} Päckli`, special: (n) => (n > 1 ? `${n} Spezial-Päckli` : 'ein Spezial-Päckli'),
-  coins: (n) => `${n} Grizzly-Coins`, wheel: (n) => (n > 1 ? `${n} Glücksrad-Drehs` : 'einen Glücksrad-Dreh'), mega: (n) => (n > 1 ? `${n} Mega-Drehs` : 'einen Mega-Dreh'),
+  coins: (n) => `${n} Grizzlys-Coins`, wheel: (n) => (n > 1 ? `${n} Glücksrad-Drehs` : 'einen Glücksrad-Dreh'), mega: (n) => (n > 1 ? `${n} Mega-Drehs` : 'einen Mega-Dreh'),
 };
 
 let busy = false;

@@ -3,10 +3,11 @@
 // 2) Das Album fliegt aus der Tiefe heran, leuchtet golden, zittert, Licht dringt aus den Kanten.
 // 3) Der Deckel springt auf, Lichtstrahlen explodieren, die echten Albumseiten flattern im Sturm.
 // 4) Titel mit Glanz, dann zieht ein Lichtwirbel einen ins Buch und aus dem Weiss erscheint die Startseite.
-import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798016964';
-import { spreadUrl, fill } from './images.js?v=1798016964';
-import { playIntroScore } from './audio.js?v=1798016964';
-import { duck } from './music.js?v=1798016964';
+import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798025017';
+import { spreadUrl, fill } from './images.js?v=1798025017';
+import { playIntroScore } from './audio.js?v=1798025017';
+import { canGL, lowPower } from './gl.js?v=1798025017';
+import { duck } from './music.js?v=1798025017';
 
 const PAGES = 6;
 
@@ -16,7 +17,7 @@ export function playIntro() {
     const canvas = h('canvas.i-fx');
     const flare = h('div.i-flare');
     const shock = h('div.i-shock');
-    const logo = h('img.i-logo', { src: 'icons/icon-512.png', alt: '' });
+    const logo = h('img.i-logo', { src: 'icons/grizzlys-badge.png', alt: '' });
     const logoTxt = h('div.i-logotxt', {}, ...'UNIHOCKEY GRIZZLYS'.split('').map((ch) => h('span', {}, ch === ' ' ? ' ' : ch)));
     const logoWrap = h('div.i-logowrap', {}, logo, logoTxt);
 
@@ -53,7 +54,8 @@ export function playIntro() {
     document.body.append(el);
 
     let done = false, raf = 0;
-    const score = soundEnabled() ? playIntroScore() : null;
+    let score = null, wipe = null;
+    const shot = h('div.i-shot');
     const unduck = duck();
 
     // ---- Partikel (Glut, Staub, Funken) auf Canvas
@@ -131,6 +133,15 @@ export function playIntro() {
     if (reduce) { setTimeout(finish, 600); return; }
 
     (async () => {
+      // 0) Halle: Licht an, Schuss, Tor (nur wenn das Gerät 3D gut kann und alles rasch geladen ist)
+      if (canGL() && !lowPower()) {
+        el.classList.add('pre'); el.prepend(shot); let late = false; const stop = () => done || late;
+        const ready = import('./games3d.js?v=1798025017').then((m) => m.introShot(shot, stop)).catch(() => null);
+        const guard = (async () => { for (let i = 0; i < 35 && !shot.firstChild && !done; i++) await sleep(100); if (!shot.firstChild) late = true; for (let i = 0; i < 70 && !late && !done && !wipe; i++) await sleep(100); })();
+        wipe = await Promise.race([ready, guard]); late = true; if (done) { if (wipe) wipe(); return; }
+        el.classList.remove('pre'); A(white, [{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' }); if (wipe) wipe(); shot.remove();
+      }
+      score = soundEnabled() ? playIntroScore() : null;
       // Kino-Balken fahren rein
       A(bars[0], [{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 500, easing: 'ease-out' });
       A(bars[1], [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 500, easing: 'ease-out' });

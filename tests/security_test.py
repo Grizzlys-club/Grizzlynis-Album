@@ -70,7 +70,7 @@ expect("Admin ohne 2FA: Bild hochladen", False,
        "insert into storage.objects(bucket_id, name) values ('album', 'x.jpg');", role="authenticated", sub=admin, aal="aal1")
 
 print("\n== Wartender Nutzer (bob) ==")
-expect("bob beantragt Zugang", True, "select public.request_access('Bob Muster', 'U13', 'eltern', 'Vater von X');", role="authenticated", sub=bob)
+expect("bob beantragt Zugang", True, "select public.request_access('Bob Muster', 'U13 Schwerzi', 'eltern', 'Vater von X');", role="authenticated", sub=bob)
 expect("bob sieht eigenes Profil", True, "select status from public.profiles;", role="authenticated", sub=bob)
 o = run("select count(*) from public.profiles;", role="authenticated", sub=bob)[1]
 print("     bob sieht", o, "Profil(e) (soll 1)")
@@ -384,9 +384,10 @@ expect("U18 301-321, Herren 341-362", True, "select private.is_album(321) and no
 expect("Päckli geben nie 322-340", True, "select count(*) = 0 from generate_series(1, 5000) g where private.random_album() between 322 and 340;")
 expect("anon: Kalender", False, "select public.calendar_state();", role="anon")
 expect("Kalender für Freigegebene", True, "select (public.calendar_state()->>'len')::int = 24;", role="authenticated", sub=carol)
-expect("Türchen 1 öffnen", True, "select jsonb_array_length(public.calendar_open(1)->'rewards') = 1;", role="authenticated", sub=carol)
-expect("Türchen 1 nicht doppelt", False, "select public.calendar_open(1);", role="authenticated", sub=carol)
-expect("Türchen in der Zukunft gesperrt", False, "select public.calendar_open(24);", role="authenticated", sub=carol)
+TAG = run("select public.calendar_state()->>'today';", role="authenticated", sub=carol)[1]
+expect("heutiges Türchen öffnen", True, f"select jsonb_array_length(public.calendar_open({TAG})->'rewards') = 1;", role="authenticated", sub=carol)
+expect("heutiges Türchen nicht doppelt", False, f"select public.calendar_open({TAG});", role="authenticated", sub=carol)
+expect("Türchen in der Zukunft gesperrt", False, "select public.calendar_open(99);", role="authenticated", sub=carol)
 expect("Türchen 0 gesperrt", False, "select public.calendar_open(0);", role="authenticated", sub=carol)
 expect("Kind (nicht freigegeben): Kalender", False, "select public.calendar_open(2);", role="authenticated", sub=bob)
 expect("Pass Stufe 8: 2 Sticker statt Event", True, "select private.pass_plan(8) = 'sticker2' and private.pass_plan(18) = 'sticker2';")
@@ -411,9 +412,9 @@ o = run(f"select count(*)||'/'||count(*) filter (where s.event_id <> private.act
 print("     Eventkarten in 400 Päckli (fremdes Event):", o, "(soll ca. 50 / 0)")
 a, b = map(int, o.split("/")); assert 15 <= a <= 110 and b == 0, o
 expect("Kalender: Eventkarte hinter Türchen", True, "select private.cal_plan(2, 24) like '%event1%';")
-expect("grant_plan event1 gibt Eventkarte", True, f"select (select kind from public.stickers where id = (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int) = 'event';")
+expect("grant_plan event1 gibt Eventkarte", True, f"with g as materialized (select (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int id) select (select kind from public.stickers where id = (select id from g)) = 'event';")
 run("update public.events set ends = private.today() - 1 where id = 'weihnachten';")
-expect("ohne Event: normaler Sticker statt Eventkarte", True, f"select (select kind from public.stickers where id = (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int) <> 'event';")
+expect("ohne Event: normaler Sticker statt Eventkarte", True, f"with g as materialized (select (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int id) select (select kind from public.stickers where id = (select id from g)) <> 'event';")
 o = run(f"select count(*) from (select jsonb_array_elements(private.deal('{carol}', false)) c from generate_series(1, 300)) z join public.stickers s on s.id = (z.c->>'id')::int where s.kind = 'event';")[1]
 run("update public.events set ends = '2026-12-31' where id = 'weihnachten';")
 print("     Eventkarten ohne Event:", o, "(soll 0)"); assert int(o) == 0, o

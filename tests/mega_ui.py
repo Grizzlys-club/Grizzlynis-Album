@@ -18,6 +18,7 @@ with sync_playwright() as p:
         bad = problems.setdefault(name, [])
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
+        c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
@@ -125,18 +126,6 @@ with sync_playwright() as p:
         # --- Nummern 152-194
         nr = pg.evaluate(f"(async () => {{ const d = await import('/js/data.js?v=' + {V}); return [d.dispNo(301), d.dispNo(321), d.dispNo(341), d.dispNo(362), d.dispNo(77)]; }})()")
         if nr != [152, 172, 173, 194, 77]: bad.append(f"Nummern {nr}")
-        # --- Penalty
-        pg.evaluate("window.__nav('games')"); pg.wait_for_timeout(1000); closeall()
-        pg.locator(".game-card, button", has_text="Penalty").first.click(); pg.wait_for_timeout(800)
-        pg.locator(".pen-zone").nth(0).click(); pg.wait_for_timeout(250); shot("12_penalty")
-        pg.locator(".pen-shoot").click(); pg.wait_for_timeout(600); shot("13_penalty_schuss")
-        pg.wait_for_timeout(1500)
-        if pg.locator(".pen-dots i.goal, .pen-dots i.miss").count() != 1: bad.append("Penalty-Schuss nicht gezählt")
-        # Schussuhr: nichts tun -> zu spät
-        pg.wait_for_timeout(4800)
-        if pg.locator(".pen-dots i.goal, .pen-dots i.miss").count() != 2: bad.append("Schussuhr läuft nicht ab")
-        shot("14_penalty_zu_spaet")
-        pg.locator("button", has_text="Beenden").click(); pg.wait_for_timeout(400)
         # --- Quiz unten erreichbar
         pg.evaluate("window.__nav('quiz')"); pg.wait_for_timeout(1500); shot("15_quiz")
         last = pg.locator(".answer").last.bounding_box()

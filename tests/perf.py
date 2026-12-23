@@ -17,6 +17,7 @@ with sync_playwright() as p:
     for name, vw, vh in [("ipad", 1180, 820)]:
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
+        c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))

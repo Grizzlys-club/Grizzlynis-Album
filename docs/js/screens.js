@@ -1,14 +1,16 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798016964';
-import { rpc, signOut } from './sb.js?v=1798016964';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798016964';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798016964';
-import { setMusic, musicEnabled, duck } from './music.js?v=1798016964';
-import { iconInner } from './icons.js?v=1798016964';
-import { pushReward } from './rewardq.js?v=1798016964';
-import { walkout } from './packs.js?v=1798016964';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum } from './data.js?v=1798016964';
-import { spreadUrl, fill } from './images.js?v=1798016964';
-import { marketPanel } from './extras.js?v=1798016964';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798025017';
+import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798025017';
+import { motionOn, motionPossible, setMotion } from './holo.js?v=1798025017';
+import { rpc, signOut } from './sb.js?v=1798025017';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798025017';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798025017';
+import { setMusic, musicEnabled, duck } from './music.js?v=1798025017';
+import { iconInner } from './icons.js?v=1798025017';
+import { pushReward } from './rewardq.js?v=1798025017';
+import { walkout } from './packs.js?v=1798025017';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS } from './data.js?v=1798025017';
+import { spreadUrl, fill } from './images.js?v=1798025017';
+import { marketPanel } from './extras.js?v=1798025017';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -194,7 +196,7 @@ async function profileDialog() {
   const p = S.profile || {};
   modal((box, close) => {
     const name = h('input.input', { value: cur && cur.status === 'offen' ? cur.new_name || cur.name : p.display_name || '', maxLength: 40, placeholder: 'Vorname Nachname' });
-    const teams = SECTIONS.slice(1, 10).map((s) => s.title).concat(['Grossfeld', 'Trainer/in', 'Eltern', 'Andere']);
+    const teams = TEAMS;
     const team = h('select.input', {}, teams.map((t) => h('option', { value: t, selected: t === (p.team || '') }, t)));
     if (p.team && !teams.includes(p.team)) team.prepend(h('option', { value: p.team, selected: true }, p.team));
     box.append(h('h2.display.title', {}, 'NAME & TEAM ÄNDERN'),
@@ -584,10 +586,13 @@ export function moreScreen(nav) {
     h('div', {}, h('div', { style: { fontWeight: 900 } }, levelTitle()), h('div.small.muted', {}, `${xp()} Punkte` + (level() < 50 ? ` · noch ${xpNeeded(level() + 1) - xp()} bis Level ${level() + 1}` : ''))));
   const soundBtn = h('button.btn.ghost.small', { onclick: () => { setSound(!soundEnabled()); soundBtn.textContent = soundEnabled() ? 'Effekte: an' : 'Effekte: aus'; } }, soundEnabled() ? 'Effekte: an' : 'Effekte: aus');
   const musicBtn = h('button.btn.ghost.small', { onclick: () => { setMusic(!musicEnabled()); musicBtn.textContent = musicEnabled() ? 'Musik: an' : 'Musik: aus'; } }, musicEnabled() ? 'Musik: an' : 'Musik: aus');
+  const Q = [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['sparen', 'Energie sparen']], qBtn = h('button.btn.ghost.small', { onclick: () => { const i = (Q.findIndex((x) => x[0] === getQuality()) + 1) % 3; setQuality(Q[i][0]); qBtn.textContent = 'Grafik: ' + Q[i][1]; } }, 'Grafik: ' + (Q.find((x) => x[0] === getQuality()) || Q[0])[1]);
+  const mBtn = h('button.btn.ghost.small', { onclick: async () => { await setMotion(!motionOn()); mBtn.textContent = motionOn() ? 'Neigen: an' : 'Neigen: aus'; } }, motionOn() ? 'Neigen: an' : 'Neigen: aus');
   root.append(header('Mehr'), h('div.page.scroll', {},
     h('div.panel', { style: { padding: '16px', display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' } },
       h('div', { style: { flex: 1, minWidth: '200px' } }, h('div.display', { style: { fontSize: '28px' } }, p.display_name || 'Mitglied'), h('div.small.muted', {}, p.email || '')),
       lvl, musicBtn, soundBtn,
+      qBtn, motionPossible() ? mBtn : null,
       h('button.btn.ghost.small', { onclick: async () => { if (await confirmBox('Abmelden?', 'Du kannst dich jederzeit wieder mit deiner E-Mail anmelden.', 'Abmelden')) { await signOut(); location.reload(); } } }, 'Abmelden')),
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '12px' } },
       item('✏️', 'Name & Team ändern', 'Der Admin gibt die Änderung frei', profileDialog),
@@ -596,11 +601,13 @@ export function moreScreen(nav) {
       item('🏆', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')),
       item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert')),
       item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')),
-      item('🎴', 'Eventkarten', 'Sammel-Galerie der Events', () => nav('eventcards')),
-      item('🛍️', 'Shop', 'Designs mit Grizzly-Coins', () => nav('shop')),
+      item('🎴', 'Event-Sticker', 'Weihnachten, Fasnacht, Ostern, Sommer', () => nav('eventcards')),
+      item('🛍️', 'Shop', 'Designs, Effekte und Klänge', () => nav('shop')),
+      item('🪙', 'Marktplatz', 'Doppelte verkaufen, mitbieten', () => nav('market')),
+      item('🎮', 'Mini-Spiele', 'Punkte und Coins verdienen', () => nav('games')),
       item('🧬', 'Sticker-Fusion', '5 Doppelte → 1 neuer', () => nav('fusion')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798016964').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798025017').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

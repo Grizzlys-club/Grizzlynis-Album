@@ -14,6 +14,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-video-capture=/tmp/fake.y4m", "--enable-unsafe-swiftshader"])
     c = b.new_context(viewport={"width": 1180, "height": 820}, permissions=["camera"])
     c.route(SUPA + "/**", handle)
+    c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
     pg = c.new_page()
     errs = []
     pg.on("console", lambda m: (m.type == "error" and "400" not in m.text and errs.append(m.text)) or (m.type in ("log","warning") and "skill" in m.text.lower() and print("LOG", m.text)))
@@ -30,8 +31,8 @@ with sync_playwright() as p:
     if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click()
     pg.evaluate("window.__nav('skill')"); pg.wait_for_timeout(1500)
     pg.screenshot(path=f"{OUTD}/sk_1_intro.png")
-    pg.get_by_role("button", name="● Video aufnehmen").click()
-    pg.wait_for_selector(".sk-stage", timeout=90000)
+    pg.get_by_role("button", name="● Kamera einrichten").click()
+    pg.wait_for_selector(".sk-stage", timeout=90000); pg.wait_for_timeout(3500); pg.screenshot(path=f"{OUTD}/sk_1b_einrichten.png"); print("Hilfe:", pg.locator(".sk-guide").inner_text()); pg.locator(".sk-start").click(); pg.wait_for_timeout(9000)
     pg.wait_for_timeout(3500); pg.screenshot(path=f"{OUTD}/sk_2_count.png")
     pg.wait_for_timeout(6000); pg.screenshot(path=f"{OUTD}/sk_3_rec.png")
     pg.wait_for_timeout(5000)

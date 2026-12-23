@@ -40,6 +40,7 @@ with sync_playwright() as p:
     for name, w, hgt, touch in SIZES:
         c = browser.new_context(viewport={"width": w, "height": hgt}, has_touch=touch, is_mobile=False)
         c.route(SUPA + "/**", handle)
+        c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
         pg = c.new_page()
         errs = []
         pg.on("console", lambda m, errs=errs: m.type == "error" and "400" not in m.text and errs.append(m.text))

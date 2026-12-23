@@ -82,6 +82,7 @@ def handle(route, request):
         if not uid:
             uid = str(uuid.uuid4())
             sql(f"insert into auth.users(id, email, email_confirmed_at) values ('{uid}', '{email}', now())")
+            if not os.environ.get('OHNE_TEAM'): sql(f"update public.profiles set team='U18' where id='{uid}' and is_admin")  # mail_team: Profilpflicht ist in wartung_test/v2 geprüft
         return J(session(uid, email))
     if path == "/auth/v1/token":
         if q.get("grant_type") == ["refresh_token"]:
@@ -111,7 +112,7 @@ def handle(route, request):
     # ---------------- REST
     if path.startswith("/rest/v1/rpc/"):
         fn = path.split("/")[-1]
-        if not re.fullmatch(r"[a-z_]+", fn):
+        if not re.fullmatch(r"[a-z0-9_]+", fn):
             return J({"message": "bad fn"}, 400)
         if fn == "app_status":
             return route.fulfill(status=200, content_type="application/json", body=subprocess.run(PSQL, input="select public.app_status();", capture_output=True, text=True).stdout.strip())
