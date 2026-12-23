@@ -1,21 +1,21 @@
 // Grizzlys-Shop: über 60 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798056759';
-import { rpc } from './sb.js?v=1798056759';
-import { S, apply, errText } from './store.js?v=1798056759';
-import { header } from './components.js?v=1798056759';
-import { EVENT_IDS } from './data.js?v=1798056759';
-import { ico } from './icons.js?v=1798056759';
-import { packStill } from './pack3d.js?v=1798056759';
-import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798056759';
-import { previewPack } from './audio.js?v=1798056759';
-import { avatar } from './social.js?v=1798056759';
-import { rewardDialog } from './pass.js?v=1798056759';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798058852';
+import { rpc } from './sb.js?v=1798058852';
+import { S, apply, errText } from './store.js?v=1798058852';
+import { header } from './components.js?v=1798058852';
+import { EVENT_IDS } from './data.js?v=1798058852';
+import { ico } from './icons.js?v=1798058852';
+import { packStill } from './pack3d.js?v=1798058852';
+import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798058852';
+import { previewPack } from './audio.js?v=1798058852';
+import { avatar } from './social.js?v=1798058852';
+import { rewardDialog } from './pass.js?v=1798058852';
 
 const CATS = [['alle', 'Entdecken'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['arena', 'Arenen'], ['ball', 'Bälle'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = Object.fromEntries(CATS);
 const REASON = { start: 'Startguthaben', shop: 'Shop', xp: 'Gesammelte Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf am Markt', kauf: 'Kauf am Markt', gebot: 'Gebot (reserviert)', 'gebot-zurueck': 'Gebot zurück', admin: 'Vom Verein', geschenk: 'Geschenk', fusion: 'Fusion', duell: 'Penaltyduell', boss: 'Boss-Bär', tipp: 'Matchtag-Tipp', woche: 'Rückerstattung', aufgabe: 'Tagesaufgabe', schnellverkauf: 'Verkauf an den Verein', 'eventkarten-umtausch': 'Alte Eventkarten umgetauscht', sonstiges: 'Gutschrift' };
-const GAME = { goalie: 'Goalie', slalom: 'Slalom', puzzle: 'Sticker-Puzzle', torwand: 'Torwand' };
+const GAME = { goalie: 'Goalie', slalom: 'Slalom', puzzle: 'Spieler-Puzzle', torwand: 'Torwand' };
 
 export const coinChip = (nav) => h('button.chip.coin-chip', { onclick: () => nav('shop'), 'aria-label': 'Grizzlys-Shop' }, ico('coin'), h('span.chip-t', {}, ' ' + ((S.state && S.state.coins) || 0)));
 

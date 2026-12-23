@@ -1243,8 +1243,6 @@ html[data-effect="puls"] .panel { animation: pulspanel 2.6s ease-in-out infinite
 .g3-start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8,5,5,.55); padding: 16px; } .g3-card { width: min(420px, 92vw); display: grid; gap: 12px; justify-items: center; text-align: center; padding: 22px; border-radius: 14px; background: rgba(24,18,17,.96); border: 1px solid rgba(255,107,0,.5); } .g3-card .display { font-size: 32px; } .g3-card p { margin: 0; line-height: 1.5; } .g3-card .btn { padding: 13px 44px; font-size: 18px; }
 .g3-result { display: grid; justify-items: center; gap: 10px; text-align: center; width: min(420px, 92vw); } .g3-big { font-size: 42px; } .g3-reward { font: 800 20px system-ui; color: var(--gold); }
 .g-sec { margin: 4px 2px -4px; font-size: 12px; }
-.puz-box { width: min(460px, 94vw); display: grid; gap: 10px; justify-items: center; max-height: 96vh; } .puz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: min(62vh, 480px); aspect-ratio: 341 / 471; transition: gap .3s; } .puz.done { gap: 0; box-shadow: 0 0 40px var(--orange); }
-.puz-t { background-size: 300% 400%; border-radius: 4px; padding: 0; transition: transform .12s, box-shadow .12s; } .puz-t.on { transform: scale(.92); box-shadow: 0 0 0 3px var(--lime); z-index: 1; } .puz-t.ok { box-shadow: inset 0 0 0 1px rgba(199,242,84,.7); }
 
 /* ================= Hologramm-Karten ================= */
 .hc { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: flat; will-change: transform; }

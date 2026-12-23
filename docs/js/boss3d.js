@@ -1,6 +1,6 @@
 // Boss-Bär: 45 Sekunden Kampf in der Halle. Schwachpunkte treffen, Würfe abwehren, Superschuss laden, zum Schluss die Wut-Phase.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798056759';
-import { model, pose, begin, rnd } from './games3d.js?v=1798056759';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798058852';
+import { model, pose, begin, rnd } from './games3d.js?v=1798058852';
 
 export const BOSS_COL = [['#bfe9ff', '#5fd0ff'], ['#ff3a10', '#ffb347'], ['#6b2bd1', '#c79bff'], ['#e0a21b', '#fff0a8'], ['#19d38a', '#ff4fd0'], ['#2457ff', '#ffe14d'], ['#6fae1c', '#d6ff5a'], ['#8f0d16', '#ffcc4d']];
 const DUR = 45, MAX = 4000, nf = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');

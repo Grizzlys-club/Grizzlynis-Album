@@ -1,14 +1,12 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798056759';
-import { rpc } from './sb.js?v=1798056759';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798056759';
-import { stickerUrl } from './images.js?v=1798056759';
-import { header, stickerThumb, firstTip } from './components.js?v=1798056759';
-import { stickPicker } from './sticks.js?v=1798056759';
-import { canGL, lowPower } from './gl.js?v=1798056759';
-const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798056759';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798058852';
+import { rpc } from './sb.js?v=1798058852';
+import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798058852';
+import { header, stickerThumb, firstTip } from './components.js?v=1798058852';
+import { stickPicker } from './sticks.js?v=1798058852';
+import { canGL, lowPower } from './gl.js?v=1798058852';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798058852';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -42,7 +40,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798056759');
+    const m = await import('./games3d.js?v=1798058852');
     return m[name]();
   }
   async function penaltyStart() {
@@ -87,7 +85,7 @@ export function gamesScreen(nav) {
         three ? C('goalie', '🧤', 'Goalie-Training', 'Halte 20 Schüsse, die immer schneller kommen.', () => play3d('goalie3d'), 'Punkte') : null,
         three ? C('slalom', '🏃', 'Slalom-Lauf', 'Mit dem Ball durch die Hütchen, Münzen sammeln.', () => play3d('slalom3d'), 'Punkte') : null,
         three ? C('torwand', '🥅', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
-        C('puzzle', '🧩', 'Sticker-Puzzle', 'Setz deinen Sticker wieder zusammen.', () => puzzle(), 'Punkte')),
+        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798058852').then((m) => m.puzzle()), 'Punkte')),
       h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
       h('div.games-grid', {},
         card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),
@@ -97,23 +95,6 @@ export function gamesScreen(nav) {
   }
   render(); loadArc();
   return root;
-}
-
-// ------------------------------------------------------------------ Sticker-Puzzle: Teile tauschen, bis das Bild stimmt
-function puzzle() {
-  return new Promise((done) => {
-    const own = ALBUM_IDS.filter((i) => count(i) > 0 && !meta(i).landscape && meta(i).has_image !== false), id = (own.length ? own : ALBUM_IDS)[Math.floor(Math.random() * (own.length || 40))];
-    modal(async (box, close) => {
-      box.classList.add('puz-box'); const CO = 3, RO = 4, n = CO * RO; let ord = [], sel = -1, moves = 0, t0 = Date.now(), over = false;
-      const board = h('div.puz'), info = h('div.muted', {}, 'Tippe zwei Teile an, um sie zu tauschen.'), quit = () => { over = true; clearInterval(iv); close(); done(null); };
-      box.append(h('div.pen-top', {}, h('div.display', { style: { fontSize: '22px' } }, 'Sticker-Puzzle'), h('span.pen-lvl', {}, '0')), board, info, h('button.btn.ghost.small', { onclick: quit }, 'Beenden'));
-      const lvl = box.querySelector('.pen-lvl'), url = await stickerUrl(id, meta(id)); if (!url) { quit(); return; }
-      ord = mix(Array.from({ length: n }, (_, i) => i)); if (ord.every((v, i) => v === i)) ord.reverse();
-      const draw = () => { clear(board).append(...ord.map((v, i) => h('button.puz-t' + (sel === i ? '.on' : '') + (v === i ? '.ok' : ''), { 'aria-label': `Teil ${i + 1}`, style: { backgroundImage: `url(${url})`, backgroundPosition: `${(v % CO) * (100 / (CO - 1))}% ${Math.floor(v / CO) * (100 / (RO - 1))}%` }, onclick: () => tap(i) }))); };
-      const tap = async (i) => { if (over) return; if (sel < 0) { sel = i; sfx('papier', 0.6); draw(); return; } if (sel !== i) { [ord[sel], ord[i]] = [ord[i], ord[sel]]; moves++; sfx(ord[i] === i || ord[sel] === sel ? 'paste' : 'papier', 0.7); buzz(12); } sel = -1; draw(); if (ord.every((v, k) => v === k)) { over = true; clearInterval(iv); const sec = (Date.now() - t0) / 1000, sc = Math.max(20, Math.round(100 - Math.max(0, moves - 9) * 3 - Math.max(0, sec - 25) * 0.7)); board.classList.add('done'); sfx('win'); await sleep(900); close(); done(sc); } };
-      const iv = setInterval(() => { lvl.textContent = `${Math.floor((Date.now() - t0) / 1000)} s · ${moves} Züge`; }, 300); draw();
-    }, { closable: false });
-  });
 }
 
 async function finish(game, score) {

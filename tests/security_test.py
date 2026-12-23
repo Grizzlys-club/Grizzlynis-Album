@@ -390,7 +390,7 @@ expect("heutiges Türchen nicht doppelt", False, f"select public.calendar_open({
 expect("Türchen in der Zukunft gesperrt", False, "select public.calendar_open(99);", role="authenticated", sub=carol)
 expect("Türchen 0 gesperrt", False, "select public.calendar_open(0);", role="authenticated", sub=carol)
 expect("Kind (nicht freigegeben): Kalender", False, "select public.calendar_open(2);", role="authenticated", sub=bob)
-expect("Pass Stufe 8: 2 Sticker statt Event", True, "select private.pass_plan(8) = 'sticker2' and private.pass_plan(18) = 'sticker2';")
+expect("Pass ohne Eventkarten", True, "select bool_and(private.pass_plan(l) !~ 'event') from generate_series(1, 50) l;")
 expect("Event-Sticker sind nur noch Eventkarten (019)", True, "select count(*) = 0 from public.stickers where event_id is not null and kind not in ('retired', 'event');")
 expect("Turnier ist weg", True, "select not exists (select 1 from public.events where id = 'turnier');")
 

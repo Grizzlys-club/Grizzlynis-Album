@@ -1,18 +1,18 @@
-import { pushReward } from './rewardq.js?v=1798056759';
+import { pushReward } from './rewardq.js?v=1798058852';
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798056759';
-import { rpc } from './sb.js?v=1798056759';
-import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798056759';
-import { ico } from './icons.js?v=1798056759';
-import { header, stickerThumb, firstTip } from './components.js?v=1798056759';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798056759';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798058852';
+import { rpc } from './sb.js?v=1798058852';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798058852';
+import { ico } from './icons.js?v=1798058852';
+import { header, stickerThumb, firstTip } from './components.js?v=1798058852';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798058852';
 
 export const PLAN_INFO = {
-  pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
+  pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], pack3: ['📦', '3 Päckli'], gold3: ['⭐', '3 Gold-Sticker'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
   sticker: ['🎴', 'Sticker'], sticker2: ['🎴', '2 Sticker'], event1: ['🎴', 'Eventkarte'], event2: ['🎴', 'Eventkarte + Sticker'], ev3: ['🎴', '3 Event-Sticker'], xp60: ['✨', '+60 XP'], legend: ['🔥', 'Legende'], special: ['👑', 'Spezial-Päckli'],
   holo: ['🌈', 'Holo-Teamfoto'], camp: ['⛰️', 'Camp-Sticker'], wheel: ['🎡', 'Extra-Glücksrad'], wish: ['🎯', 'Wunsch-Sticker'],
-  goldwish: ['🌟', 'Gold nach Wahl'], mega: ['💥', 'Mega-Päckli'], booster: ['💎', 'Raphael-Booster'], king: ['👑', 'Grizzly-König'],
+  goldwish: ['🌟', 'Gold nach Wahl'], mega: ['💥', 'Mega-Päckli'], booster: ['💎', 'Raphael-Booster'], king: ['👑', 'Grizzly-König: 2 Legenden, 3 Spezial-Päckli, 5 Päckli, Gold nach Wahl'],
   bonus: ['🎁', 'Bonus-Päckli'], bonusspecial: ['👑', 'Bonus-Spezial-Päckli'],
   'frame:bronze': ['🥉', 'Bronze-Rahmen'], 'frame:silber': ['🥈', 'Silber-Rahmen'], 'frame:gold': ['🥇', 'Gold-Rahmen'], 'frame:flamme': ['🔥', 'Flammen-Rahmen'],
 };
@@ -27,11 +27,11 @@ async function track() {
 // Fünf Kapitel mit eigener Farbe: vom Jungbär bis zum Grizzly-König
 const CHAP = [['Jungbär', '#d98a4a', '#3d1d09'], ['Jäger', '#b9c8da', '#1e2834'], ['Grizzly', '#ffc93d', '#3f2a02'], ['Alpha', '#ff5a1e', '#450c02'], ['König', '#c78bff', '#2a0f4d']];
 const chapOf = (l) => Math.min(4, Math.floor((l - 1) / 10));
-const PACK = { pack1: 'normal', pack2: 'normal', gold1: 'gold', gold2: 'gold', legend: 'legend', special: 'special', holo: 'holo', camp: 'camp', booster: 'ultra', mega: 'special', king: 'ultra', goldwish: 'gold', bonus: 'normal' };
+const PACK = { pack1: 'normal', pack2: 'normal', pack3: 'normal', gold3: 'gold', gold1: 'gold', gold2: 'gold', legend: 'legend', special: 'special', holo: 'holo', camp: 'camp', booster: 'ultra', mega: 'special', king: 'ultra', goldwish: 'gold', bonus: 'normal' };
 const ICON = { sticker: 'card', sticker2: 'card', wheel: 'wheel', wish: 'target', event1: 'card', event2: 'card', ev3: 'card', xp60: 'sparkle' };
 /** Bild einer Belohnung: echtes Päckli, Rahmen oder Symbol */
 function prize(p, big) {
-  if (PACK[p]) return h('div.bp-img' + (p === 'pack2' || p === 'gold2' ? '.two' : ''), {}, p === 'pack2' || p === 'gold2' ? h('img', { alt: '', src: `icons/packs/${PACK[p]}.webp`, loading: 'lazy' }) : null, h('img', { alt: '', src: `icons/packs/${PACK[p]}.webp`, loading: big ? 'eager' : 'lazy' }));
+  if (PACK[p]) { const n = +(p.match(/^(?:pack|gold)([23])$/) || [])[1] || 1, im = () => h('img', { alt: '', src: `icons/packs/${PACK[p]}.webp`, loading: big ? 'eager' : 'lazy' }); return h('div.bp-img' + (n > 1 ? '.two' : ''), {}, n === 3 ? im() : null, n > 1 ? im() : null, im()); }
   if (p.startsWith('frame:')) return h('div.bp-ring.' + p.slice(6), {}, ico('bear'));
   return h('div.bp-sym', {}, ico(ICON[p] || 'gift'));
 }
@@ -49,8 +49,8 @@ export function passScreen(nav) {
       wishes || gold ? h('div.bp-wish', {}, wishes ? h('button.btn', { onclick: () => wishPicker('wish', () => render()) }, `Wunsch-Sticker wählen${wishes > 1 ? ` (${wishes})` : ''}`) : null, gold ? h('button.btn.gold', { onclick: () => wishPicker('gold', () => render()) }, `Gold wählen${gold > 1 ? ` (${gold})` : ''}`) : null) : null);
     const cells = t.map(({ level: l, plan }) => {
       const ps = plan.split('+'), st = l <= claimed || l <= lv ? 'done' : l === lv + 1 ? 'next' : 'locked', q = CHAP[chapOf(l)];
-      return h('div.bp-cell.' + st + (l % 10 === 0 ? '.big' : ''), { 'data-level': l, style: { '--c': q[1], '--d': q[2] } }, 
-        h('div.bp-card', {}, l % 10 === 1 ? h('span.bp-chap', {}, q[0]) : null, h('div.bp-prizes', {}, ps.slice(0, l % 10 === 0 ? 3 : 2).map((p) => prize(p))), h('div.bp-txt', {}, ps.map((p) => (PLAN_INFO[p] || ['', p])[1]).join(' + ')), st === 'done' ? h('span.bp-ok', {}, ico('check')) : st === 'locked' ? h('span.bp-lock', {}, ico('lock')) : null),
+      return h('div.bp-cell.' + st + (l % 10 === 0 || ps.length > 2 ? '.big' : ''), { 'data-level': l, style: { '--c': q[1], '--d': q[2] } }, 
+        h('div.bp-card', {}, l % 10 === 1 ? h('span.bp-chap', {}, q[0]) : null, h('div.bp-prizes', {}, ps.slice(0, 3).map((p) => prize(p))), h('div.bp-txt', {}, ps.map((p) => (PLAN_INFO[p] || ['', p])[1]).join(' + ')), st === 'done' ? h('span.bp-ok', {}, ico('check')) : st === 'locked' ? h('span.bp-lock', {}, ico('lock')) : null),
         h('div.bp-node', {}, h('i'), h('b', {}, String(l))));
     });
     const strip = h('div.bp-track', {}, cells), dots = h('div.bp-jump', {}, CHAP.map((q, i) => h('button' + (i === chapOf(lv) ? '.on' : ''), { style: { '--c': q[1] }, onclick: () => go(i * 10 + 1, true) }, q[0])));

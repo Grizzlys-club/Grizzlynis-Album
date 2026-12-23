@@ -1,9 +1,9 @@
 // Beim ersten Öffnen nach dem Update: grosser Bildschirm mit den Neuigkeiten.
-import { h, sfx } from './ui.js?v=1798056759';
-import { ico } from './icons.js?v=1798056759';
-import { packStill } from './pack3d.js?v=1798056759';
+import { h, sfx } from './ui.js?v=1798058852';
+import { ico } from './icons.js?v=1798058852';
+import { packStill } from './pack3d.js?v=1798058852';
 const KEY = 'grz.seen.v2';
-const NEWS = [['pack', '3D-Päckli', 'Mit dem Finger aufreissen, alles echt gerendert', 'packs'], ['sparkle', 'Hologramme', 'Sticker neigen sich und schimmern wie Folie', 'album'], ['bear', 'Boss-Bär', 'Der ganze Verein gegen einen Boss, mit vier Belohnungen', 'boss'], ['goal', 'Penaltyduell', 'Live gegen andere Mitglieder', 'shootout'], ['up', 'Aufwerten', 'Doppelte werden zu Silber und Diamant', 'stickers'], ['vitrine', 'Vitrine', 'Deine 6 besten Sticker hinter Glas', 'showcase'], ['coin', 'Coins verdienen', 'Jeden Tag drei Aufgaben und viele Wege zu Coins', 'earn'], ['scoreboard', 'Matchtag-Tipps', 'U18, Herren und Nachwuchs tippen, alles wertet sich selbst aus', 'tips'], ['shop', 'Mega-Shop', 'Über 60 Designs, Effekte und Klänge', 'shop'], ['swap', 'Marktplatz', 'Doppelte verkaufen und Auktionen', 'market'], ['pad', '3D-Spiele', 'Penalty, Goalie, Slalom, Torwand – mit Coins', 'games'], ['book', 'Neues Album', 'Echt umblättern, 9 Events mit 117 Stickern, U18 und Herren neu', 'album']];
+const NEWS = [['pack', '3D-Päckli', 'Mit dem Finger aufreissen, alles echt gerendert', 'packs'], ['sparkle', 'Hologramme', 'Sticker neigen sich und schimmern wie Folie', 'album'], ['bear', 'Boss-Bär', 'Der ganze Verein gegen einen Boss, mit vier Belohnungen', 'boss'], ['goal', 'Penaltyduell', 'Live gegen andere Mitglieder', 'shootout'], ['up', 'Aufwerten', 'Doppelte werden zu Silber und Diamant', 'stickers'], ['vitrine', 'Vitrine', 'Deine 6 besten Sticker hinter Glas', 'showcase'], ['coin', 'Coins verdienen', 'Jeden Tag drei Aufgaben und viele Wege zu Coins', 'earn'], ['scoreboard', 'Matchtag-Tipps', 'Tippe jeden Match und werde bester Tipper aller Zeiten', 'tips'], ['shop', 'Mega-Shop', 'Über 60 Designs, Effekte und Klänge', 'shop'], ['swap', 'Marktplatz', 'Doppelte verkaufen und Auktionen', 'market'], ['pad', '3D-Spiele', 'Penalty, Goalie, Slalom, Torwand – mit Coins', 'games'], ['book', 'Neues Album', 'Echt umblättern, 9 Events mit 117 Stickern, U18 und Herren neu', 'album']];
 export function whatsNew(nav) {
   let seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch { /* */ } if (seen) return Promise.resolve();
   return new Promise((ok) => {
