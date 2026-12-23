@@ -1,14 +1,14 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798053086';
-import { rpc } from './sb.js?v=1798053086';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798053086';
-import { stickerUrl } from './images.js?v=1798053086';
-import { header, stickerThumb, firstTip } from './components.js?v=1798053086';
-import { stickPicker } from './sticks.js?v=1798053086';
-import { canGL, lowPower } from './gl.js?v=1798053086';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798053443';
+import { rpc } from './sb.js?v=1798053443';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798053443';
+import { stickerUrl } from './images.js?v=1798053443';
+import { header, stickerThumb, firstTip } from './components.js?v=1798053443';
+import { stickPicker } from './sticks.js?v=1798053443';
+import { canGL, lowPower } from './gl.js?v=1798053443';
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798053086';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798053443';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -42,7 +42,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798053086');
+    const m = await import('./games3d.js?v=1798053443');
     return m[name]();
   }
   async function penaltyStart() {

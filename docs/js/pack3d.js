@@ -1,7 +1,7 @@
 // Das 3D-Päckli: Folienbeutel mit Knittern, Prägung und Spiegelung. Oben aufreissen (Finger/Maus wischen),
 // der Streifen rollt sich ab, Folienfetzen fliegen, Licht je nach Seltenheit, dann steigen die Karten heraus.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798053086';
-import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798053086';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798053443';
+import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798053443';
 
 const img = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 let art = null;

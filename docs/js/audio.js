@@ -119,6 +119,8 @@ const SOUNDS = {
   pfosten(t, v) { for (const [f, d, k] of [[1180, 0.7, 0.3], [2130, 0.45, 0.16], [3260, 0.3, 0.09]]) tone(t, { f, type: 'sine', a: 0.001, d, vol: k * v, wet: 0.5 }); noise(t, { type: 'bandpass', f: 2400, q: 2, a: 0.001, d: 0.04, vol: 0.5 * v }); },
   jubel(t, v) { for (let i = 0; i < 5; i++) noise(t + i * 0.05, { type: 'bandpass', f: 700 + i * 260, f2: 1000 + i * 300, q: 0.7, a: 0.22, d: 1.5 - i * 0.12, vol: 0.13 * v, wet: 0.7, rate: 0.7 + i * 0.12 }); for (let i = 0; i < 16; i++) noise(t + 0.25 + Math.random() * 1.1, { type: 'bandpass', f: 1500 + Math.random() * 1500, q: 2, a: 0.001, d: 0.03, vol: 0.12 * v, wet: 0.4 }); tone(t + 0.1, { f: 311, type: 'sawtooth', a: 0.05, d: 0.55, vol: 0.05 * v, wet: 0.5 }); tone(t + 0.1, { f: 415, type: 'sawtooth', a: 0.05, d: 0.55, vol: 0.05 * v, wet: 0.5 }); },
   muenze(t, v) { bell(t, 1568, 0.14 * v, 0.18, 0.2); bell(t + 0.07, 2093, 0.14 * v, 0.45, 0.35); },
+  trommel(t, v) { for (const [d, k] of [[0, 1], [0.16, 0.7], [0.32, 1.2]]) { tone(t + d, { f: 150, f2: 46, a: 0.002, d: 0.42, vol: 0.5 * k * v, wet: 0.25 }); noise(t + d, { type: 'lowpass', f: 1400, f2: 200, a: 0.001, d: 0.12, vol: 0.3 * k * v, wet: 0.2 }); } },
+  rakete(t, v) { noise(t, { type: 'bandpass', f: 400, f2: 4200, q: 0.9, a: 0.05, d: 0.55, vol: 0.5 * v, wet: 0.3 }); tone(t, { f: 160, f2: 900, type: 'sawtooth', a: 0.04, d: 0.5, vol: 0.12 * v }); boom(t + 0.58, 0.7 * v); },
   papier(t, v) { noise(t, { type: 'bandpass', f: 1400, f2: 2600, q: 0.9, a: 0.02, d: 0.16, vol: 0.22 * v }); },
   // Folie knistert unter dem Finger
   crackle(t, v) {
