@@ -108,51 +108,20 @@ function eventSlots(ev) {
 const PW = 0.1239, PH = 0.2418, LW = 0.1765, LH = 0.1808;      // Hochformat / Querformat wie gedruckt
 const COLS_L = [0.0248, 0.1874, 0.3507], COLS_R = [0.5242, 0.6874, 0.8507];
 const ROW = [0.0488, 0.3813, 0.7138];
+// Felder in genau der Reihenfolge und Position der gedruckten Doppelseiten U16 Schwerzi (127-137 und 138-149).
+const FIRST = [[0.2406, 0.3821], [COLS_L[0], ROW[2]], [COLS_L[1], ROW[2]], [COLS_L[2], ROW[2]], [COLS_R[0], ROW[0]], [COLS_R[1], ROW[0]], [COLS_R[2], ROW[0]],
+  [COLS_R[2], ROW[1]], [COLS_R[0], ROW[2]], [COLS_R[1], ROW[2]], [COLS_R[2], ROW[2]]];
+const NEXT = [[COLS_L[0], ROW[0]], [COLS_L[1], ROW[0]], [COLS_L[0], ROW[2]], [COLS_L[1], ROW[2]], [COLS_L[2], ROW[2]], [COLS_R[0], ROW[0]], [COLS_R[1], ROW[0]], [COLS_R[2], ROW[0]],
+  [COLS_R[2], ROW[1]], [COLS_R[0], ROW[2]], [COLS_R[1], ROW[2]], [COLS_R[2], ROW[2]]];
+// 9 und 10 Sticker auf der zweiten Doppelseite: rechts unten bündig statt lückenhaft
+const NEXT_ORDER = { 9: [0, 1, 2, 3, 4, 5, 6, 7, 11], 10: [0, 1, 2, 3, 4, 5, 6, 7, 10, 11], 11: [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11] };
 function teamSpreads(base, title, section, photo, coach, coachLandscape, ids) {
-  const first = [[photo, 0.2606, 0.0918, LW, LH]];
-  const free = [];                                    // freie Hochformat-Plätze in Lese-Reihenfolge
-  if (coachLandscape) {
-    first.push([coach, 0.0242, 0.4055, LW, LH]);      // wie die Trainerkarte bei U16 Schwerzi
-    free.push([0.2406, 0.3821], [0.3720, 0.3821]);
-  } else {
-    free.push([COLS_L[0], 0.3821, true], [COLS_L[1], 0.3821], [COLS_L[2], 0.3821]);
-  }
-  for (const x of COLS_L) free.push([x, ROW[2]]);
-  for (const x of COLS_R) free.push([x, ROW[0]]);
-  for (const x of COLS_R) free.push([x, ROW[2]]);
-  const order = coachLandscape ? ids : [coach, ...ids];
-  // Mitte rechts zuletzt und rechtsbündig (wie gedruckt), aber von links nach rechts nummeriert
-  const mid = Math.max(0, Math.min(3, order.length - free.length));
-  for (const x of COLS_R.slice(3 - mid)) free.push([x, ROW[1]]);
-  const spreads = [{ image: base, title, section, kind: 'team:' + base.slice(5), slots: first }];
-  let k = 0;
-  for (const id of order) {
-    if (k < free.length) { const [x, y] = free[k++]; spreads[0].slots.push([id, x, y, PW, PH]); continue; }
-    // Fortsetzung: 3 x 3 Felder pro Seite
-    let sp = spreads[spreads.length - 1];
-    if (sp === spreads[0] || sp.slots.length >= 18) {
-      sp = { image: base + '_' + spreads.length, title: title + ' (Fortsetzung)', section, kind: 'team:' + base.slice(5) + ':2', slots: [] };
-      spreads.push(sp);
-    }
-    const n = sp.slots.length, side = n < 9 ? 0 : 1, c = n % 3, r = Math.floor((n % 9) / 3);
-    sp.slots.push([id, (side ? COLS_R : COLS_L)[c], ROW[r], PW, PH]);
-  }
-  // wenige Sticker auf der Fortsetzung: eine Reihe in der Mitte statt oben links
-  // Fortsetzung: auf beide Seiten verteilt, Reihen mittig
-  const GAP = COLS_L[1] - COLS_L[0] - PW;
-  for (const sp of spreads.slice(1)) {
-    const n = sp.slots.length;
-    if (n > 12) continue;
-    const left = Math.ceil(n / 2), pages = [sp.slots.slice(0, left), sp.slots.slice(left)];
-    pages.forEach((items, side) => {
-      const rows = []; for (let i = 0; i < items.length; i += 3) rows.push(items.slice(i, i + 3));
-      const ys = rows.length === 1 ? [ROW[1]] : [0.2, 0.56];
-      rows.forEach((row, r) => {
-        const width = row.length * PW + (row.length - 1) * GAP, x0 = side * 0.5 + (0.5 - width) / 2;
-        row.forEach((t, k) => { t[1] = x0 + k * (PW + GAP); t[2] = ys[r]; });
-      });
-    });
-  }
+  const kind = 'team:' + base.slice(5);
+  const slots = [[photo, 0.2606, 0.0901, LW, LH], coachLandscape ? [coach, 0.0242, 0.4055, LW, LH] : [coach, 0.0505, 0.3821, PW, PH]];
+  ids.slice(0, FIRST.length).forEach((id, k) => slots.push([id, ...FIRST[k], PW, PH]));
+  const spreads = [{ image: base, title, section, kind, slots }];
+  const rest = ids.slice(FIRST.length), pos = NEXT_ORDER[rest.length] || NEXT.map((_, i) => i);
+  if (rest.length) spreads.push({ image: base + '_1', title, section, kind: kind + ':2', slots: rest.slice(0, 12).map((id, k) => [id, ...NEXT[pos[k]], PW, PH]) });
   return spreads;
 }
 {

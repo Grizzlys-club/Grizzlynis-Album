@@ -2,6 +2,10 @@
 // Steht irgendwo im Code nur ein Emoji als Inhalt, ersetzt h() es automatisch durch das passende Symbol.
 
 const P = {
+  coin: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.2v5.6M10.2 10.6c.4-.9 3.4-1 3.4.5s-3.4.9-3.4 2.4c0 1.4 3 1.4 3.6.4"/>',
+  shop: '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5.5 13v7.5h13V13"/><path d="M10 20.5v-4.5h4v4.5"/>',
+  fuse: '<path d="M6 4l4 4M18 4l-4 4M12 9v4"/><circle cx="12" cy="16.5" r="4"/><path d="M12 14.5v4M10 16.5h4"/>',
+  palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.9-1.1 1.3-2.1-.7-1.2.1-2.4 1.5-2.4H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.3" r="1"/><circle cx="15" cy="7.6" r="1"/>',
   music: '<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/>',
   musicoff: '<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M3 3l18 18"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
@@ -84,7 +88,7 @@ export const EMOJI_ICON = {
   '🛡️': 'shield', '📜': 'scroll', '🧑‍✈️': 'admin', '✋': 'hand', '🧍': 'person', '🏃': 'run', '🟠': 'ball', '🖼': 'image',
   '📥': 'inbox', '📤': 'outbox', '🤝': 'handshake', '⚖️': 'scale', '♻️': 'recycle', '⛰️': 'mountain', '⛰': 'mountain', '🎴': 'card',
   '⚡': 'bolt', '👍': 'thumb', '💪': 'muscle', '🐾': 'paw', '🐻': 'paw', '🥇': 'medal1', '🥈': 'medal2', '🥉': 'medal3', '🚩': 'flag',
-  '💥': 'sparkle', '✅': 'check', '✔︎': 'check', '✖︎': 'cross',
+  '💥': 'sparkle', '✅': 'check', '🪙': 'coin', '🛍️': 'shop', '🛍': 'shop', '🧬': 'fuse', '🎨': 'palette', '✔︎': 'check', '✖︎': 'cross',
 };
 
 const NS = 'http://www.w3.org/2000/svg';

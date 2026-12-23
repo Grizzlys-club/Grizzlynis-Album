@@ -1,12 +1,13 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797680689';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1797680689';
-import { rpc } from './sb.js?v=1797680689';
-import { stickerUrl, fill } from './images.js?v=1797680689';
-import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1797680689';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1797680689';
-import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1797680689';
-import { duck } from './music.js?v=1797680689';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798015543';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798015543';
+import { rpc } from './sb.js?v=1798015543';
+import { stickerUrl, fill } from './images.js?v=1798015543';
+import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798015543';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798015543';
+import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798015543';
+import { duck } from './music.js?v=1798015543';
+import { SHOP_PACKFX } from './shop.js?v=1798015543';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -87,7 +88,9 @@ export function packsScreen(nav, opts = {}) {
     flash();
     root.classList.add('shake');
     const r = mid.getBoundingClientRect();
-    sparks(r.left + r.width / 2, r.top + r.height * 0.1, { count: 80 });
+    const fx = document.documentElement.dataset.packfx;
+    sparks(r.left + r.width / 2, r.top + r.height * 0.1, fx && SHOP_PACKFX[fx] ? { count: 170, power: 14, colors: SHOP_PACKFX[fx] } : { count: 80 });
+    if (fx) { const o = h('div.packfx-burst.fx-' + fx); document.body.append(o); setTimeout(() => o.remove(), 1600); }
     await sleep(450);
     root.classList.remove('shake');
     reveal(res.cards);
@@ -185,7 +188,7 @@ export function packsScreen(nav, opts = {}) {
     const fan = h('div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1797680689').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1798015543').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);

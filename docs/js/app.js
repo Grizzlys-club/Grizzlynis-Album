@@ -1,30 +1,34 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797680689';
-import { GOOGLE_LOGIN } from './config.js?v=1797680689';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797680689';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797680689';
-import { TOTAL, CHALLENGES, dispNo } from './data.js?v=1797680689';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797680689';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797680689';
-import { albumScreen, openAt } from './album.js?v=1797680689';
-import { packsScreen } from './packs.js?v=1797680689';
-import { playIntro } from './intro.js?v=1797680689';
-import * as screens from './screens.js?v=1797680689';
-import { adminScreen } from './admin.js?v=1797680689';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797680689';
-import { skillScreen } from './skill.js?v=1797680689';
-import { tradeScreen } from './trade.js?v=1797680689';
-import { passScreen, rewardDialog } from './pass.js?v=1797680689';
-import { gamesScreen, luckyDialog } from './games.js?v=1797680689';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1797680689';
-import { eventCardsScreen } from './eventcards.js?v=1797680689';
-import * as social from './social.js?v=1797680689';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797680689';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1797680689';
-import { rewardCount } from './rewardq.js?v=1797680689';
-import { PROTECTED } from './protect.js?v=1797680689';
+import * as sb from './sb.js?v=1798015543';
+import { GOOGLE_LOGIN } from './config.js?v=1798015543';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798015543';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798015543';
+import { TOTAL, CHALLENGES, dispNo } from './data.js?v=1798015543';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798015543';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798015543';
+import { albumScreen, openAt } from './album.js?v=1798015543';
+import { packsScreen } from './packs.js?v=1798015543';
+import { playIntro } from './intro.js?v=1798015543';
+import * as screens from './screens.js?v=1798015543';
+import { adminScreen } from './admin.js?v=1798015543';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798015543';
+import { skillScreen } from './skill.js?v=1798015543';
+import { tradeScreen } from './trade.js?v=1798015543';
+import { passScreen, rewardDialog } from './pass.js?v=1798015543';
+import { gamesScreen, luckyDialog } from './games.js?v=1798015543';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798015543';
+import { eventCardsScreen } from './eventcards.js?v=1798015543';
+import * as social from './social.js?v=1798015543';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1798015543';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798015543';
+import { rewardCount } from './rewardq.js?v=1798015543';
+import { checkGifts } from './gifts.js?v=1798015543';
+import { shopScreen, coinChip, applyLook } from './shop.js?v=1798015543';
+import { fusionScreen } from './fusion.js?v=1798015543';
+import { PROTECTED } from './protect.js?v=1798015543';
 void PROTECTED;
-import { ico } from './icons.js?v=1797680689';
+import { maintenanceOn, updateScreen } from './update.js?v=1798015543';
+import { ico } from './icons.js?v=1798015543';
 
 /** Kleiner Musik-Knopf oben (an/aus). */
 function musicChip() {
@@ -45,6 +49,8 @@ let current = null;
 let tabbar = null;
 let pendingPoll = null;
 
+let adminLogin = false;   // während eines Updates: Admin hat «Admin-Anmeldung» gedrückt
+
 // ================================================================ Start
 async function boot() {
   splash('Lade …');
@@ -56,7 +62,8 @@ async function boot() {
 async function route() {
   clearInterval(pendingPoll);
   const s = sb.currentSession();
-  if (!s) return loginScreen();
+  const updating = await maintenanceOn();
+  if (!s) return updating && !adminLogin ? updateScreen(app, { onAdmin: () => { adminLogin = true; loginScreen(); } }) : loginScreen();
   let profile;
   try {
     const uid = sb.claims().sub;
@@ -68,6 +75,7 @@ async function route() {
   if (!profile) return errorScreen('Dein Profil wurde nicht gefunden. Bitte melde dich neu an.', true);
   S.profile = profile;
   if (profile.status === 'blocked') return blockedScreen();
+  if (updating && !profile.is_admin) return updateScreen(app);
   if (profile.status === 'pending') return pendingScreen(profile);
   if (profile.is_admin && sb.claims().aal !== 'aal2') return mfaScreen();
   let first;
@@ -79,7 +87,9 @@ async function route() {
   const want = (location.hash || '').slice(1);
   if (/^[a-z]{2,12}$/.test(want) && want !== 'admin') { history.replaceState(null, '', location.pathname); nav('home', { quiet: true }); nav(want); } else nav('home');
   if (first && first.message) setTimeout(() => dailyReward(nav), 700);
+  setTimeout(() => checkGifts(nav), first && first.message ? 4000 : 1200);
   startWatching();
+  if (!profile.is_admin) setInterval(async () => { if (!document.hidden && await maintenanceOn()) location.reload(); }, 90000);
 }
 
 function splash(text) {
@@ -298,7 +308,7 @@ function nav(name, opts = {}) {
     home: homeScreen, album: albumScreen, packs: packsScreen, stickers: screens.stickersScreen, trade: tradeScreen, games: gamesScreen, pass: passScreen, calendar: calendarScreen,
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
     leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
-    admin: adminScreen, eventcards: eventCardsScreen,
+    admin: adminScreen, eventcards: eventCardsScreen, shop: shopScreen, fusion: fusionScreen,
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
   current = (map[name] || homeScreen)(nav, opts);
@@ -348,6 +358,7 @@ function homeScreen(nav, opts = {}) {
     S.state.event ? h('button.chip.event', { onclick: () => nav('calendar'), 'aria-label': 'Event-Kalender' }, ({ weihnachten: '🎄', ostern: '🐣', fasnacht: '🎭', sommer: '☀️' }[S.state.event.id] || '🏆'), h('span.chip-t', {}, ' ' + S.state.event.title.toUpperCase())) : null,
     S.state.lucky ? h('button.chip.lucky' + (S.state.luckyGot ? '.got' : ''), { onclick: luckyDialog, title: 'Glückssticker des Tages' }, '🍀', h('span.chip-t', {}, ' ' + (S.state.luckyGot ? '✓' : '#' + dispNo(S.state.lucky)))) : null,
     h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
+    coinChip(nav),
     musicChip(),
     bell(),
     h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
@@ -431,7 +442,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797680689').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798015543').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -447,7 +458,9 @@ onChange(() => {
     toast(`LEVEL UP! Level ${l}`, 3000);
   }
   lastLevel = l;
+  applyLook();
   claimLevelReward(passLevel());
+  if (S.state && S.state.gifts > 0 && curScreen === 'home' && !document.querySelector('.modal')) checkGifts(nav);
 });
 
 // Grizzly-Pass: jede neue Stufe bringt eine Belohnung – der Server rechnet nach und gibt sie nur einmal

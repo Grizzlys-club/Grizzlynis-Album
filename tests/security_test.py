@@ -431,6 +431,60 @@ parts = list(map(int, o.split("/"))); assert len(parts) == 4 and 3 <= parts[3] <
 expect("Mega-Drehs aufgebraucht", True, f"select mega_spins = 0 from public.user_state where user_id = '{carol}';")
 expect("Legenden-Päckli: 6 Karten inkl. Legende", True, f"""select true from (select 1) x where (select count(*) from public.feed where user_id = '{carol}' and kind = 'special') > 50;""")
 
+print("\n== 020: Geschenke, nächstes Päckli, Coins, Shop, Fusion ==")
+expect("anon: Geschenk senden", False, f"select public.admin_gift('{carol}', 'gold', 1, null, 'hi');", role="anon")
+expect("Kind: Geschenk senden", False, f"select public.admin_gift('{carol}', 'gold', 1, null, 'hi');", role="authenticated", sub=carol, aal="aal2")
+expect("Admin ohne 2FA: Geschenk", False, f"select public.admin_gift('{carol}', 'gold', 1, null, 'hi');", role="authenticated", sub=admin)
+expect("Admin: Geschenk an Wartende verboten", False, f"select public.admin_gift('{bob}', 'gold', 1, null, 'hi');", role="authenticated", sub=admin, aal="aal2")
+expect("Admin: zu viele Päckli verboten", False, f"select public.admin_gift('{carol}', 'packs', 99, null, '');", role="authenticated", sub=admin, aal="aal2")
+expect("Admin: entfernter Sticker verboten", False, f"select public.admin_gift('{carol}', 'stickers', 1, array[156], '');", role="authenticated", sub=admin, aal="aal2")
+expect("Admin schenkt 2 Gold", True, f"select public.admin_gift('{carol}', 'gold', 2, null, 'Alles Gute zum Geburtstag!') ? 'id';", role="authenticated", sub=admin, aal="aal2")
+expect("Admin schenkt 3 Päckli", True, f"select public.admin_gift('{carol}', 'packs', 3, null, null) ? 'id';", role="authenticated", sub=admin, aal="aal2")
+expect("Admin schenkt Sticker 176", True, f"select public.admin_gift('{carol}', 'stickers', 1, array[176], 'Raphael für dich') ? 'id';", role="authenticated", sub=admin, aal="aal2")
+expect("Kind sieht Geschenke direkt nicht", False, "select * from public.gifts;", role="authenticated", sub=carol)
+expect("Kind sieht eigene offene Geschenke", True, "select jsonb_array_length(public.my_gifts()) = 3;", role="authenticated", sub=carol)
+expect("andere sehen carols Geschenke nicht", True, "select jsonb_array_length(public.my_gifts()) = 0;", role="authenticated", sub=admin)
+gid = run(f"select id from public.gifts where user_id = '{carol}' and kind = 'gold';")[1]
+expect("alice kann carols Geschenk nicht öffnen", False, f"select public.open_gift({gid});", role="authenticated", sub=alice)
+expect("carol öffnet Gold-Geschenk: 2 Gold-Karten", True, f"select (select count(*) from jsonb_array_elements(x->'cards') c join public.stickers k on k.id = (c->>'id')::int and k.kind = 'goldv') = 2 from (select public.open_gift({gid}) x) z;", role="authenticated", sub=carol)
+expect("Geschenk nur einmal öffnen", False, f"select public.open_gift({gid});", role="authenticated", sub=carol)
+pk = run(f"select packs from public.user_state where user_id = '{carol}';")[1]
+gid2 = run(f"select id from public.gifts where user_id = '{carol}' and kind = 'packs';")[1]
+run(f"select public.open_gift({gid2});", role="authenticated", sub=carol)
+expect("Päckli-Geschenk zählt", True, f"select packs = least({pk} + 3, 50) from public.user_state where user_id = '{carol}';")
+expect("Kind: nächstes Päckli setzen", False, f"select public.admin_set_next_pack('{carol}', array[176]);", role="authenticated", sub=carol, aal="aal2")
+expect("Admin: nächstes Päckli > 5 verboten", False, f"select public.admin_set_next_pack('{carol}', array[1,2,3,4,5,6]);", role="authenticated", sub=admin, aal="aal2")
+expect("Admin: nächstes Päckli mit Gold + Raphael", True, f"select public.admin_set_next_pack('{carol}', array[1084, 176]) ? 'ids';", role="authenticated", sub=admin, aal="aal2")
+run(f"update public.user_state set packs = 5 where user_id = '{carol}';")
+o = run("select string_agg(c->>'id', ',') from jsonb_array_elements(public.open_pack()->'cards') c;", role="authenticated", sub=carol)[1]
+print("     festgelegtes Päckli:", o)
+assert o.startswith("1084,176,"), o
+o = run("select string_agg(c->>'id', ',') from jsonb_array_elements(public.open_pack()->'cards') c;", role="authenticated", sub=carol)[1]
+assert not o.startswith("1084,176,"), o
+expect("danach wieder normales Päckli", True, f"select not exists (select 1 from public.next_pack where user_id = '{carol}');")
+expect("Kind: Coins direkt ändern verboten", False, f"update public.user_state set coins = 99999 where user_id = '{carol}';", role="authenticated", sub=carol)
+run(f"update public.user_state set coins = 100 where user_id = '{carol}';")
+expect("Shop: zu wenig Coins", False, "select public.shop_buy('theme:gold');", role="authenticated", sub=carol)
+expect("Shop: unbekannter Artikel", False, "select public.shop_buy('theme:hack');", role="authenticated", sub=carol)
+run(f"update public.user_state set coins = 2000 where user_id = '{carol}';")
+expect("Shop: Gold-Design kaufen", True, "select (public.shop_buy('theme:gold')->>'coins')::int = 1100;", role="authenticated", sub=carol)
+expect("Shop: nicht doppelt kaufen", False, "select public.shop_buy('theme:gold');", role="authenticated", sub=carol)
+expect("Shop: Ungekauftes nicht anziehen", False, "select public.shop_equip('cover', 'cover:holo');", role="authenticated", sub=carol)
+expect("Shop: Gekauftes anziehen", True, "select public.shop_equip('theme', 'theme:gold')->'equip'->>'theme' = 'theme:gold';", role="authenticated", sub=carol)
+expect("Shop: Päckli kaufen", True, "select (public.shop_buy('item:paeckli')->>'coins')::int = 850;", role="authenticated", sub=carol)
+expect("anon: Shop", False, "select public.shop_buy('item:paeckli');", role="anon")
+expect("Kind (wartend): Shop", False, "select public.shop_buy('item:paeckli');", role="authenticated", sub=bob)
+run(f"update public.user_state set bonus_xp = bonus_xp + 100 where user_id = '{carol}';")
+expect("XP geben Coins", True, f"select coins = 900 from public.user_state where user_id = '{carol}';")
+run(f"insert into public.user_stickers(user_id, sticker_id, count) values ('{carol}', 2, 4), ('{carol}', 3, 3) on conflict (user_id, sticker_id) do update set count = excluded.count;")
+expect("Fusion: braucht 5", False, "select public.fuse(array[2,2,2]);", role="authenticated", sub=carol)
+expect("Fusion: nicht den letzten", False, "select public.fuse(array[2,2,2,2,3]);", role="authenticated", sub=carol)
+expect("Fusion: kein Spezial", False, "select public.fuse(array[176,2,2,3,3]);", role="authenticated", sub=carol)
+expect("Fusion klappt", True, "select public.fuse(array[2,2,2,3,3]) ? 'sticker';", role="authenticated", sub=carol)
+expect("Fusion zieht ab", True, f"select (select count from public.user_stickers where user_id = '{carol}' and sticker_id = 2) >= 1 and (select count from public.user_stickers where user_id = '{carol}' and sticker_id = 3) >= 1;")
+expect("Admin-Übersicht", True, "select public.admin_overview() ? 'rarest';", role="authenticated", sub=admin, aal="aal2")
+expect("Kind: Admin-Übersicht", False, "select public.admin_overview();", role="authenticated", sub=carol, aal="aal2")
+
 o = _o_saved
 
 print("     verschiedene Spezial-Sticker gezogen:", o, "(soll 26 + fast alle 155 Gold-Varianten)")

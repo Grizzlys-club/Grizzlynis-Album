@@ -1,10 +1,11 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1797680689';
-import { rpc, uploadImage, listImages } from './sb.js?v=1797680689';
-import { errText } from './store.js?v=1797680689';
-import { header } from './components.js?v=1797680689';
-import { clearImages } from './images.js?v=1797680689';
-import { statsPanel, eventsPanel } from './social.js?v=1797680689';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798015543';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798015543';
+import { errText } from './store.js?v=1798015543';
+import { header } from './components.js?v=1798015543';
+import { clearImages } from './images.js?v=1798015543';
+import { statsPanel, eventsPanel } from './social.js?v=1798015543';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798015543';
 
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -14,10 +15,12 @@ export function adminScreen(nav) {
   let tab = 'requests';
   const seg = h('div.segmented');
   const body = h('div.page.scroll');
-  root.append(header('Admin', { back: () => nav('more'), right: seg }), body);
+  seg.classList.add('admin-tabs');
+  root.append(header('Admin', { back: () => nav('more') }), seg, body);
+  body.classList.add('admin-body');
   let users = [], changes = [];
 
-  const tabs = [['requests', 'Anfragen'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['log', 'Protokoll']];
+  const tabs = [['requests', 'Anfragen'], ['gifts', 'Geschenke'], ['overview', 'Übersicht'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['log', 'Protokoll']];
   function renderTabs() {
     const pending = users.filter((u) => u.status === 'pending').length + changes.length;
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));
@@ -37,6 +40,8 @@ export function adminScreen(nav) {
       else if (t === 'images') renderImages();
       else if (t === 'stats') { if (my === seq) await statsPanel(body); }
       else if (t === 'events') { if (my === seq) await eventsPanel(body); }
+      else if (t === 'gifts') { if (my === seq) await giftsPanel(body); }
+      else if (t === 'overview') { if (my === seq) await overviewPanel(body); }
       else { const l = await rpc('admin_log'); if (my === seq) renderLog(l); }
     } catch (e) { if (my === seq) clear(body).append(h('div.error', {}, errText(e))); }
   }
