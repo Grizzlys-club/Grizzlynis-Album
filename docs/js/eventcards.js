@@ -1,12 +1,12 @@
 // Eventkarten-Galerie: Sammelkarten der Events (Weihnachten, Fasnacht, Ostern, Sommer).
 // Sie zählen NICHT fürs Album-Prozent – man sammelt sie hier in einer eigenen Galerie.
 // Es gibt sie nur während des Events: selten im Päckli und hinter Kalender-Türchen.
-import { h, clear } from './ui.js?v=1798026897';
-import { S, count, meta } from './store.js?v=1798026897';
-import { EVENT_ORDER, EVENT_IDS, EVENT_TITLES } from './data.js?v=1798026897';
-import { header, stickerThumb, showSticker } from './components.js?v=1798026897';
-import { EVENT_LOOK } from './calendar.js?v=1798026897';
-import { ico } from './icons.js?v=1798026897';
+import { h, clear } from './ui.js?v=1798027651';
+import { S, count, meta } from './store.js?v=1798027651';
+import { EVENT_ORDER, EVENT_IDS, EVENT_TITLES } from './data.js?v=1798027651';
+import { header, stickerThumb, showSticker } from './components.js?v=1798027651';
+import { EVENT_LOOK } from './calendar.js?v=1798027651';
+import { ico } from './icons.js?v=1798027651';
 
 export function eventCardsScreen(nav) {
   const root = h('div.screen.with-tabs');

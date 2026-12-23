@@ -4,13 +4,13 @@
 // - startet diese Seite eine Bildschirmaufnahme (getDisplayMedia, z. B. eine Browser-Erweiterung), wird sie abgelehnt
 // Ehrlich: Das Bildschirmfoto mit den Tasten am Handy meldet der Browser keiner Webseite – das lässt sich nicht verhindern.
 // Darum trägt jeder grosse Sticker die Mitgliedsnummer als Wasserzeichen; der Admin kann sie einem Konto zuordnen.
-import { toast } from './ui.js?v=1798026897';
+import { toast } from './ui.js?v=1798027651';
 
 const html = document.documentElement, cover = document.createElement('div');
 cover.className = 'shield-cover'; cover.textContent = 'Grizzlys'; cover.setAttribute('aria-hidden', 'true'); html.append(cover);
 let t = 0, printing = false;
 const secret = () => document.querySelector('.book, .stk, .modal img, .walkout, .fan, .p3d');
-function shield(on, ms = 0) { clearTimeout(t); html.classList.toggle('shield', on); if (on && ms) t = setTimeout(() => { if (!printing && !document.hidden) html.classList.remove('shield'); }, ms); }
+function shield(on, ms = 0) { clearTimeout(t); on = on && document.body.classList.contains('in-app'); /* Anmeldung und Update-Seite zeigen keine Sticker */ html.classList.toggle('shield', on); if (on && ms) t = setTimeout(() => { if (!printing && !document.hidden) html.classList.remove('shield'); }, ms); }
 const say = () => toast('Bildschirmfotos der Sticker sind nicht erlaubt.', 2500);
 
 document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('img, canvas, .stk, .slot, .book, .modal, .walkout, .fan, .pile')) e.preventDefault(); }, true);
