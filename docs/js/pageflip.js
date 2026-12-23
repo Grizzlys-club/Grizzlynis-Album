@@ -1,26 +1,24 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798053443';
-import { meta, isPasted, count } from './store.js?v=1798053443';
-import { lowPower } from './gl.js?v=1798053443';
-import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798053443';
+import { isGoldV, isHolo, REMOVED_IDS, GOLD_FREE, GOLDV_IDS, SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798056759';
+import { S, meta, isPasted, count, onGoldPage } from './store.js?v=1798056759';
+import { lowPower } from './gl.js?v=1798056759';
+import { loadEl, spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798056759';
 
 const cache = new Map();   // Schluessel -> Promise<{ bmp, url }>; bmp = fertig dekodiertes Bild für die Grafikkarte
-const KEEP = 7;
+const KEEP = 5;
 const STRIPS = 12;
 
-function loadImg(url) {
-  return new Promise((res) => {
-    if (!url) return res(null);
-    const i = new Image(); i.src = url;
-    // decode() rechnet neben der Anzeige her: beim Zeichnen ruckelt nichts
-    i.decode().then(() => res(i), () => { if (i.complete && i.naturalWidth) res(i); else { i.onload = () => res(i); i.onerror = () => res(null); } });
-  });
-}
+const loadImg = (url) => (url ? loadEl(url).catch(() => null) : Promise.resolve(null));
 
+/** Genau die Felder, die auch die echte Seite zeigt: Gold und Holo liegen nur oben drauf, wenn man sie hat */
+function slotsOf(i) {
+  const sp = SPREADS[i], L = sp.slots.filter(([id]) => (isGoldV(id) ? S.meta.has(id) && count(id) > 0 && !onGoldPage(id) : isHolo(id) ? count(id) > 0 : true));
+  if (sp.kind === 'special') GOLDV_IDS.filter((id) => count(id) > 0 && onGoldPage(id)).slice(0, GOLD_FREE.length).forEach((id, k) => L.push([id, ...GOLD_FREE[k]]));
+  return L;
+}
 function keyOf(i) {
-  const sp = SPREADS[i];
-  return i + ':' + sp.slots.map(([id]) => (isPasted(id) ? 'p' : count(id) > 0 ? 'w' : '-')).join('');
+  return i + ':' + slotsOf(i).map(([id]) => (isGoldV(id) ? id : '') + (isPasted(id) ? 'p' : count(id) > 0 ? 'w' : '-')).join('');
 }
 
 function rr(ctx, x, y, w, h, r) {
@@ -61,8 +59,8 @@ export function spreadBitmap(i, width) {
         else ctx.drawImage(bg, 0, 0, W, H);
       }
     }
-    const pics = new Map(await Promise.all(sp.slots.filter(([id]) => isPasted(id)).map(async ([id]) => [id, await loadImg(await stickerUrl(id, meta(id)))]))); let n = 0;
-    for (const [id, x, y, w, h] of sp.slots) {
+    const L = slotsOf(i), pics = new Map(await Promise.all(L.filter(([id]) => isPasted(id)).map(async ([id]) => [id, await loadImg(await stickerUrl(id, meta(id)))]))); let n = 0;
+    for (const [id, x, y, w, h] of L) {
       if (++n % 9 === 0) await new Promise((r) => setTimeout(r));          // in Häppchen zeichnen
       const X = x * W, Y = y * H, SW = w * W, SH = h * H;
       if (isPasted(id)) {
@@ -77,7 +75,10 @@ export function spreadBitmap(i, width) {
           g.addColorStop(0.3, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.28)'); g.addColorStop(0.7, 'rgba(255,255,255,0)');
           ctx.fillStyle = g; ctx.fillRect(X, Y, SW, SH);
         }
+      } else if (REMOVED_IDS.includes(id)) {
+        ctx.fillStyle = 'rgba(12,10,10,.72)'; rr(ctx, X, Y, SW, SH, 4); ctx.fill();
       } else if (count(id) > 0) {
+        if (isDrawnPage(sp.kind) && !isGoldV(id) && !isHolo(id)) drawPageEmpty(sp.kind, meta(id), X, Y, SW, SH, H / 340)(ctx);
         ctx.save(); ctx.strokeStyle = '#ff6b00'; ctx.lineWidth = Math.max(2, W / 400);
         ctx.fillStyle = 'rgba(255,107,0,.18)'; rr(ctx, X, Y, SW, SH, 4); ctx.fill(); ctx.stroke(); ctx.restore();
       } else if (isDrawnPage(sp.kind)) {
@@ -88,7 +89,7 @@ export function spreadBitmap(i, width) {
     const g = ctx.createLinearGradient(W * 0.475, 0, W * 0.525, 0);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     if (sp.kind === 'spread' || isDrawnPage(sp.kind)) { ctx.fillStyle = g; ctx.fillRect(W * 0.475, 0, W * 0.05, H); }
-    return { bmp: self.createImageBitmap ? await createImageBitmap(c).catch(() => c) : c };
+    if (!self.createImageBitmap) return { bmp: c }; const bmp = await createImageBitmap(c).catch(() => null); if (!bmp) return { bmp: c }; c.width = c.height = 0; return { bmp };
   })();
   cache.set(key, p);
   for (const k of [...cache.keys()]) if (k !== key && ((k.startsWith(i + ':') && k.endsWith('@' + width)) || cache.size > KEEP)) { const o = cache.get(k); cache.delete(k); o.then((b) => { if (gl && gl.tex) { const t = gl.tex.get(b.bmp); if (t) { gl.g.deleteTexture(t); gl.tex.delete(b.bmp); } } if (b.bmp.close) b.bmp.close(); if (b.url) b.url.then((u) => URL.revokeObjectURL(u)); }).catch(() => 0); }

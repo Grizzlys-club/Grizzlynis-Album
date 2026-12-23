@@ -1,11 +1,12 @@
-import { pushReward } from './rewardq.js?v=1798053443';
+import { pushReward } from './rewardq.js?v=1798056759';
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798053443';
-import { header, stickerThumb, firstTip } from './components.js?v=1798053443';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798053443';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798056759';
+import { ico } from './icons.js?v=1798056759';
+import { header, stickerThumb, firstTip } from './components.js?v=1798056759';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798056759';
 
 export const PLAN_INFO = {
   pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
@@ -15,7 +16,6 @@ export const PLAN_INFO = {
   bonus: ['🎁', 'Bonus-Päckli'], bonusspecial: ['👑', 'Bonus-Spezial-Päckli'],
   'frame:bronze': ['🥉', 'Bronze-Rahmen'], 'frame:silber': ['🥈', 'Silber-Rahmen'], 'frame:gold': ['🥇', 'Gold-Rahmen'], 'frame:flamme': ['🔥', 'Flammen-Rahmen'],
 };
-const parts = (plan) => plan.split('+').map((p) => PLAN_INFO[p] || ['🎁', p]);
 export const FRAME_NAMES = { bronze: 'Bronze', silber: 'Silber', gold: 'Gold', flamme: 'Flammen', krone: 'Königskrone' };
 
 let TRACK = null;
@@ -24,49 +24,44 @@ async function track() {
   return TRACK;
 }
 
+// Fünf Kapitel mit eigener Farbe: vom Jungbär bis zum Grizzly-König
+const CHAP = [['Jungbär', '#d98a4a', '#3d1d09'], ['Jäger', '#b9c8da', '#1e2834'], ['Grizzly', '#ffc93d', '#3f2a02'], ['Alpha', '#ff5a1e', '#450c02'], ['König', '#c78bff', '#2a0f4d']];
+const chapOf = (l) => Math.min(4, Math.floor((l - 1) / 10));
+const PACK = { pack1: 'normal', pack2: 'normal', gold1: 'gold', gold2: 'gold', legend: 'legend', special: 'special', holo: 'holo', camp: 'camp', booster: 'ultra', mega: 'special', king: 'ultra', goldwish: 'gold', bonus: 'normal' };
+const ICON = { sticker: 'card', sticker2: 'card', wheel: 'wheel', wish: 'target', event1: 'card', event2: 'card', ev3: 'card', xp60: 'sparkle' };
+/** Bild einer Belohnung: echtes Päckli, Rahmen oder Symbol */
+function prize(p, big) {
+  if (PACK[p]) return h('div.bp-img' + (p === 'pack2' || p === 'gold2' ? '.two' : ''), {}, p === 'pack2' || p === 'gold2' ? h('img', { alt: '', src: `icons/packs/${PACK[p]}.webp`, loading: 'lazy' }) : null, h('img', { alt: '', src: `icons/packs/${PACK[p]}.webp`, loading: big ? 'eager' : 'lazy' }));
+  if (p.startsWith('frame:')) return h('div.bp-ring.' + p.slice(6), {}, ico('bear'));
+  return h('div.bp-sym', {}, ico(ICON[p] || 'gift'));
+}
+const xpDialog = () => modal((box, close) => { box.classList.add('bp-how'); box.append(h('h2.display.title', {}, 'So bekommst du XP'), h('div.bp-xp', {}, [['book', 'Sticker einkleben', '+10'], ['star', 'Spezial-Sticker einkleben', '+100'], ['pack', 'Päckli öffnen', '+5'], ['clover', 'Glückssticker ziehen', '+150'], ['pad', 'Mini-Spiele, pro Tag', 'bis +100'], ['swords', 'Quiz-Duell gewinnen', '+50'], ['trophy', 'Challenges und Tage in Folge', 'extra']].map(([i, t, x]) => h('div', {}, ico(i), h('span', {}, t), h('b', {}, x)))), h('button.btn', { onclick: close }, 'Alles klar')); });
+
 export function passScreen(nav) {
-  const root = h('div.screen.with-tabs');
-  const body = h('div.page.pass-page');
-  root.append(header('Grizzly-Pass'), body);
-  firstTip('pass', '🎖️', 'So funktioniert der Pass', [
-    'Mit XP steigst du Stufe für Stufe auf – XP gibt es fürs Einkleben, Päckli, Challenges, Mini-Spiele und den Glückssticker.',
-    'Jede Stufe bringt automatisch eine Belohnung: Päckli, Gold-Sticker, Legenden, Rahmen und mehr.',
-    'Wunsch-Sticker: Du suchst dir selbst einen fehlenden Sticker aus.',
-    'Nach Stufe 50 gibt es alle 4000 XP eine Bonus-Stufe.']);
-
-  async function render() {
-    let t;
-    try { t = await track(); } catch (e) { clear(body).append(h('div.muted', {}, errText(e))); return; }
-    const lv = level(), claimed = S.state.levelClaimed || 0;
-    const nextXp = lv < 50 ? xpNeeded(lv + 1) - xp() : 0;
-    const wishes = S.state.wishes || 0, goldWishes = S.state.goldWishes || 0;
-    const head = h('div.panel.pass-head', {},
-      h('div', {}, h('div.label', {}, 'DEINE STUFE'), h('div.display', { style: { fontSize: '44px', lineHeight: 1 } }, String(lv)),
-        h('small.muted', {}, lv < 50 ? `noch ${nextXp} XP bis Stufe ${lv + 1}` : (() => { const b = passLevel() - 50, rest = 49 * 49 * 40 + (b + 1) * BONUS_STEP - xp();
-          return `Grizzly-König! Bonus-Stufe ${b} · noch ${rest} XP bis zur nächsten (1 Päckli, jede 5. ein Spezial-Päckli)`; })())),
-      h('div.pass-how', {},
-        h('b', {}, 'So bekommst du XP'),
-        h('small', {}, 'Sticker einkleben (+10) · Spezial einkleben (+100) · Päckli öffnen (+5) · Challenges · Tage in Folge · Glückssticker (+150) · Mini-Spiele (bis +100 pro Tag) · Duell gewinnen (+50)')),
-      (wishes || goldWishes) ? h('div.pass-wishes', {},
-        wishes ? h('button.btn', { onclick: () => wishPicker('wish', () => render()) }, `🎯 Wunsch-Sticker auswählen (${wishes})`) : null,
-        goldWishes ? h('button.btn.gold', { onclick: () => wishPicker('gold', () => render()) }, `🌟 Gold-Sticker auswählen (${goldWishes})`) : null) : null,
-      S.state.frame ? h('div.pass-frame', {}, h('span.frame-dot.' + S.state.frame), `Dein Rahmen: ${FRAME_NAMES[S.state.frame] || S.state.frame}`) : null);
-
-    const strip = h('div.pass-track', {}, t.map(({ level: l, plan }) => {
-      const st = l <= claimed ? 'done' : l === lv + 1 || (l === claimed + 1 && l > lv) ? 'next' : l <= lv ? 'done' : 'locked';
-      const ps = parts(plan);
-      return h('div.pass-step.' + st + (l % 10 === 0 ? '.big' : ''), { 'data-level': l },
-        h('div.pass-no', {}, String(l)),
-        h('div.pass-ic', {}, ps.map((p) => p[0]).join('')),
-        h('div.pass-txt', {}, ps.map((p) => p[1]).join(' + ')),
-        st === 'done' ? h('div.pass-ok', {}, '✓') : null);
-    }));
-    clear(body).append(head, h('div.label', { style: { margin: '6px 2px' } }, 'DIE STRECKE · Belohnungen kommen automatisch beim Level-Up'), strip);
-    const cur = strip.querySelector(`[data-level="${Math.min(50, lv + 1)}"]`);
-    if (cur) requestAnimationFrame(() => cur.scrollIntoView({ inline: 'center', block: 'nearest' }));
+  const root = h('div.screen.with-tabs'), body = h('div.bp'); root.append(header('Grizzly-Pass', { right: h('button.btn.ghost.small', { onclick: xpDialog }, 'So geht’s') }), body);
+  firstTip('pass', '🎖️', 'So funktioniert der Pass', ['Mit XP steigst du Stufe für Stufe auf.', 'Jede Stufe bringt von selbst eine Belohnung: Päckli, Gold-Sticker, Legenden, Rahmen und mehr.', 'Fünf Kapitel, 50 Stufen. Danach gibt es alle 4000 XP ein Bonus-Päckli.']);
+  async function render(from) {
+    let t; try { t = await track(); } catch (e) { clear(body).append(h('div.page.muted', {}, errText(e))); return; }
+    const lv = level(), claimed = S.state.levelClaimed || 0, king = lv >= 50, need = king ? BONUS_STEP : xpNeeded(lv + 1) - xpNeeded(lv), have = king ? (xp() - 49 * 49 * 40) % BONUS_STEP : xp() - xpNeeded(lv), k = Math.max(0, Math.min(1, have / need)), wishes = S.state.wishes || 0, gold = S.state.goldWishes || 0, c = CHAP[chapOf(lv)];
+    root.style.setProperty('--c', c[1]); root.style.setProperty('--d', c[2]);
+    const head = h('div.bp-head', {}, h('div.bp-badge', {}, h('b', {}, String(king ? passLevel() : lv)), h('small', {}, 'STUFE')),
+      h('div.bp-mid', {}, h('div.bp-name', {}, h('b.display', {}, c[0]), h('span', {}, king ? `Noch ${need - have} XP bis zum Bonus-Päckli` : `Noch ${need - have} XP bis Stufe ${lv + 1}`)), h('div.bp-bar', { role: 'progressbar', 'aria-valuenow': Math.round(k * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: { transform: `scaleX(${k})` } }), h('span', {}, `${have} / ${need} XP`))),
+      wishes || gold ? h('div.bp-wish', {}, wishes ? h('button.btn', { onclick: () => wishPicker('wish', () => render()) }, `Wunsch-Sticker wählen${wishes > 1 ? ` (${wishes})` : ''}`) : null, gold ? h('button.btn.gold', { onclick: () => wishPicker('gold', () => render()) }, `Gold wählen${gold > 1 ? ` (${gold})` : ''}`) : null) : null);
+    const cells = t.map(({ level: l, plan }) => {
+      const ps = plan.split('+'), st = l <= claimed || l <= lv ? 'done' : l === lv + 1 ? 'next' : 'locked', q = CHAP[chapOf(l)];
+      return h('div.bp-cell.' + st + (l % 10 === 0 ? '.big' : ''), { 'data-level': l, style: { '--c': q[1], '--d': q[2] } }, 
+        h('div.bp-card', {}, l % 10 === 1 ? h('span.bp-chap', {}, q[0]) : null, h('div.bp-prizes', {}, ps.slice(0, l % 10 === 0 ? 3 : 2).map((p) => prize(p))), h('div.bp-txt', {}, ps.map((p) => (PLAN_INFO[p] || ['', p])[1]).join(' + ')), st === 'done' ? h('span.bp-ok', {}, ico('check')) : st === 'locked' ? h('span.bp-lock', {}, ico('lock')) : null),
+        h('div.bp-node', {}, h('i'), h('b', {}, String(l))));
+    });
+    const strip = h('div.bp-track', {}, cells), dots = h('div.bp-jump', {}, CHAP.map((q, i) => h('button' + (i === chapOf(lv) ? '.on' : ''), { style: { '--c': q[1] }, onclick: () => go(i * 10 + 1, true) }, q[0])));
+    const go = (l, soft) => { const e = strip.querySelector(`[data-level="${Math.min(50, l)}"]`); if (e) strip.scrollTo({ left: Math.max(0, e.offsetLeft - (strip.clientWidth - e.offsetWidth) / 2), behavior: soft ? 'smooth' : 'auto' }); };
+    const nx = t[Math.min(49, lv)], np = nx.plan.split('+'), show = h('div.bp-show', {}, h('div.bp-stage', {}, np.slice(0, 3).map((p) => prize(p, true))), h('div', {}, h('small', {}, king ? 'Alles geschafft' : `Als Nächstes auf Stufe ${lv + 1}`), h('div.display', {}, np.map((p) => (PLAN_INFO[p] || ['', p])[1]).join(' + ')), h('p', {}, 'Die Belohnung kommt von selbst, sobald du die Stufe erreichst.')));
+    clear(body).append(head, show, strip, dots); if (from === undefined) requestAnimationFrame(() => go(lv + 1));
+    // Kapitel unten mitführen, höchstens einmal pro Bild
+    let raf = 0; strip.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const mid = strip.scrollLeft + strip.clientWidth / 2, w = cells.find((e) => e.offsetLeft + e.offsetWidth >= mid) || cells[49], n = chapOf(+w.dataset.level); [...dots.children].forEach((b, i) => b.classList.toggle('on', i === n)); }); }, { passive: true });
+    strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   }
-  render();
-  return root;
+  render(); return root;
 }
 
 /** Auswahl für Wunsch-Sticker (nur Album + Camp) oder Gold nach Wahl (nur Gold-Varianten). */

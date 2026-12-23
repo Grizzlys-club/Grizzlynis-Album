@@ -3,10 +3,10 @@
 // 2) Das Album fliegt aus der Tiefe heran, leuchtet golden, zittert, Licht dringt aus den Kanten.
 // 3) Der Deckel springt auf, Lichtstrahlen explodieren, die echten Albumseiten flattern im Sturm.
 // 4) Titel mit Glanz, dann zieht ein Lichtwirbel einen ins Buch und aus dem Weiss erscheint die Startseite.
-import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798053443';
-import { spreadUrl, fill } from './images.js?v=1798053443';
-import { playIntroScore } from './audio.js?v=1798053443';
-import { duck } from './music.js?v=1798053443';
+import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798056759';
+import { spreadUrl, fill } from './images.js?v=1798056759';
+import { playIntroScore } from './audio.js?v=1798056759';
+import { duck } from './music.js?v=1798056759';
 
 const PAGES = 6;
 
@@ -26,7 +26,7 @@ export function playIntro() {
       spreadUrl(name).then((u) => { if (u) d.style.backgroundImage = `url("${u}")`; });
       return d;
     };
-    const coverFront = h('div.i-face.front.cover', {}, fill(h('img', { alt: '' }), spreadUrl('cover')), h('div.i-sheen'));
+    const coverFront = h('div.i-face.front.cover', {}, fill(h('img', { alt: '' }), () => spreadUrl('cover')), h('div.i-sheen'));
     const leaves = [];
     for (let k = 0; k <= PAGES; k++) {
       const front = k === 0 ? coverFront : h('div.i-face.front', {}, half('spread' + (k - 1), 'right'));

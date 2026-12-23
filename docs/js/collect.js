@@ -1,14 +1,14 @@
 // Sammeln 2.0: Sticker aufwerten (Silber, Diamant) und Vitrine im Profil (3D).
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, flash, confirmBox } from './ui.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { S, apply, meta, count, isPasted, errText, tierOf } from './store.js?v=1798053443';
-import { header, stickerThumb, showSticker, tierMark, TIERS, firstTip } from './components.js?v=1798053443';
-import { stickerUrl } from './images.js?v=1798053443';
-import { isAlbum, isGoldV, fxOf, GOLDV } from './data.js?v=1798053443';
-import { holoCard } from './holo.js?v=1798053443';
-import { ico } from './icons.js?v=1798053443';
-import { avatar } from './social.js?v=1798053443';
-import { canGL, lowPower, stage3d } from './gl.js?v=1798053443';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, flash, confirmBox } from './ui.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { S, apply, meta, count, isPasted, errText, tierOf } from './store.js?v=1798056759';
+import { header, stickerThumb, showSticker, tierMark, TIERS, firstTip } from './components.js?v=1798056759';
+import { stickerUrl } from './images.js?v=1798056759';
+import { isAlbum, isGoldV, fxOf, GOLDV } from './data.js?v=1798056759';
+import { holoCard } from './holo.js?v=1798056759';
+import { ico } from './icons.js?v=1798056759';
+import { avatar } from './social.js?v=1798056759';
+import { canGL, lowPower, stage3d } from './gl.js?v=1798056759';
 
 // ================================================================ Aufwerten
 export async function upgrade(id) {

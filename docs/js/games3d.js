@@ -1,14 +1,16 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798053443';
-import { stage3d, canvasTex } from './gl.js?v=1798053443';
-import { stickColors } from './sticks.js?v=1798053443';
-import { duck } from './music.js?v=1798053443';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798056759';
+import { stage3d, canvasTex } from './gl.js?v=1798056759';
+import { BALL_COL } from './looks.js?v=1798056759';
+import { stickColors } from './sticks.js?v=1798056759';
+import { duck } from './music.js?v=1798056759';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
 const file = (n) => { if (!files.has(n)) files.set(n, fetch(`models/${n}.bin`).then((r) => { if (!r.ok) throw new Error('modell'); return r.arrayBuffer(); }).catch((e) => { files.delete(n); throw e; })); return files.get(n); };
 export async function model(THREE, name, recolor) {
+  const bl = name === 'ball' && !recolor && BALL_COL[document.documentElement.dataset.ball]; if (bl) recolor = (c) => c.set(bl);
   if (name === 'stock' && !recolor) { const C = stickColors(); recolor = (c, m) => { const [r, g, b] = m.c, i = r > 0.85 && g < 0.2 ? 0 : g > 0.85 && r < 0.2 ? 1 : b > 0.85 && r < 0.2 ? 2 : r > 0.85 && g > 0.85 && b < 0.2 ? 3 : -1; if (i >= 0) c.set(C[i]); }; }
   const buf = await file(name), dv = new DataView(buf), hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), o = 8 + hl;
   const root = new THREE.Group(), sets = new Map(); root.parts = {};
@@ -41,10 +43,18 @@ function boardCanvas() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#f2f2ef'; x.fillRect(0, 0, 2048, 128); x.fillStyle = '#111'; x.fillRect(0, 0, 2048, 14);
   x.font = '800 74px GrzCond, sans-serif'; x.textBaseline = 'middle'; for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#111' : '#eb511d'; x.fillText(i % 2 ? 'UNIHOCKEY AM GREIFENSEE' : 'GRIZZLYS', 40 + i * 512 + (i % 2 ? -80 : 60), 74, 440); } return c;
 }
+// Arenen aus dem Shop: Boden, Luft, Licht, Bande und Publikum in eigenen Farben
+const ARENA = {
+  nacht: { bg: '#05070f', floor: 0x8fa4c8, sun: 0xcfe0ff, sunK: 1.15, hemi: 0x28406e, crowd: ['#23335c', '#ff6b00', '#1a1f2c', '#dfe6f5'], edge: '#3f7bff' },
+  eis: { bg: '#0a1a26', floor: 0xcdefff, sun: 0xeafaff, sunK: 1.05, hemi: 0x6fb8dd, crowd: ['#9fdcf5', '#ffffff', '#2c6b8f', '#dff6ff'], edge: '#59c8ff' },
+  lava: { bg: '#1c0502', floor: 0x9a4a32, sun: 0xffb27a, sunK: 1.25, hemi: 0x8a1c06, crowd: ['#ff4a12', '#2b0803', '#ffb347', '#8a1c06'], edge: '#ff3a00' },
+  neon: { bg: '#0a0216', floor: 0x7a5ab8, sun: 0xf0c8ff, sunK: 1.0, hemi: 0x5a18a0, crowd: ['#ff2bd6', '#29f0ff', '#2a1050', '#c7f254'], edge: '#ff2bd6' },
+  gold: { bg: '#120c02', floor: 0xffd98a, sun: 0xfff0c0, sunK: 1.2, hemi: 0x7a5410, crowd: ['#ffcc4d', '#ffffff', '#5d3f02', '#ff6b00'], edge: '#ffcc4d' },
+};
 export async function hall(host, { fov = 48 } = {}) {
   const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b', max: 1.6 }); const { THREE, scene } = st;
   await document.fonts.load('800 20px GrzCond').catch(() => 0);
-  scene.fog = new THREE.Fog(0x0d0a0b, 20, 48); scene.environmentIntensity = 0.5; st.renderer.toneMappingExposure = 1;
+  scene.fog = new THREE.Fog(0x0d0a0b, 20, 48); scene.environmentIntensity = 0.5; st.renderer.toneMappingExposure = 1; const A = ARENA[document.documentElement.dataset.arena]; if (A) { scene.background = new THREE.Color(A.bg); scene.fog.color.set(A.bg); }
   const tl = new THREE.TextureLoader(), wood = (n, srgb) => tl.loadAsync(`models/holz_${n}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 10); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
   const [wd, wb, wr] = await Promise.all([wood('diffuse', true), wood('bump'), wood('roughness')]);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 40), new THREE.MeshStandardMaterial({ map: wd, bumpMap: wb, bumpScale: 0.6, roughnessMap: wr, roughness: 0.75, color: 0xffe2c0, envMapIntensity: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 14.5; floor.receiveShadow = true; scene.add(floor);
@@ -54,7 +64,7 @@ export async function hall(host, { fov = 48 } = {}) {
   wall(17, 0, -3.6, 0); wall(38, -8.6, 15.2, Math.PI / 2); wall(38, 8.6, 15.2, -Math.PI / 2);
   // Zuschauer: viele kleine Figuren auf Tribünen
   const N = 260, body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.34, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.9 }), N), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.8 }), N), D = new THREE.Object3D(), pp = [], U = { uT: { value: 0 }, uC: { value: 0 } };
-  const C = ['#eb511d', '#17171a', '#eb511d', '#e9e9e6', '#2b2b30', '#f3a12a'], K = ['#e6b999', '#c98f68', '#8a5a3c', '#f0cbb0'];
+  const C = A ? [0, 1, 2, 3, 0, 2].map((i) => A.crowd[i]) : ['#eb511d', '#17171a', '#eb511d', '#e9e9e6', '#2b2b30', '#f3a12a'], K = ['#e6b999', '#c98f68', '#8a5a3c', '#f0cbb0'];
   for (let i = 0; i < N; i++) { const row = i % 5, k = Math.floor(i / 5), side = k < 30 ? 0 : k % 2 ? 1 : 2, q = (k < 30 ? k - 14.5 : (k - 30) / 2) * 0.58 + (row % 2) * 0.25, d = row * 0.75; const p = side === 0 ? [q, 0.95 + row * 0.48, -4.6 - d] : [side === 1 ? -9.7 - d : 9.7 + d, 0.95 + row * 0.48, -2 + q * 1.4]; pp.push([...p, Math.random() * 6, 1.5 + Math.random() * 2]); body.setColorAt(i, new THREE.Color(C[(i * 7) % 6])); heads.setColorAt(i, new THREE.Color(K[(i * 5) % 4])); }
   { // Das Hüpfen rechnet die Grafikkarte, nicht das Handy
     const ph = new Float32Array(N * 2); pp.forEach((p, i) => { ph[i * 2] = p[3]; ph[i * 2 + 1] = p[4]; D.position.set(p[0], p[1], p[2]); D.updateMatrix(); body.setMatrixAt(i, D.matrix); D.position.y += 0.48; D.updateMatrix(); heads.setMatrixAt(i, D.matrix); });
@@ -64,6 +74,7 @@ export async function hall(host, { fov = 48 } = {}) {
   for (let r = 0; r < 5; r++) { const m = new THREE.Mesh(new THREE.BoxGeometry(20 + r * 2, 0.48, 0.76), new THREE.MeshStandardMaterial({ color: 0x1c1a1c, roughness: 0.9 })); m.position.set(0, 0.42 + r * 0.48, -4.6 - r * 0.75); scene.add(m); }
   scene.add(new THREE.HemisphereLight(0xfff1e0, 0x40210f, 0.7));
   const sun = new THREE.SpotLight(0xfff4e4, 420, 40, 0.62, 0.7, 1.6); sun.position.set(-4, 11, 9); sun.target.position.set(0, 0, 0.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005; sun.shadow.radius = 4; scene.add(sun, sun.target);
+  if (A) { floor.material.color.set(A.floor); sun.color.set(A.sun); sun.intensity *= A.sunK; scene.children.forEach((o) => { if (o.isHemisphereLight) { o.color.set(A.hemi).lerp(new THREE.Color('#ffffff'), 0.45); o.intensity = 0.8; } }); const em = new THREE.MeshBasicMaterial({ color: A.edge }); for (const [w, x, z, r] of [[17, 0, -3.55, 0], [38, -8.55, 15.2, Math.PI / 2], [38, 8.55, 15.2, Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.1), em); m.position.set(x, 0.79, z); m.rotation.y = r; scene.add(m); } }
   const lamp = new THREE.MeshBasicMaterial({ color: 0xfff6e2 }); for (let i = 0; i < 3; i++) for (const x of [-5, 0, 5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.5), lamp); m.position.set(x, 8.2, -2 + i * 8); scene.add(m); }
   let cheer = 0;
   st.cheer = (v) => { cheer = Math.max(cheer, v); };

@@ -1,7 +1,7 @@
 // Das 3D-Päckli: Folienbeutel mit Knittern, Prägung und Spiegelung. Oben aufreissen (Finger/Maus wischen),
 // der Streifen rollt sich ab, Folienfetzen fliegen, Licht je nach Seltenheit, dann steigen die Karten heraus.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798053443';
-import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798053443';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798056759';
+import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798056759';
 
 const img = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 let art = null;
@@ -22,6 +22,9 @@ const WRAP = {
   carbon: { a: '#23262a', b: '#0e1012', ink: '#ff6b00', text: '#ffffff', metal: 0.75, rough: 0.34, pat: 'carbon' },
   eis: { a: '#9fdcf5', b: '#3e8fc0', ink: '#ffffff', text: '#06253a', metal: 0.8, rough: 0.14, pat: 'eis' },
   retro: { a: '#e9c98d', b: '#c06a2c', ink: '#5a2411', text: '#5a2411', metal: 0.12, rough: 0.72, pat: 'retro' },
+  lava: { a: '#3a0a02', b: '#120201', ink: '#ff4a0a', text: '#ffd08a', metal: 0.8, rough: 0.3 },
+  neon: { a: '#1a0630', b: '#06010f', ink: '#ff2bd6', text: '#5ff4ff', metal: 0.85, rough: 0.2 },
+  holo: { a: '#dfe6ff', b: '#a9c4ff', ink: '#5a35c8', text: '#1a1040', metal: 1, rough: 0.12, irid: 1, pat: 'diamant' },
   gold: { a: '#ffd25a', b: '#b87a10', ink: '#1c1204', text: '#1c1204', metal: 1, rough: 0.13 },
   diamant: { a: '#eef6ff', b: '#b7cfe6', ink: '#0b0f16', text: '#0b0f16', metal: 1, rough: 0.07, irid: 1, pat: 'diamant' },
 };

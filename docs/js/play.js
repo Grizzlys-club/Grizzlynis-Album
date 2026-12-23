@@ -1,12 +1,12 @@
 // Gemeinsam spielen: Live-Penaltyduell, Matchtag-Tipps und Boss-Bär. Alles Wichtige rechnet der Server.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox } from './ui.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { S, apply, errText } from './store.js?v=1798053443';
-import { header, firstTip } from './components.js?v=1798053443';
-import { avatar } from './social.js?v=1798053443';
-import { ico } from './icons.js?v=1798053443';
-import { canGL, lowPower } from './gl.js?v=1798053443';
-import { duck } from './music.js?v=1798053443';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox } from './ui.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { S, apply, errText } from './store.js?v=1798056759';
+import { header, firstTip } from './components.js?v=1798056759';
+import { avatar } from './social.js?v=1798056759';
+import { ico } from './icons.js?v=1798056759';
+import { canGL, lowPower } from './gl.js?v=1798056759';
+import { duck } from './music.js?v=1798056759';
 
 const nf = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
 const board = (rows, val, empty) => (rows.length ? h('div.pl-rank', {}, rows.map((r, i) => h('div' + (r.me ? '.me' : ''), {}, h('b.pl-pos', {}, String(i + 1)), avatar(r.avatar, 32), h('span.ellip', {}, r.name || 'Mitglied'), h('b', {}, val(r))))) : h('div.muted.small', { style: { padding: '8px 2px' } }, empty));
@@ -46,7 +46,7 @@ async function duel(id) {
   const quit = h('button.btn.ghost.small', { onclick: async () => { if (over || (await confirmBox('Duell aufgeben?', 'Dann gewinnt dein Gegner.', 'Aufgeben', true))) { over = true; rpc('shoot_leave', { p_id: id }).catch(() => 0); } } }, 'Aufgeben');
   const ov = h('div.g3.sd', {}, host, h('div.sd-top', {}, h('div.sd-side', {}, avatar(S.state.avatar, 38), h('div', {}, h('span', {}, 'Du'), dm)), h('div.sd-score.display', {}, me, h('span', {}, ':'), op), h('div.sd-side.r', {}, h('div', {}, h('span.ellip', {}, st.op.name || 'Gegner'), dop), avatar(st.op.avatar, 38))), big, h('div.sd-say', {}, msg, sub), h('div.sd-foot', {}, clock, quit), h('div.g3-load', {}, h('div.display', {}, 'Halle wird vorbereitet'))); document.body.append(ov); const unduck = duck();
   const word = (w, good) => { big.textContent = w; big.className = 'pen-big ' + (good ? 'good' : 'bad'); void big.offsetWidth; big.classList.add('on'); };
-  const m3 = await import('./play3d.js?v=1798053443'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
+  const m3 = await import('./play3d.js?v=1798056759'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
   const btn = Array.from({ length: 6 }, (_, i) => h('button', { 'aria-label': ['links oben', 'Mitte oben', 'rechts oben', 'links unten', 'Mitte unten', 'rechts unten'][i], onclick: () => pick(i) })); stage.zones.append(...btn);
   const dots = (el, mine) => { const L = st.log.slice(0, shown).filter((x) => x.me === mine).slice(-5); clear(el).append(...Array.from({ length: 5 }, (_, i) => h('i' + (L[i] ? (L[i].r === 'tor' ? '.ok' : '.no2') : '')))); };
   const score = () => { const L = st.log.slice(0, shown); me.textContent = String(L.filter((x) => x.me && x.r === 'tor').length); op.textContent = String(L.filter((x) => !x.me && x.r === 'tor').length); dots(dm, true); dots(dop, false); };
@@ -117,21 +117,21 @@ export function bossScreen(nav) {
   firstTip('boss2', '👹', 'Der Boss-Bär', ['Alle zwei Wochen fordert ein neuer Boss den ganzen Verein heraus.', 'Du kannst einmal pro Tag kämpfen. Alle Treffer zählen zusammen.', 'Unterwegs gibt es vier Belohnungen für alle, die mitgekämpft haben.']);
   const fight = guard(async () => {
     if (!canGL()) return toast('Dein Gerät kann diese 3D-Szene leider nicht zeigen.'); let r; try { r = await rpc('boss_start'); } catch (e) { toast(errText(e)); return load(); }
-    let dmg; try { const m = await import('./boss3d.js?v=1798053443'); dmg = await m.boss3d(d); } catch { return toast('Der Kampf konnte nicht geladen werden. Versuch es nochmals.'); } if (dmg === null || dmg === undefined) return toast('Abgebrochen. Du kannst heute nochmals starten.');
+    let dmg; try { const m = await import('./boss3d.js?v=1798056759'); dmg = await m.boss3d(d); } catch { return toast('Der Kampf konnte nicht geladen werden. Versuch es nochmals.'); } if (dmg === null || dmg === undefined) return toast('Abgebrochen. Du kannst heute nochmals starten.');
     const best = d.best; for (let i = 0; ; i++) try { const z = await rpc('boss_finish', { p_run: r.run, p_dmg: dmg }); apply(z); const before = d; d = z.boss; render(true); done(z, before, best); return; } catch (e) { if (i >= 2) { toast(errText(e)); return load(); } await sleep(1200); }
   });
   function done(z, before, best) {
     const fresh = d.stages.filter((s, i) => s.reached && !before.stages[i].reached); if (d.defeated) { sfx('legend'); sparks(innerWidth / 2, innerHeight / 3, { count: 160, power: 16 }); } else sfx('win');
     modal((box, close) => { box.classList.add('g3-result'); box.append(h('div.label', {}, d.name.toUpperCase()), h('div.display.g3-big', {}, `${nf(z.dmg)} Schaden`), z.dmg > best ? h('div.g3-reward', {}, 'Neuer Rekord!') : h('div.muted', {}, `Dein Rekord: ${nf(best)}`), h('div', {}, d.defeated ? 'Der Boss ist besiegt!' : `Er hat noch ${nf(d.hp)} Leben.`), fresh.length ? h('b.plus', {}, `Etappe geschafft: ${fresh.map((s) => s.txt).join(', ')}`) : null, h('button.btn', { onclick: close }, fresh.length ? 'Zur Belohnung' : 'Weiter')); });
   }
-  const claim = (s) => guard(async () => { try { const z = await rpc('boss_claim', { p_stage: s.s }); apply(z); d = z.boss; sfx('muenze'); sfx('win'); buzz([30, 30, 60]); sparks(innerWidth / 2, innerHeight / 2, { count: 90 }); toast(`Abgeholt: ${s.txt}${z.won > 150 ? ` und ${z.won - 150} Coins extra für deinen Rang` : ''}`, 4000); render(); } catch (e) { toast(errText(e)); load(); } });
+  const claim = (s) => guard(async () => { try { const z = await rpc('boss_claim', { p_stage: s.s }); apply(z); d = z.boss; sfx('muenze'); sfx('win'); buzz([30, 30, 60]); sparks(innerWidth / 2, innerHeight / 2, { count: 90 }); toast(`Abgeholt: ${s.txt}${z.won > 60 && s.s === 4 ? ` und ${z.won - 60} Coins extra für deinen Rang` : ''}`, 4000); render(); } catch (e) { toast(errText(e)); load(); } });
   function render(hit) {
     const p = (d.hp / d.max) * 100, days = Math.max(1, Math.round((new Date(d.ends + 'T00:00:00') - Date.now()) / 864e5 + 0.49)), won = !!d.defeated, me = d.mine >= 100, nxt = d.stages.find((s) => !s.reached), end = new Date(d.ends + 'T00:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'long' });
     clear(body).append(h('section.boss-hero.bl' + d.look + (won ? '.won' : '') + (hit ? '.hit' : ''), {}, h('img.boss-pic', { alt: d.name, src: `icons/boss/${d.look}.webp` }), h('div.boss-in', {}, h('div.label', {}, won ? 'BESIEGT' : days === 1 ? 'LETZTER TAG' : `NOCH ${days} TAGE`), h('div.display.pl-t', {}, d.name),
       h('div.boss-bar', {}, h('i', { style: { transform: `scaleX(${p / 100})` } }), d.stages.slice(0, 3).map((s) => h('em', { style: { left: s.pct + '%' } })), h('span', {}, won ? 'K. O.' : `${nf(d.hp)} von ${nf(d.max)} Leben`)), h('p', {}, won ? `Der ganze Verein hat ihn besiegt. Am ${end} kommt der nächste.` : nxt ? `Noch ${nf(Math.max(1, d.hp - Math.floor((d.max * nxt.pct) / 100)))} Schaden bis: ${nxt.txt}` : ''),
       won ? null : d.on ? h('div.pl-act', {}, h('button.btn.boss-go', { disabled: !d.left, onclick: fight }, d.left ? 'Angreifen' : 'Morgen wieder'), h('small', {}, d.left ? '1 Kampf pro Tag' : 'Für heute hast du gekämpft')) : h('span.chip', {}, 'Gerade geschlossen'))),
     h('div.sd-h', {}, h('div.display', {}, 'Das gibt es zu gewinnen'), h('span', {}, me ? 'Du bist dabei' : 'Kämpfe einmal mit, dann zählt es für dich')),
-    h('div.boss-steps', {}, d.stages.map((s) => h('div.panel.boss-step' + (s.got ? '.got' : s.reached ? '.reached' : ''), {}, h('small', {}, s.pct ? `Boss auf ${s.pct} %` : 'Boss besiegt'), h('div.boss-gift', {}, ico(['coin', 'pack', 'wheel', 'gift'][s.s - 1])), h('b', {}, s.txt), s.got ? h('span.boss-ok', {}, 'Abgeholt') : s.reached && me ? h('button.btn.green.small', { onclick: claim(s) }, 'Abholen') : h('span.muted', {}, s.reached ? 'Zuerst mitkämpfen' : s.pct === 0 ? 'Top 3: +300 / 200 / 100' : `Noch ${nf(Math.max(1, d.hp - Math.floor((d.max * s.pct) / 100)))}`)))),
+    h('div.boss-steps', {}, d.stages.map((s) => h('div.panel.boss-step' + (s.got ? '.got' : s.reached ? '.reached' : ''), {}, h('small', {}, s.pct ? `Boss auf ${s.pct} %` : 'Boss besiegt'), h('div.boss-gift', {}, ico(['coin', 'pack', 'wheel', 'gift'][s.s - 1])), h('b', {}, s.txt), s.got ? h('span.boss-ok', {}, 'Abgeholt') : s.reached && me ? h('button.btn.green.small', { onclick: claim(s) }, 'Abholen') : h('span.muted', {}, s.reached ? 'Zuerst mitkämpfen' : s.pct === 0 ? 'Top 3: +100 / 60 / 30' : `Noch ${nf(Math.max(1, d.hp - Math.floor((d.max * s.pct) / 100)))}`)))),
     h('div.pl-cols', {}, h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Wer hilft mit?')), h('div.panel', { style: { padding: '10px' } }, board(d.top, (r) => nf(r.dmg), 'Noch hat niemand gekämpft. Mach den Anfang!'))), h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Dein Beitrag')), h('div.pl-wld.wide', {}, h('div', {}, h('b', {}, nf(d.mine)), h('small', {}, 'Schaden')), h('div', {}, h('b', {}, String(d.fights)), h('small', {}, d.fights === 1 ? 'Kampf' : 'Kämpfe')), h('div', {}, h('b', {}, nf(d.best)), h('small', {}, 'Rekord'))), d.last ? h('div.panel.pl-info', {}, `Letztes Mal: ${d.last.name} ${d.last.won ? 'wurde besiegt' : 'ist entkommen'}.`) : null)));
   }
   async function load() { try { d = await rpc('boss_state'); render(); } catch (e) { clear(body).append(h('div.error', {}, errText(e))); } }

@@ -1,17 +1,17 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798053443';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { stickerUrl, fill } from './images.js?v=1798053443';
-import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798053443';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798053443';
-import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798053443';
-import { openPack3d, packStill, warmPack } from './pack3d.js?v=1798053443';
-import { holoCard } from './holo.js?v=1798053443';
-import { walkStage } from './walkstage.js?v=1798053443';
-import { duck } from './music.js?v=1798053443';
-import { playPackFx } from './looks.js?v=1798053443';
-const SHOP_PACKFX = { konfetti: ['#ff5c9e', '#ffcc4d', '#4dd9ff', '#7dff5a', '#fff'], blitz: ['#ffffff', '#bff3ff', '#4dd9ff'], schnee: ['#ffffff', '#dff6ff', '#bff3ff'], funken: ['#ffcc4d', '#ff9e2e', '#fff'], feuer: ['#ff2a00', '#ff6b00', '#ff9e2e', '#ffcc4d'], kralle: ['#ff6b00', '#2a0e00', '#ffb36a'], tor: ['#ffffff', '#e2231a', '#ff6b00'], rauch: ['#ff6b00', '#dddddd', '#777777'], galaxie: ['#8b7bff', '#ff2bd6', '#29f0ff', '#fff'], gold: ['#ffcc4d', '#fff1b8', '#c98a12'] };
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798056759';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { stickerUrl, fill } from './images.js?v=1798056759';
+import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798056759';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798056759';
+import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798056759';
+import { openPack3d, packStill, warmPack } from './pack3d.js?v=1798056759';
+import { holoCard } from './holo.js?v=1798056759';
+import { walkStage } from './walkstage.js?v=1798056759';
+import { duck } from './music.js?v=1798056759';
+import { playPackFx } from './looks.js?v=1798056759';
+const SHOP_PACKFX = { konfetti: ['#ff5c9e', '#ffcc4d', '#4dd9ff', '#7dff5a', '#fff'], blitz: ['#ffffff', '#bff3ff', '#4dd9ff'], schnee: ['#ffffff', '#dff6ff', '#bff3ff'], funken: ['#ffcc4d', '#ff9e2e', '#fff'], feuer: ['#ff2a00', '#ff6b00', '#ff9e2e', '#ffcc4d'], kralle: ['#ff6b00', '#2a0e00', '#ffb36a'], tor: ['#ffffff', '#e2231a', '#ff6b00'], rauch: ['#ff6b00', '#dddddd', '#777777'], laser: ['#ff2bd6', '#29f0ff', '#c7f254'], sterne: ['#ffe27a', '#ffffff', '#ffb347'], galaxie: ['#8b7bff', '#ff2bd6', '#29f0ff', '#fff'], gold: ['#ffcc4d', '#fff1b8', '#c98a12'] };
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -157,7 +157,7 @@ export function packsScreen(nav, opts = {}) {
       const front = h('div.side.front' + (isShiny(m.kind) ? '.shiny' : ''));
       if (fxOf(card.id)) { front.dataset.fx = fxOf(card.id); holoCard(front, fxOf(card.id)); }
       if (m.has_image === false) front.append(h('div.missing-img', {}, 'Bild folgt'));
-      else front.append(fill(h('img', { alt: '' }), stickerUrl(card.id, m)));
+      else front.append(fill(h('img', { alt: '' }), () => stickerUrl(card.id, m)));
       const stamp = h('div.stamp.display.' + (!isAlbum(card.id) ? 'spe' : card.isNew ? 'neu' : 'dop'), {},
         m.kind === 'goldv' ? 'GOLD!' : !isAlbum(card.id) ? 'SPEZIAL!' : card.isNew ? 'NEU!' : 'DOPPELT');
       const big = h('div.bigcard' + (m.landscape ? '.land' : '') + (rare ? '.rare' : ''), {}, h('div.flip', {}, back, front), stamp);
@@ -221,9 +221,9 @@ export function packsScreen(nav, opts = {}) {
     if (many) cards = [...cards].sort((a, b) => (isAlbum(a.id) - isAlbum(b.id)) || (b.isNew - a.isNew));
     const fan = h(many ? 'div.fan.many' : 'div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
-      if (many) { if (c.isNew) t.classList.add('isnew'); t.addEventListener('click', () => import('./components.js?v=1798053443').then((m) => m.showSticker(c.id))); return t; }
+      if (many) { if (c.isNew) t.classList.add('isnew'); t.addEventListener('click', () => import('./components.js?v=1798056759').then((m) => m.showSticker(c.id))); return t; }
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1798053443').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1798056759').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
@@ -261,7 +261,7 @@ export function walkout(id, m) {
     }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];
     const [color, head, subline] = K;
     const gold = m.kind === 'gold' || m.kind === 'goldv';
-    const img = fill(h('img', { alt: '' }), stickerUrl(id, m));
+    const img = fill(h('img', { alt: '' }), () => stickerUrl(id, m));
     const card = h('div.wo-card' + (m.landscape ? '.land' : ''), { style: { '--c': color } }, img, h('div.wo-foil'));
     if (fxOf(id)) { card.dataset.fx = fxOf(id); holoCard(card, fxOf(id)); }
     const txt = h('div.wo-txt', {},

@@ -1,9 +1,11 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1798053443';
-import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798053443';
-import { drawCard, drawCamp } from './cards.js?v=1798053443';
+import { downloadImage } from './sb.js?v=1798056759';
+import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798056759';
+import { drawCard, drawCamp } from './cards.js?v=1798056759';
 
+const blobs = new Map();   // Adresse -> Blob: zum Zeichnen bekommt jeder Sticker ein eigenes, frisches Bild
+const urlFor = (b) => { const u = URL.createObjectURL(b); blobs.set(u, b); return u; };
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
 const queue = [];
@@ -16,12 +18,17 @@ function pump() {
   }
 }
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export function imageUrl(path) {
   if (!cache.has(path)) {
     cache.set(path, new Promise((resolve) => {
       queue.push(async () => {
-        try { resolve(URL.createObjectURL(await downloadImage(path))); }
-        catch { cache.delete(path); resolve(null); }
+        // Wackliges Netz: bis zu dreimal versuchen, bevor ein Bild als fehlend gilt
+        for (let n = 0; n < 3; n++) {
+          try { return resolve(urlFor(await downloadImage(path))); }
+          catch (e) { if (/not.?found|404|400/i.test(String((e && (e.message || e.code || e.status)) || ''))) break; await wait(500 * (n + 1)); }
+        }
+        cache.delete(path); resolve(null);
       });
       pump();
     }));
@@ -29,9 +36,24 @@ export function imageUrl(path) {
   return cache.get(path);
 }
 
+// Gezeichnete Sticker (Gold, Holo, Legenden, Events, U18/Herren): höchstens zwei gleichzeitig, und jede Leinwand wird
+// danach sofort freigegeben. iPhones haben nur wenig Leinwand-Speicher; ist er voll, bleiben Sticker sonst leer.
+let drawing = 0; const drawQ = [];
+const slotFree = () => new Promise((ok) => { const go = () => { drawing++; ok(); }; if (drawing < 2) go(); else drawQ.push(go); });
+const slotDone = () => { drawing--; const n = drawQ.shift(); if (n) n(); };
+function drawn(key, make) {
+  if (!cache.has(key)) cache.set(key, (async () => {
+    await slotFree();
+    try { for (let n = 0; n < 3; n++) { const u = await make().catch(() => null); if (u) return u; await wait(300 * (n + 1)); } } finally { slotDone(); }
+    cache.delete(key); return null;                       // nächstes Mal nochmals versuchen
+  })());
+  return cache.get(key);
+}
+const freeCanvas = (c) => { if (c && c.getContext) c.width = c.height = 0; };
+
 export function clearImages() {
   for (const p of cache.values()) p.then((u) => u && URL.revokeObjectURL(u));
-  cache.clear();
+  cache.clear(); blobs.clear();
 }
 
 export const pad3 = (n) => String(n).padStart(3, '0');
@@ -46,18 +68,35 @@ export function stickerUrl(id, meta) {
 export const spreadUrl = (name) => imageUrl(`spreads/${name}.jpg`);
 
 /** Setzt ein Bild auf ein <img>, sobald es geladen ist. */
-export function fill(img, promise) {
+const near = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); const g = e.target.__go; delete e.target.__go; if (g) g(); } }, { rootMargin: '500px' }) : null;
+export function fill(img, promise, whenNear = false) {
   img.draggable = false;
   img.decoding = 'async';   // Dekodieren blockiert die Anzeige nicht
-  promise.then((u) => { if (u) { img.src = u; img.classList.add('ready'); } else img.classList.add('missing'); });
+  const src = typeof promise === 'function' ? promise : null; let tries = 0;
+  const go = (pr) => pr.then((u) => { if (u) { img.src = u; img.classList.remove('missing'); img.classList.add('ready'); } else { img.classList.add('missing'); if (src && tries++ < 4) setTimeout(() => { if (img.isConnected) go(src()); }, 1500 * tries); } });
+  if (whenNear && src && near) { img.__go = () => go(src()); near.observe(img); } else go(src ? src() : promise);
+  img.onerror = () => { if (src && tries++ < 4) setTimeout(() => go(src()), 800); };
   return img;
 }
 
 // ------------------------------------------------------------ Spezial-Sticker zeichnen
 const W = 341, H = 471;
 
-function loadEl(url) {
-  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+// Safari meldet ein Bild manchmal als geladen, zeichnet es aber noch leer. Darum: fertig dekodieren, kurz nachmessen, sonst neu laden.
+let probe = null;
+function painted(img) {
+  if (!probe) { probe = document.createElement('canvas'); probe.width = probe.height = 6; probe.x = probe.getContext('2d', { willReadFrequently: true }); }
+  const x = probe.x; x.clearRect(0, 0, 6, 6); x.drawImage(img, 0, 0, 6, 6); const d = x.getImageData(0, 0, 6, 6).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false;
+}
+export async function loadEl(url) {
+  for (let n = 0; ; n++) {
+    const i = new Image(), own = blobs.get(url), src = own ? URL.createObjectURL(own) : url; let bad = null;
+    await new Promise((res) => { i.onload = res; i.onerror = () => { bad = new Error('bild'); res(); }; i.src = src; });
+    if (!bad) { await i.decode().catch(() => 0); if (painted(i)) { if (own) setTimeout(() => URL.revokeObjectURL(src), 20000); return i; } }
+    if (own) URL.revokeObjectURL(src);
+    if (n >= 4) { if (bad) throw bad; return i; }
+    await new Promise((r) => setTimeout(r, 120 * (n + 1)));
+  }
 }
 
 function cover(ctx, img, x, y, w, h, sx = 0, sy = 0, sw = img.width, sh = img.height) {
@@ -97,7 +136,7 @@ function text(ctx, s, font, color, x, y, spacing = 0, shadow = true) {
 
 function canvasUrl(c, type = 'image/jpeg') {
   // WebP behält die Transparenz der Kartenform (Safari liefert dafür automatisch PNG)
-  return new Promise((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), type, 0.92));
+  return new Promise((res) => c.toBlob((b) => { freeCanvas(c); res(b && b.size > 900 ? urlFor(b) : null); }, type, 0.92));
 }
 
 // Quellen wie in der App (Specials.swift): Gold aus den normalen Fotos.
@@ -146,8 +185,8 @@ async function loadPath(path) {
 
 function specialUrl(id, meta) {
   const key = 'special:' + id;
-  if (!cache.has(key)) {
-    cache.set(key, (async () => {
+  {
+    return drawn(key, (async () => {
       const def = SPECIAL_SRC[id];
       if (!def) return null;
       const name = ((meta && (meta.full_name || meta.caption)) || '').toUpperCase();
@@ -214,9 +253,8 @@ function specialUrl(id, meta) {
         return null;
       }
       return c ? canvasUrl(c) : null;
-    })().catch(() => { cache.delete(key); return null; }));
+    }));
   }
-  return cache.get(key);
 }
 
 function canvas(w, h) {
@@ -1289,8 +1327,8 @@ export const teamArtDone = () => artReady.size >= 4;
 
 function teamUrl(id, meta) {
   const key = 'team:' + id;
-  if (!cache.has(key)) {
-    cache.set(key, (async () => {
+  {
+    return drawn(key, (async () => {
       if (meta && meta.has_image === false) return null;
       await Promise.all([fontsReady, teamArt('grizzlys-badge.png')]);
       const land = id === 301;
@@ -1306,9 +1344,8 @@ function teamUrl(id, meta) {
       const img = src && src.printed ? await loadPath(`stickers/${String(src.printed).padStart(3, '0')}.jpg`) : await loadPath(`rc2/${src && src.rc ? src.rc : id}.jpg`);
       if (!img) return null;
       return canvasUrl(drawTeamSticker(frame, id, meta, false, img, src && src.printed ? PRINTED_PHOTO : null));
-    })().catch(() => { cache.delete(key); return null; }));
+    }));
   }
-  return cache.get(key);
 }
 
 /** U18-/Herren-Sticker: genau der gedruckte U16-Schwerzi-Sticker (Rahmen, Pinsel, Wand, Schrift), mit dem

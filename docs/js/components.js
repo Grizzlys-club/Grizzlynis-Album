@@ -1,9 +1,10 @@
-import { h, modal, toast } from './ui.js?v=1798053443';
-import { S, meta, count, isPasted, onGoldPage, apply, errText, tierOf } from './store.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { stickerUrl, fill, pad3 } from './images.js?v=1798053443';
-import { holoCard } from './holo.js?v=1798053443';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo } from './data.js?v=1798053443';
+import { ico } from './icons.js?v=1798056759';
+import { h, modal, toast } from './ui.js?v=1798056759';
+import { S, meta, count, isPasted, onGoldPage, apply, errText, tierOf } from './store.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { stickerUrl, fill, pad3 } from './images.js?v=1798056759';
+import { holoCard } from './holo.js?v=1798056759';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo } from './data.js?v=1798056759';
 
 /** Rahmen für aufgewertete Sticker (1 Silber, 2 Diamant) */
 export const TIERS = ['', 'Silber', 'Diamant'];
@@ -21,7 +22,7 @@ export function stickerThumb(id, opts = {}) {
   if (owned && fxOf(id)) el.dataset.fx = fxOf(id);
   if (owned) {
     if (m.has_image === false) el.append(h('div.missing-img', {}, 'Bild folgt'));
-    else el.append(fill(h('img', opts.lazy ? { alt: '', loading: 'lazy' } : { alt: '' }), stickerUrl(id, m)));
+    else el.append(fill(h('img', opts.lazy ? { alt: '', loading: 'lazy' } : { alt: '' }), () => stickerUrl(id, m), true));
   } else {
     el.classList.add('empty');
     el.append(h('b', {}, eventNo(id) ? eventNo(id) : !isAlbum(id) ? '★' : pad3(dispNo(id))));
@@ -39,39 +40,25 @@ export const memberNo = (id) => 'GR-' + String(id || (S.profile && S.profile.id)
 export function showSticker(id) {
   const m = meta(id);
   modal((box, close) => {
-    box.style.width = 'min(720px, 100%)';
-    const wm = h('div.wm');
-    const who = memberNo();
-    for (let i = 0; i < 40; i++) wm.append(h('span', {}, 'GRIZZLYS · ' + who));
-    const big = stickerThumb(id, { number: false });
-    big.style.height = 'min(62vh, 440px)';
-    big.style.margin = '0 auto';
-    big.append(wm);
-    if (count(id) > 0) holoCard(big, fxOf(id));
-    const sec = sectionOf(id);
-    box.append(
-      h('div', { style: { display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' } },
-        big,
-        h('div', { style: { flex: '1', minWidth: '180px' } },
-          h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + dispNo(id - GOLDV) : eventNo(id) ? 'Event-Sticker ' + eventNo(id) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + dispNo(id)),
-          h('div.display', { style: { fontSize: '34px', margin: '6px 0' } }, count(id) > 0 ? m.caption : '???'),
-          h('div.muted', {}, sec >= 0 ? SECTIONS[sec].title : 'Spezialseite'),
-          h('div', { style: { marginTop: '14px' } }, count(id) === 0 ? 'Fehlt dir noch.' : count(id) === 1 ? 'Du hast ihn 1×.' : `Du hast ihn ${count(id)}× (${count(id) - 1} zum Tauschen).`),
-          isGoldV(id) && isPasted(id) ? h('button.btn.gold.small', { style: { marginTop: '14px', display: 'block' }, onclick: async () => {
-            const toPage = !onGoldPage(id);
-            try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${dispNo(id - GOLDV)}.`); close(); dispatchEvent(new Event('grz:album-refresh')); }
-            catch (e) { toast(errText(e)); }
-          } }, onGoldPage(id) ? `⇄ Über Nr. ${dispNo(id - GOLDV)} kleben` : '⇄ Auf die Gold-Seite verschieben') : null,
-          count(id) > 0 ? upBox(id, close) : null,
-          h('button.btn.ghost', { style: { marginTop: '14px' }, onclick: close }, 'Schliessen'))),
-    );
+    box.classList.add('st-view'); const wm = h('div.wm'), who = memberNo(), n = count(id), sec = sectionOf(id); for (let i = 0; i < 40; i++) wm.append(h('span', {}, 'GRIZZLYS · ' + who));
+    const big = stickerThumb(id, { number: false }); big.append(wm); if (n > 0) holoCard(big, fxOf(id));
+    box.append(h('button.st-x', { 'aria-label': 'Schliessen', onclick: close }, ico('cross')), h('div.st-pic' + (m.landscape ? '.land' : ''), {}, big),
+      h('div.st-inf', {}, h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + dispNo(id - GOLDV) : eventNo(id) ? 'Event-Sticker ' + eventNo(id) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + dispNo(id)),
+        h('div.display.st-t', {}, n > 0 ? m.caption : '???'), h('div.muted', {}, sec >= 0 ? SECTIONS[sec].title : 'Spezialseite'),
+        h('div', {}, n === 0 ? 'Fehlt dir noch.' : n === 1 ? 'Du hast ihn 1×.' : `Du hast ihn ${n}× (${n - 1} zum Tauschen).`),
+        isGoldV(id) && isPasted(id) ? h('button.btn.gold.small', { onclick: async () => {
+          const toPage = !onGoldPage(id);
+          try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${dispNo(id - GOLDV)}.`); close(); dispatchEvent(new Event('grz:album-refresh')); }
+          catch (e) { toast(errText(e)); }
+        } }, onGoldPage(id) ? `Über Nr. ${dispNo(id - GOLDV)} kleben` : 'Auf die Gold-Seite verschieben') : null,
+        n > 0 ? upBox(id, close) : null));
   });
 }
 
 /** Aufwerten und Vitrine im Sticker-Fenster */
 function upBox(id, close) {
   if (['oneofone', 'retired'].includes(meta(id).kind)) return null;
-  const t = tierOf(id), need = (S.state.up || [3, 6])[t], extra = count(id) - 1, L = () => import('./collect.js?v=1798053443');
+  const t = tierOf(id), need = (S.state.up || [3, 6])[t], extra = count(id) - 1, L = () => import('./collect.js?v=1798056759');
   return h('div.upbox', {}, h('div.up-steps', {}, ['Normal', 'Silber', 'Diamant'].map((n, i) => h('span' + (i <= t ? '.on' : '') + '.u' + i, {}, n))),
     t < 2 ? h('div', {}, h('div.up-bar', {}, h('i', { style: { width: Math.min(100, (extra / need) * 100) + '%' } })), h('small.muted', {}, extra >= need ? `${need} Doppelte ergeben ${TIERS[t + 1]}.` : `${extra} von ${need} Doppelten für ${TIERS[t + 1]}`)) : h('small.muted', {}, 'Höchste Stufe erreicht.'),
     h('div.up-act', {}, t < 2 ? h('button.btn.small', { disabled: extra < need, onclick: async () => { close(); (await L()).upgrade(id); } }, `Zu ${TIERS[t + 1]} aufwerten`) : null,
@@ -96,7 +83,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798053443';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798056759';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

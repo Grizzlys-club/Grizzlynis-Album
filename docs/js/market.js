@@ -1,13 +1,13 @@
 // Marktplatz: Doppelte für Grizzlys-Coins verkaufen, kaufen und ersteigern.
 // Reservieren, Bezahlen und Übergeben passiert nur auf dem Server – jeder Sticker wechselt genau einmal den Besitzer.
-import { h, clear, toast, sfx, buzz, confirmBox, guard, modal, sparks } from './ui.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { S, apply, meta, count, errText } from './store.js?v=1798053443';
-import { stickerThumb, header, firstTip } from './components.js?v=1798053443';
-import { holoCard } from './holo.js?v=1798053443';
-import { quickPrice, quickList } from './earn.js?v=1798053443';
-import { fxOf, SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE } from './data.js?v=1798053443';
-import { ico } from './icons.js?v=1798053443';
+import { h, clear, toast, sfx, buzz, confirmBox, guard, modal, sparks } from './ui.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { S, apply, meta, count, errText } from './store.js?v=1798056759';
+import { stickerThumb, header, firstTip } from './components.js?v=1798056759';
+import { holoCard } from './holo.js?v=1798056759';
+import { quickPrice, quickList } from './earn.js?v=1798056759';
+import { fxOf, SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE } from './data.js?v=1798056759';
+import { ico } from './icons.js?v=1798056759';
 
 export const label = (id) => isGoldV(id) ? `Gold ${dispNo(id - GOLDV)}` : eventNo(id) ? eventNo(id) : isAlbum(id) ? `Nr. ${dispNo(id)}` : 'Spezial';
 const nm = (id) => meta(id).caption || (isGoldV(id) ? meta(id - GOLDV).caption : '') || 'Sticker';
@@ -78,7 +78,7 @@ export function marketScreen(nav) {
   /** Verkaufstheke: Sticker im Rampenlicht, drei Wege, Preis mit Vorschlägen, dann knallt das Preisschild drauf */
   async function sell(id, all = [id]) {
     let prices = []; try { prices = await rpc('market_prices', { p_sticker: id }); } catch { /* */ }
-    const clampP = (n) => Math.max(d.min, Math.min(d.max, Math.round(n))), avg = prices.length ? prices.slice(-8).reduce((a, x) => a + x.price, 0) / Math.min(8, prices.length) : null, fair = clampP(avg || { gold: 300, holo: 250, legend: 500, event: 150, camp: 120 }[rar(id)] || 40), qp = quickPrice(id), full = d.open.filter((l) => l.mine).length >= d.limit || !d.on, can = qp > 0 && (S.state.quickLeft ?? 1) > 0;
+    const clampP = (n) => Math.max(d.min, Math.min(d.max, Math.round(n))), avg = prices.length ? prices.slice(-8).reduce((a, x) => a + x.price, 0) / Math.min(8, prices.length) : null, fair = clampP(avg || { gold: 90, holo: 70, legend: 150, event: 40, camp: 35 }[rar(id)] || 12), qp = quickPrice(id), full = d.open.filter((l) => l.mine).length >= d.limit || !d.on, can = qp > 0 && (S.state.quickLeft ?? 1) > 0;
     let mode = full ? 'sofort' : 'fix', hours = 24, price = fair, done = false;
     const ov = h('div.ms', { role: 'dialog', 'aria-label': `${nm(id)} verkaufen` }), close = () => { ov.remove(); document.removeEventListener('keydown', esc); }, esc = (e) => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', esc);
     const thumb = HOLO(stickerThumb(id, { forceShow: true, height: big(id, 330) }), id), tag = h('div.ms-tag', {}, h('b'), h('small', {}, 'COINS')), stage = h('div.ms-stage', {}, h('div.ms-light'), h('div.ms-card' + (meta(id).landscape ? '.land' : ''), {}, thumb, tag), h('div.ms-name', {}, h('b', {}, nm(id)), h('span', {}, `${label(id)} · ${count(id) - 1}× übrig`)));

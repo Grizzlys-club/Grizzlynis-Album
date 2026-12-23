@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798053443';
-import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798053443';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798053443';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798053443';
-import { rpc } from './sb.js?v=1798053443';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798053443';
-import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798053443';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798056759';
+import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798056759';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798056759';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798056759';
+import { rpc } from './sb.js?v=1798056759';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798056759';
+import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798056759';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -19,7 +19,7 @@ function buildSpread(i) {
   if (isDrawnPage(sp.kind)) {
     el.append(specialBg(sp));
   } else {
-    el.append(fill(h('img.bg', { alt: '' }), spreadUrl(sp.image)));
+    el.append(fill(h('img.bg', { alt: '' }), () => spreadUrl(sp.image)));
   }
   el.append(h('div.gutter'));
   for (const [id, x, y, w, hh] of sp.slots) {
@@ -34,7 +34,7 @@ function buildSpread(i) {
       const m = meta(id);
       if (isHolo(id) || isGoldV(id)) slot.classList.add('holo-over');
       if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
-      else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
+      else slot.append(fill(h('img.stk-img', { alt: '' }), () => stickerUrl(id, m)));
       if (isShiny(m.kind)) slot.classList.add('shiny');
       if (fxOf(id)) slot.dataset.fx = fxOf(id);
       if (tierOf(id)) slot.append(tierMark(tierOf(id)));
@@ -60,7 +60,7 @@ function goldPageSlots() {
       slot.append(h('img', { src: 'icons/icon-192.png', alt: '' }), h('span', {}, 'GRIZZLYS'));
     } else if (isPasted(id)) {
       const m = meta(id);
-      slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
+      slot.append(fill(h('img.stk-img', { alt: '' }), () => stickerUrl(id, m)));
       slot.classList.add('shiny'); slot.dataset.fx = 'gold';
       slot.style.pointerEvents = 'auto';
       slot.addEventListener('click', (e) => { e.stopPropagation(); showSticker(id); });
@@ -92,13 +92,13 @@ function askGoldPlace(id) {
 
 /** Hintergrund der Spezialseite inkl. leerer Felder (wie in der App), als Bild.
  *  Fertig gezeichnete Seiten werden zwischengespeichert: beim Blättern wird nur noch kopiert (kein Ruckeln). */
-const pageCache = new Map();
+const pageCache = { m: new Map(), get(k) { const v = this.m.get(k); if (v) { this.m.delete(k); this.m.set(k, v); } return v; }, set(k, v) { this.m.set(k, v); while (this.m.size > 5) { const [o, c] = this.m.entries().next().value; this.m.delete(o); c.width = c.height = 0; } } };   // höchstens 5 Seiten: iPhones haben wenig Leinwand-Speicher
 function specialBg(sp) {
-  const Wd = 1600, Hd = Math.round(1600 / SPREAD_ASPECT);
+  const Wd = Math.max(1000, Math.min(1600, Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)))), Hd = Math.round(Wd / SPREAD_ASPECT);
   const c = h('canvas.bg', { width: Wd, height: Hd });
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
   const ctx = c.getContext('2d');
-  const key = sp.kind + '|' + sp.slots.length + '|' + S.meta.size;
+  const key = sp.kind + '|' + sp.slots.length + '|' + S.meta.size + '|' + Wd;
   const done = pageCache.get(key);
   if (done) { ctx.drawImage(done, 0, 0); return c; }
   const u = Hd / 340;
@@ -167,7 +167,7 @@ export function albumScreen(nav) {
   function show(map) { for (const [i, o] of ready) { const c = map.get(i); o.el.classList.toggle('off', c === undefined); o.el.classList.toggle('clip-left', c === 'clip-left'); o.el.classList.toggle('clip-right', c === 'clip-right'); } }
   function renderBase() {
     page(cur); show(new Map([[cur, '']]));
-    for (const [i, o] of ready) if (Math.abs(i - cur) > 2) { o.el.remove(); ready.delete(i); }
+    for (const [i, o] of ready) if (Math.abs(i - cur) > 2) { o.el.querySelectorAll('canvas').forEach((c) => { c.width = c.height = 0; }); o.el.remove(); ready.delete(i); }
   }
 
   function renderSides() {
@@ -189,7 +189,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1798053443').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1798056759').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];
@@ -445,7 +445,7 @@ export function albumScreen(nav) {
     const m = meta(id);
     slot.classList.remove('pending');
     if (m.has_image === false) slot.append(h('div.missing-img', {}, 'Bild folgt'));
-    else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
+    else slot.append(fill(h('img.stk-img', { alt: '' }), () => stickerUrl(id, m)));
     if (isShiny(m.kind)) slot.classList.add('shiny');
     if (fxOf(id)) slot.dataset.fx = fxOf(id);
     slot.style.pointerEvents = 'auto'; slot.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() - lastDrag > 350) showSticker(id); });

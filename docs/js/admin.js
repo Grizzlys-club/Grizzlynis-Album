@@ -1,15 +1,15 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798053443';
-import { rpc, uploadImage, listImages } from './sb.js?v=1798053443';
-import { errText } from './store.js?v=1798053443';
-import { header } from './components.js?v=1798053443';
-import { clearImages } from './images.js?v=1798053443';
-import { statsPanel, eventsPanel } from './social.js?v=1798053443';
-import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798053443';
-import { ico } from './icons.js?v=1798053443';
-import { giftsPanel, overviewPanel } from './admingifts.js?v=1798053443';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798056759';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798056759';
+import { errText } from './store.js?v=1798056759';
+import { header } from './components.js?v=1798056759';
+import { clearImages } from './images.js?v=1798056759';
+import { statsPanel, eventsPanel } from './social.js?v=1798056759';
+import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798056759';
+import { ico } from './icons.js?v=1798056759';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798056759';
 
-const P2 = { play: (b) => import('./admin3.js?v=1798053443').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
+const P2 = { play: (b) => import('./admin3.js?v=1798056759').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
 

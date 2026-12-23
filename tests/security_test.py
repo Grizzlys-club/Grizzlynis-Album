@@ -472,7 +472,7 @@ expect("Shop: Gold-Design kaufen", True, "select (public.shop_buy('theme:gold')-
 expect("Shop: nicht doppelt kaufen", False, "select public.shop_buy('theme:gold');", role="authenticated", sub=carol)
 expect("Shop: Ungekauftes nicht anziehen", False, "select public.shop_equip('cover', 'cover:holo');", role="authenticated", sub=carol)
 expect("Shop: Gekauftes anziehen", True, "select public.shop_equip('theme', 'theme:gold')->'equip'->>'theme' = 'theme:gold';", role="authenticated", sub=carol)
-expect("Shop: Päckli kaufen", True, "select (public.shop_buy('item:paeckli')->>'coins')::int = 850;", role="authenticated", sub=carol)
+run("update public.shop_items set active=true where id='item:paeckli'"); expect("Shop: Päckli kaufen", True, "select (public.shop_buy('item:paeckli')->>'coins')::int = 850;", role="authenticated", sub=carol)
 expect("anon: Shop", False, "select public.shop_buy('item:paeckli');", role="anon")
 expect("Kind (wartend): Shop", False, "select public.shop_buy('item:paeckli');", role="authenticated", sub=bob)
 run(f"update public.user_state set bonus_xp = bonus_xp + 100 where user_id = '{carol}';")
