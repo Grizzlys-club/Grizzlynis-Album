@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798016527';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798016527';
+import { rpc, select } from './sb.js?v=1798016964';
+import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798016964';
 
 export const S = {
   profile: null,
@@ -20,7 +20,7 @@ export function apply(st) {
   if (s.stickers) {
     S.counts = new Map(s.stickers.map(([id, c, p, g]) => [id, { c, p, g: !!g }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins']) {
     if (k in s) S.state[k] = s[k];
   }
   emit();
@@ -44,8 +44,8 @@ const slotPasted = (id) => isPasted(id) || (isPasted(id + GOLDV) && !onGoldPage(
 const slotHave = (id) => count(id) > 0 || count(id + GOLDV) > 0;
 export function pastedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotPasted(id)) n++; return n; }
 export function collectedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotHave(id)) n++; return n; }
-/** Sticker, die noch eingeklebt werden können (Eventkarten kommen in die Galerie, nicht ins Album). */
-export function trayIds() { return [...S.counts].filter(([id, v]) => v.c > 0 && !v.p && meta(id).kind !== 'event' && meta(id).kind !== 'retired').map(([id]) => id).sort((a, b) => a - b); }
+/** Sticker, die noch eingeklebt werden können (Event-Sticker haben eigene Seiten und zählen nicht zu den 100 %). */
+export function trayIds() { return [...S.counts].filter(([id, v]) => v.c > 0 && !v.p && meta(id).kind !== 'retired').map(([id]) => id).sort((a, b) => a - b); }
 export function duplicates() { return [...S.counts].filter(([id, v]) => isAlbum(id) && v.c > 1).map(([id, v]) => ({ id, extra: v.c - 1 })); }
 /** Alle Felder, für die man noch keinen Sticker hat (Teams, Camp, Gold-Seite, Legenden). */
 export function missing() { return FIELD_IDS.filter((i) => isAlbum(i) ? !slotHave(i) : count(i) === 0); }
@@ -111,6 +111,9 @@ export async function paste(ids) {
 
 // Fehlermeldungen der Datenbank verstaendlich machen
 const MSG = {
+  tuer_verpasst: 'Dieses Türchen war nur an seinem Tag offen.', team_fehlt: 'Bitte wähle deine Mannschaft.', name_ungueltig: 'Bitte gib deinen Vor- und Nachnamen ein.', schon_vollstaendig: 'Deine Angaben sind schon vollständig.',
+  shop_zu: 'Der Shop ist gerade geschlossen.', markt_zu: 'Der Marktplatz ist gerade geschlossen.', preis_ungueltig: 'Dieser Preis ist nicht erlaubt.', nicht_handelbar: 'Diesen Sticker kann man nicht verkaufen.', zu_viele_angebote: 'Du hast schon das Maximum an offenen Angeboten.',
+  angebot_weg: 'Dieses Angebot gibt es nicht mehr.', eigenes_angebot: 'Das ist dein eigenes Angebot.', zu_oft_gleiche_person: 'Heute schon 5 Geschäfte mit dieser Person. Morgen geht es wieder.', schon_vorne: 'Du bist schon Höchstbietender.', gebot_zu_tief: 'Dein Gebot ist zu tief.', gebot_vorhanden: 'Es gibt schon ein Gebot – jetzt kann man nicht mehr zurückziehen.', kein_spiel: 'Dieses Spiel ist schon abgerechnet.', ungueltig: 'Das geht so nicht.',
   zu_wenig_coins: 'Dafür hast du noch zu wenig Grizzly-Coins.', schon_gekauft: 'Das hast du schon gekauft.', nicht_gekauft: 'Das musst du zuerst kaufen.',
   kein_mega_dreh: 'Du hast keinen Mega-Dreh mehr.', genau_5: 'Wähle genau 5 doppelte Sticker.', keine_doppelten: 'Du brauchst diese Sticker doppelt (einer bleibt immer).',
   sticker_ungueltig: 'Dieser Sticker geht nicht.', anzahl_ungueltig: 'Diese Anzahl geht nicht.', art_ungueltig: 'Unbekanntes Geschenk.',
@@ -158,4 +161,4 @@ export function errText(e) {
 }
 
 /** Eventkarten in der Galerie (zählen nicht fürs Album). */
-export const eventCardCount = () => ALL_EVENT_IDS.filter((id) => (S.counts.get(id) || 0) > 0 && meta(id).kind === 'event').length;
+export const eventCardCount = () => ALL_EVENT_IDS.filter((id) => count(id) > 0 && meta(id).kind === 'event').length;

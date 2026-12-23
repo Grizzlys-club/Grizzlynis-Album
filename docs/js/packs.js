@@ -1,14 +1,16 @@
 // Paeckli oeffnen: Aufreissen mit Blitz und Wackeln, dann jede Karte einzeln enthuellen.
-import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798016527';
-import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798016527';
-import { rpc } from './sb.js?v=1798016527';
-import { stickerUrl, fill } from './images.js?v=1798016527';
-import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798016527';
-import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798016527';
-import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798016527';
+import { h, clear, sfx, buzz, sparks, flash, sleep, toast, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798016964';
+import { S, meta, count, apply, pastedCount, fieldCount, FIELD_TOTAL, errText } from './store.js?v=1798016964';
+import { rpc } from './sb.js?v=1798016964';
+import { stickerUrl, fill } from './images.js?v=1798016964';
+import { stickerThumb, packArt, rewardTheme, tvBackground, header } from './components.js?v=1798016964';
+import { isShiny, TOTAL, SECTIONS, sectionOf, fxOf, isAlbum, dispNo } from './data.js?v=1798016964';
+import { peekReward, takeReward, rewardCount } from './rewardq.js?v=1798016964';
 import { openPack3d, packStill, warmPack } from './pack3d.js?v=1798015543';
-import { duck } from './music.js?v=1798016527';
-import { SHOP_PACKFX } from './shop.js?v=1798016527';
+import { holoCard } from './holo.js?v=1798016964';
+import { walkStage } from './walkstage.js?v=1798016964';
+import { duck } from './music.js?v=1798016964';
+import { SHOP_PACKFX } from './shop.js?v=1798016964';
 
 export function packsScreen(nav, opts = {}) {
   const root = h('div.screen.packs-screen');
@@ -152,7 +154,7 @@ export function packsScreen(nav, opts = {}) {
         h('div.cb-logo', {}, h('img', { alt: '', src: 'icons/icon-512.png' })),
         h('div.cb-txt.display', {}, 'GRIZZLYS'));
       const front = h('div.side.front' + (isShiny(m.kind) ? '.shiny' : ''));
-      if (fxOf(card.id)) front.dataset.fx = fxOf(card.id);
+      if (fxOf(card.id)) { front.dataset.fx = fxOf(card.id); holoCard(front, fxOf(card.id)); }
       if (m.has_image === false) front.append(h('div.missing-img', {}, 'Bild folgt'));
       else front.append(fill(h('img', { alt: '' }), stickerUrl(card.id, m)));
       const stamp = h('div.stamp.display.' + (!isAlbum(card.id) ? 'spe' : card.isNew ? 'neu' : 'dop'), {},
@@ -218,9 +220,9 @@ export function packsScreen(nav, opts = {}) {
     if (many) cards = [...cards].sort((a, b) => (isAlbum(a.id) - isAlbum(b.id)) || (b.isNew - a.isNew));
     const fan = h(many ? 'div.fan.many' : 'div.fan', {}, cards.map((c, k) => {
       const t = stickerThumb(c.id, { forceShow: true });
-      if (many) { if (c.isNew) t.classList.add('isnew'); t.addEventListener('click', () => import('./components.js?v=1798016527').then((m) => m.showSticker(c.id))); return t; }
+      if (many) { if (c.isNew) t.classList.add('isnew'); t.addEventListener('click', () => import('./components.js?v=1798016964').then((m) => m.showSticker(c.id))); return t; }
       t.style.transform = `rotate(${(k - (cards.length - 1) / 2) * 7}deg) translateY(${Math.abs(k - 2) * 10}px)`;
-      t.addEventListener('click', () => import('./components.js?v=1798016527').then((m) => m.showSticker(c.id)));
+      t.addEventListener('click', () => import('./components.js?v=1798016964').then((m) => m.showSticker(c.id)));
       return t;
     }));
     const pct = Math.round((fieldCount() / FIELD_TOTAL) * 100);
@@ -254,13 +256,13 @@ export function walkout(id, m) {
       legend: ['#ff7a1a', 'LEGENDE!', 'Eine Grizzlys-Legende · mega selten'],
       oneofone: ['#bfe6ff', 'ULTRA-STICKER!', 'Etwa 1 von 2000 Päckli – oder mit Glück im Mega-Glücksrad'],
       camp: ['#ff8a1f', 'TRAININGSCAMP!', 'Ein Moment aus dem Trainingscamp 2026'],
-      event: ['#ffffff', 'EVENTKARTE!', 'Kommt in deine Event-Galerie · gibt es nur während des Events'],
+      event: ['#ffffff', 'EVENT-STICKER!', 'Kommt auf die Event-Seite im Album · gibt es nur während des Events'],
     }[m.kind] || ['#ffcc4d', 'SPEZIAL!', 'Spezial-Sticker'];
     const [color, head, subline] = K;
     const gold = m.kind === 'gold' || m.kind === 'goldv';
     const img = fill(h('img', { alt: '' }), stickerUrl(id, m));
     const card = h('div.wo-card' + (m.landscape ? '.land' : ''), { style: { '--c': color } }, img, h('div.wo-foil'));
-    if (fxOf(id)) card.dataset.fx = fxOf(id);
+    if (fxOf(id)) { card.dataset.fx = fxOf(id); holoCard(card, fxOf(id)); }
     const txt = h('div.wo-txt', {},
       h('div.wo-title', { style: { color, textShadow: `0 0 24px ${color}` } }, head),
       h('div.wo-name', {}, m.full_name || m.caption),
@@ -268,12 +270,13 @@ export function walkout(id, m) {
       h('div.wo-tap', {}, 'Tippen zum Weitermachen'));
     const ov = h('div.walkout' + (m.kind === 'oneofone' ? '.ultra' : ''), { style: { '--c': color } }, h('div.wo-rays'), h('div.wo-row', {}, card, txt));
     document.body.append(ov);
+    const show = walkStage(ov, color, m.kind); 
     sfx('legend');
     for (let n = 0; n < 6; n++) setTimeout(() => buzz(15 + n * 8), n * 220);
     requestAnimationFrame(() => ov.classList.add('s1'));
     let ready = false;
     setTimeout(() => {
-      ov.classList.add('s2');
+      ov.classList.add('s2'); show.hit();
       const r = card.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       sparks(cx, cy, { count: 90, power: 15, colors: [color, '#fff', gold ? '#fff3c4' : '#ff5c9e'] });
@@ -284,7 +287,7 @@ export function walkout(id, m) {
     ov.addEventListener('click', () => {
       if (!ready) return;
       ov.classList.add('out');
-      setTimeout(() => { ov.remove(); done(); }, 260);
+      setTimeout(() => { show.stop(); ov.remove(); done(); }, 260);
     });
   });
 }

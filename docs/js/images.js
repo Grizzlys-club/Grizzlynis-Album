@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1798016527';
-import { BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798016527';
-import { drawCard, drawCamp } from './cards.js?v=1798016527';
+import { downloadImage } from './sb.js?v=1798016964';
+import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798016964';
+import { drawCard, drawCamp } from './cards.js?v=1798016964';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -121,13 +121,8 @@ const SPECIAL_SRC = {
   196: { kind: 'legend', src: 'specials/legend_nicola.jpg' },
   197: { kind: 'legend', src: 'specials/legend_joel.jpg' },
   198: { kind: 'legend', src: 'specials/legend_paul.jpg' },
-  180: { kind: 'event', ev: 'weihnachten', n: 0 }, 181: { kind: 'event', ev: 'weihnachten', n: 1, team: 151 }, 182: { kind: 'event', ev: 'weihnachten', n: 2 },
-  183: { kind: 'event', ev: 'ostern', n: 0 }, 184: { kind: 'event', ev: 'ostern', n: 1, team: 150 }, 185: { kind: 'event', ev: 'ostern', n: 2 },
-  200: { kind: 'event', ev: 'fasnacht', n: 0 }, 201: { kind: 'event', ev: 'fasnacht', n: 1, team: 150 }, 202: { kind: 'event', ev: 'fasnacht', n: 2 },
-  203: { kind: 'event', ev: 'turnier', n: 0 }, 204: { kind: 'event', ev: 'turnier', n: 1, team: 151 }, 205: { kind: 'event', ev: 'turnier', n: 2 },
-  206: { kind: 'event', ev: 'sommer', n: 0 }, 207: { kind: 'event', ev: 'sommer', n: 1, team: 150 }, 208: { kind: 'event', ev: 'sommer', n: 2 },
 };
-for (const [ev, list] of Object.entries(EVENT_PLAYERS)) list.forEach(([id, base], i) => { SPECIAL_SRC[id] = { kind: 'evplayer', ev, base, n: i + 1, of: list.length, src: `stickers/${String(base).padStart(3, '0')}.jpg` }; });
+for (const [ev, list] of Object.entries(EVENT_IDS)) for (const id of list) SPECIAL_SRC[id] = { kind: 'event', ev };
 CAMP_IDS.forEach((id, i) => { SPECIAL_SRC[id] = { kind: 'camp', n: i + 1, src: `camp/${id}.jpg` }; });
 for (const [h, b] of Object.entries(HOLO_BASE)) SPECIAL_SRC[h] = { kind: 'holo', src: `stickers/${String(b).padStart(3, '0')}.jpg`, base: b };
 // Gold-Varianten: aus dem normalen Foto (gedrucktes Album) bzw. dem RudelCheck-Porträt (U18/Herren)
@@ -158,7 +153,7 @@ function specialUrl(id, meta) {
       const name = ((meta && (meta.full_name || meta.caption)) || '').toUpperCase();
       let c;
       // Neues Design: freigestellte Person in eigener Welt (falls der Freisteller schon da ist)
-      const NEW = { gold: 'gold', legend: 'legend', oneofone: 'ultra', evplayer: def.ev };
+      const NEW = { gold: 'gold', legend: 'legend', oneofone: 'ultra', };
       if (NEW[def.kind]) {
         const cut = await loadPath(`cut/${id}.webp`);
         if (cut) {
@@ -208,12 +203,11 @@ function specialUrl(id, meta) {
         const base = await loadPath(def.src);
         if (!base) return null;
         c = drawOneOfOne(base, def, name);
-      } else if (def.kind === 'evplayer') {
-        const base = await loadPath(def.src);
-        if (!base) return null;
-        c = drawEventPlayer(base, def, name);
       } else if (def.kind === 'event') {
-        c = await drawEvent(def, (meta && meta.caption) || '');
+        await fontsReady;
+        const pic = await loadEl(`events/${id}.webp`).catch(() => null);
+        if (!pic) return null;
+        c = drawEventSticker(pic, id, meta, def.ev);
       } else {
         return null;
       }
@@ -1184,21 +1178,33 @@ export function drawEventSpread(ev, ctx, Wd, Hd) {
   ctx.globalAlpha = 1;
   // Titel links
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  ctx.font = `italic 900 ${Math.round(28 * u)}px "Arial Narrow", ${SYS}`;
+  ctx.font = `800 ${Math.round(40 * u)}px GrzCond, "Arial Narrow", ${SYS}`;
   ctx.shadowColor = e.glow; ctx.shadowBlur = 14 * u; ctx.fillStyle = ev === 'ostern' ? '#2f7a45' : '#fff';
-  ctx.fillText(EVENT_TITLES[ev].toUpperCase(), half / 2, 44 * u);
+  ctx.fillText(EVENT_TITLES[ev].toUpperCase(), half / 2, 40 * u);
   ctx.shadowColor = 'transparent';
   ctx.font = `800 ${Math.round(8.5 * u)}px ${SYS}`; ctx.fillStyle = ev === 'ostern' ? '#2f7a45' : 'rgba(255,255,255,.85)';
-  ctx.fillText('Nur während des Events in den Päckli', half / 2, 80 * u);
+  ctx.fillText('Nur während des Events zu finden', half / 2, 86 * u);
   ctx.font = `800 ${Math.round(7 * u)}px ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${2 * u}px`;
-  ctx.fillText(`${EVENT_IDS[ev].length} STICKER ZUM SAMMELN`, half / 2, 96 * u);
+  ctx.fillText(`${EVENT_IDS[ev].length} STICKER ZUM SAMMELN`, half / 2, 102 * u);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  // Titel rechts
-  ctx.font = `italic 900 ${Math.round(13 * u)}px "Arial Narrow", ${SYS}`; ctx.fillStyle = ev === 'ostern' ? '#2f7a45' : e.accent;
-  ctx.fillText('★ SPIELER-EDITION ★', half * 1.5, (EVENT_PLAYERS[ev].length > 6 ? 9 : 38) * u);
   // Falz-Schatten
   g = ctx.createLinearGradient(half - 14 * u, 0, half + 14 * u, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(half - 14 * u, 0, 28 * u, Hd);
+}
+
+/** Event-Sticker: 3D-Motiv randlos, Namensfeld und Schrift wie bei den gedruckten Stickern */
+const EV_COL = { weihnachten: ['#b3121f', '#5f0a12'], fasnacht: ['#6b2bd1', '#33106e'], ostern: ['#2f9e57', '#14532c'], sommer: ['#0c86b8', '#07415a'] };
+function drawEventSticker(pic, id, meta, ev) {
+  const [c, ctx] = canvas(W, H), [A, B] = EV_COL[ev];
+  cover(ctx, pic, 0, 0, W, 396);
+  const g = ctx.createLinearGradient(0, 374, W, H); g.addColorStop(0, A); g.addColorStop(1, B);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 392); ctx.lineTo(W, 370); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.moveTo(0, 389); ctx.lineTo(W, 367); ctx.lineTo(W, 371); ctx.lineTo(0, 393); ctx.closePath(); ctx.fill();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
+  const name = ((meta && meta.caption) || '').toUpperCase(); let px = 38; ctx.font = `800 ${px}px GrzCond, ${SYS}`; while (px > 16 && ctx.measureText(name).width > W - 40) { px--; ctx.font = `800 ${px}px GrzCond, ${SYS}`; }
+  ctx.fillText(name, 20, 430); ctx.font = `600 17px GrzCond, ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`${EVENT_TITLES[ev].toUpperCase()} 2026/27`, 20, 453); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.fillStyle = '#fff'; rr(ctx, 292, 16, 34, 36, 4.5); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#0b0b0b'; ctx.stroke(); ctx.fillStyle = '#0b0b0b'; ctx.textAlign = 'center'; ctx.font = `800 24px GrzCond, ${SYS}`; ctx.fillText(eventNo(id), 309, 42.5);
+  return c;
 }
 
 /** Leeres Feld auf den Extra-Seiten */
@@ -1227,7 +1233,7 @@ export function drawPageBg(kind, ctx, Wd, Hd) {
 }
 /** Leeres Feld auf einer gezeichneten Albumseite. */
 export function drawPageEmpty(pageKind, m, X, Y, SW, SH, u) {
-  if (String(pageKind).startsWith('team:')) return (ctx) => drawTeamEmpty(ctx, m, X, Y, SW, SH, u);
+  if (String(pageKind).startsWith('team:') || String(pageKind).startsWith('ev:')) return (ctx) => drawTeamEmpty(ctx, m, X, Y, SW, SH, u);
   return (ctx) => (pageKind === 'special' ? drawSpecialEmpty(ctx, m.kind, m.caption, X, Y, SW, SH, u) : drawExtraEmpty(ctx, m.kind, m.caption, X, Y, SW, SH, u));
 }
 
@@ -1419,7 +1425,7 @@ function drawTeamEmpty(ctx, m, X, Y, SW, SH, u) {
   // grosse Nummer: weiss mit oranger Kontur
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let fs = 146 * k;
-  const num = String(dispNo(m.id)), nf = (p) => `400 ${p}px GrzNum, GrzCond, "Arial Narrow", ${SYS}`;
+  const num = eventNo(m.id) || String(dispNo(m.id)), nf = (p) => `400 ${p}px GrzNum, GrzCond, "Arial Narrow", ${SYS}`;
   ctx.font = nf(fs); if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
   while (fs > 10 && ctx.measureText(num).width * 0.9 > SW * (SW > SH ? 0.46 : 0.64)) { fs -= 1; ctx.font = nf(fs); }
   const ny = Y + (SH - barH) * 0.44 + fs * 0.35; ctx.textBaseline = 'alphabetic';

@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798016527';
-import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798016527';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1798016527';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798016527';
-import { rpc } from './sb.js?v=1798016527';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798016527';
-import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1798016527';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798016964';
+import { SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798016964';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply } from './store.js?v=1798016964';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798016964';
+import { rpc } from './sb.js?v=1798016964';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798016964';
+import { stickerThumb, showSticker, progressRing, firstTip } from './components.js?v=1798016964';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -183,7 +183,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1798016527').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1798016964').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];
@@ -237,7 +237,7 @@ export function albumScreen(nav) {
     preload(cur, bw); preload(cur + 1, bw); preload(cur - 1, bw);
   }
 
-  async function flip(dir, ms = 650) {
+  async function flip(dir, ms = 820) {
     const target = cur + dir;
     if (busy || target < 0 || target >= SPREADS.length) return;
     busy = true;
@@ -419,17 +419,20 @@ export function albumScreen(nav) {
     return book.querySelector(`.slot[data-id="${id}"]`);
   }
 
-  async function fly(id, fromEl, slot, ms = 520) {
+  async function fly(id, fromEl, slot, ms = 640) {
     const r0 = fromEl.getBoundingClientRect();
     const r1 = slot.getBoundingClientRect();
     const url = await stickerUrl(id, meta(id));
     const img = h('img.flyer', { src: url || '', style: { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' } });
     document.body.append(img);
+    const dx = r1.left - r0.left, dy = r1.top - r0.top, sx = r1.width / r0.width, sy = r1.height / r0.height;
+    sfx('papier', 0.5);
     await img.animate([
-      { transform: 'translate(0,0) rotate(-8deg) scale(1)' },
-      { transform: `translate(${(r1.left - r0.left) * 0.5}px, ${(r1.top - r0.top) * 0.5 - 60}px) rotate(6deg) scale(1.25)`, offset: 0.55 },
-      { transform: `translate(${r1.left - r0.left}px, ${r1.top - r0.top}px) scale(${r1.width / r0.width}, ${r1.height / r0.height})` },
-    ], { duration: ms, easing: 'cubic-bezier(.3,.1,.3,1)' }).finished;
+      { transform: 'perspective(900px) translate(0,0) rotate(-8deg) scale(1)', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.4))' },
+      { transform: `perspective(900px) translate(${dx * 0.55}px, ${dy * 0.55 - 70}px) rotate(5deg) rotateX(18deg) scale(${(1 + sx) / 2 * 1.25})`, filter: 'drop-shadow(0 34px 26px rgba(0,0,0,.45))', offset: 0.5 },
+      { transform: `perspective(900px) translate(${dx}px, ${dy - 8}px) rotateX(-34deg) scale(${sx * 1.06}, ${sy * 1.06})`, filter: 'drop-shadow(0 14px 12px rgba(0,0,0,.5))', offset: 0.82 },
+      { transform: `perspective(900px) translate(${dx}px, ${dy}px) rotateX(0) scale(${sx}, ${sy})`, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.4))' },
+    ], { duration: ms, easing: 'cubic-bezier(.35,.05,.35,1)' }).finished;
     img.remove();
   }
 
@@ -441,6 +444,7 @@ export function albumScreen(nav) {
     if (isShiny(m.kind)) slot.classList.add('shiny');
     if (fxOf(id)) slot.dataset.fx = fxOf(id);
     slot.classList.add('hit');
+    slot.append(h('i.press')); setTimeout(() => { const p = slot.querySelector('.press'); if (p) p.remove(); }, 900);
     if (sound) { sfx('paste', 0.7); buzz(15); }
   }
 

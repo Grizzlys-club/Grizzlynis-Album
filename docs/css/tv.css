@@ -1203,3 +1203,27 @@ html[data-cover="holo"] .book { box-shadow: 0 0 0 5px transparent, 0 30px 70px r
 .g-sec { margin: 4px 2px -4px; font-size: 12px; }
 .puz-box { width: min(460px, 94vw); display: grid; gap: 10px; justify-items: center; max-height: 96vh; } .puz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; height: min(62vh, 480px); aspect-ratio: 341 / 471; transition: gap .3s; } .puz.done { gap: 0; box-shadow: 0 0 40px var(--orange); }
 .puz-t { background-size: 300% 400%; border-radius: 4px; padding: 0; transition: transform .12s, box-shadow .12s; } .puz-t.on { transform: scale(.92); box-shadow: 0 0 0 3px var(--lime); z-index: 1; } .puz-t.ok { box-shadow: inset 0 0 0 1px rgba(199,242,84,.7); }
+
+/* ================= Hologramm-Karten ================= */
+.hc { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: flat; will-change: transform; }
+.cardback ~ .hc, .flip .hc { transform: rotateY(180deg) perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.wo-card.hc { transform: none; }
+.hc-foil, .hc-spark, .hc-glare { position: absolute; inset: 0; pointer-events: none; z-index: 3; border-radius: inherit; }
+.hc[data-foil]::before, .hc[data-foil]::after { opacity: 0 !important; animation: none !important; }
+.hc-foil { mix-blend-mode: color-dodge; opacity: calc(.28 + var(--hd, 0) * .3); }
+.hc-spark { mix-blend-mode: color-dodge; opacity: .55; background: radial-gradient(circle, #fff 0 .6px, transparent 1.3px) 0 0 / 11px 13px, radial-gradient(circle, #ffe9b8 0 .7px, transparent 1.5px) 5px 6px / 17px 19px; -webkit-mask: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), #000 0, transparent 46%); mask: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), #000 0, transparent 46%); }
+.hc-glare { mix-blend-mode: soft-light; background: radial-gradient(farthest-corner circle at var(--hx, 50%) var(--hy, 50%), rgba(255,255,255,.95) 0, rgba(255,255,255,.35) 22%, rgba(0,0,0,.45) 95%); opacity: .75; }
+[data-foil="regen"] .hc-foil { background: repeating-linear-gradient(118deg, #ff3d7a 0 6%, #ffd23d 9%, #5dff9e 14%, #3dd6ff 20%, #9a6bff 26%, #ff3d7a 32%) var(--hx, 50%) var(--hy, 50%) / 300% 300%, repeating-linear-gradient(118deg, rgba(0,0,0,.5) 0 2%, rgba(120,140,150,.6) 3.5%, rgba(0,0,0,.5) 5.5%) var(--hx, 50%) 0 / 250% 100%; background-blend-mode: hue; filter: brightness(.72) contrast(1.6); }
+[data-foil="gold"] .hc-foil { background: repeating-linear-gradient(112deg, rgba(90,50,0,.8) 0 3%, #ffcf57 5.5%, #fff4c9 7%, #d18a14 9%, rgba(90,50,0,.8) 13%) var(--hx, 50%) var(--hy, 50%) / 260% 260%; filter: brightness(.68) contrast(1.35); }
+[data-foil="silber"] .hc-foil { background: repeating-linear-gradient(112deg, rgba(30,34,40,.8) 0 3%, #cfd8e2 6%, #fff 7.5%, #8b98a6 9%, rgba(30,34,40,.8) 13%) var(--hx, 50%) var(--hy, 50%) / 260% 260%; filter: brightness(.5); opacity: calc(.14 + var(--hd, 0) * .24); }
+[data-foil="feuer"] .hc-foil { background: repeating-linear-gradient(96deg, rgba(60,0,0,.8) 0 3%, #ff4a12 6%, #ffc046 8%, #b41a00 11%, rgba(60,0,0,.8) 14%) var(--hx, 50%) var(--hy, 50%) / 280% 280%; filter: brightness(.7) contrast(1.4); }
+[data-foil="diamant"] .hc-foil { background: conic-gradient(from calc(var(--hd, 0) * 90deg) at var(--hx, 50%) var(--hy, 50%), #fff 0 4%, #7fd4ff 8%, #fff 13%, #ffb0ee 21%, #fff 27%, #b6ffdc 36%, #fff 42%, #8fb6ff 52%, #fff 58%, #ffe7a3 68%, #fff 75%, #a3f1ff 88%, #fff); filter: brightness(.55) contrast(1.5); }
+html.lowfx [data-fx]::before, html.lowfx [data-fx]::after { animation: none !important; }
+html.lowfx .tvbg .ln, html.lowfx .goal.ready::after, html.lowfx .wl { animation: none !important; }
+/* Papier: feine Struktur und Lichtkante der Doppelseite, Andrücken beim Einkleben */
+.book .page-layer::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; mix-blend-mode: multiply; opacity: .5;
+  background: linear-gradient(90deg, rgba(0,0,0,.22), transparent 2.5%, transparent 97.5%, rgba(0,0,0,.22)); }
+.slot .press { position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.75), transparent 60%); animation: pressin .55s ease-out forwards; }
+@keyframes pressin { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.slot.hit .stk-img { animation: stickset .32s cubic-bezier(.3,1.5,.5,1); } @keyframes stickset { from { transform: scale(1.07); filter: brightness(1.25); } }
+.wo-stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; } .walkout > .wo-row { position: relative; z-index: 2; }

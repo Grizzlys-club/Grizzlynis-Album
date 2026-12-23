@@ -1,12 +1,12 @@
 // Eventkarten-Galerie: Sammelkarten der Events (Weihnachten, Fasnacht, Ostern, Sommer).
 // Sie zählen NICHT fürs Album-Prozent – man sammelt sie hier in einer eigenen Galerie.
 // Es gibt sie nur während des Events: selten im Päckli und hinter Kalender-Türchen.
-import { h, clear } from './ui.js?v=1798016527';
-import { S, count, meta } from './store.js?v=1798016527';
-import { EVENT_ORDER, EVENT_IDS, EVENT_TITLES } from './data.js?v=1798016527';
-import { header, stickerThumb, showSticker } from './components.js?v=1798016527';
-import { EVENT_LOOK } from './calendar.js?v=1798016527';
-import { ico } from './icons.js?v=1798016527';
+import { h, clear } from './ui.js?v=1798016964';
+import { S, count, meta } from './store.js?v=1798016964';
+import { EVENT_ORDER, EVENT_IDS, EVENT_TITLES } from './data.js?v=1798016964';
+import { header, stickerThumb, showSticker } from './components.js?v=1798016964';
+import { EVENT_LOOK } from './calendar.js?v=1798016964';
+import { ico } from './icons.js?v=1798016964';
 
 export function eventCardsScreen(nav) {
   const root = h('div.screen.with-tabs');
@@ -20,8 +20,8 @@ export function eventCardsScreen(nav) {
         h('div.ec-hero-ic', {}, '🎴'),
         h('div.grow', {},
           h('div.label', { style: { fontSize: '11px' } }, 'SAMMEL-GALERIE'),
-          h('div.display', { style: { fontSize: '30px' } }, 'Eventkarten'),
-          h('div.small.muted', {}, 'Zählen nicht fürs Album. Es gibt sie nur während eines Events – selten im Päckli und hinter Kalender-Türchen.')),
+          h('div.display', { style: { fontSize: '30px' } }, 'Event-Sticker'),
+          h('div.small.muted', {}, 'Eigene Seiten im Album, zählen nicht zu den 100 %. Es gibt sie nur während eines Events: im Kalender und selten im Päckli.')),
         h('div.ec-total', {}, h('div.display', {}, `${have}/${all.length}`), h('div.ec-bar', {}, h('i', { style: { width: (all.length ? Math.round((have / all.length) * 100) : 0) + '%' } })))),
       ...EVENT_ORDER.map((ev) => {
         const ids = EVENT_IDS[ev].filter((id) => meta(id).kind === 'event');
@@ -41,7 +41,7 @@ export function eventCardsScreen(nav) {
         return sec;
       }));
   }
-  root.append(header('Eventkarten'), body);
+  root.append(header('Event-Sticker'), body);
   render();
   return root;
 }

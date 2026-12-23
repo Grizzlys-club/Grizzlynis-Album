@@ -1,14 +1,14 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798016527';
-import { rpc, signOut } from './sb.js?v=1798016527';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798016527';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798016527';
-import { setMusic, musicEnabled, duck } from './music.js?v=1798016527';
-import { iconInner } from './icons.js?v=1798016527';
-import { pushReward } from './rewardq.js?v=1798016527';
-import { walkout } from './packs.js?v=1798016527';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum } from './data.js?v=1798016527';
-import { spreadUrl, fill } from './images.js?v=1798016527';
-import { marketPanel } from './extras.js?v=1798016527';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798016964';
+import { rpc, signOut } from './sb.js?v=1798016964';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798016964';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798016964';
+import { setMusic, musicEnabled, duck } from './music.js?v=1798016964';
+import { iconInner } from './icons.js?v=1798016964';
+import { pushReward } from './rewardq.js?v=1798016964';
+import { walkout } from './packs.js?v=1798016964';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum } from './data.js?v=1798016964';
+import { spreadUrl, fill } from './images.js?v=1798016964';
+import { marketPanel } from './extras.js?v=1798016964';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -600,7 +600,7 @@ export function moreScreen(nav) {
       item('🛍️', 'Shop', 'Designs mit Grizzly-Coins', () => nav('shop')),
       item('🧬', 'Sticker-Fusion', '5 Doppelte → 1 neuer', () => nav('fusion')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798016527').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798016964').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

@@ -1,8 +1,9 @@
-import { h, modal, toast } from './ui.js?v=1798016527';
-import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1798016527';
-import { rpc } from './sb.js?v=1798016527';
-import { stickerUrl, fill, pad3 } from './images.js?v=1798016527';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo } from './data.js?v=1798016527';
+import { h, modal, toast } from './ui.js?v=1798016964';
+import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1798016964';
+import { rpc } from './sb.js?v=1798016964';
+import { stickerUrl, fill, pad3 } from './images.js?v=1798016964';
+import { holoCard } from './holo.js?v=1798016964';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo } from './data.js?v=1798016964';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -17,37 +18,41 @@ export function stickerThumb(id, opts = {}) {
     else el.append(fill(h('img', opts.lazy ? { alt: '', loading: 'lazy' } : { alt: '' }), stickerUrl(id, m)));
   } else {
     el.classList.add('empty');
-    el.append(h('b', {}, !isAlbum(id) ? '★' : pad3(dispNo(id))));
+    el.append(h('b', {}, eventNo(id) ? eventNo(id) : !isAlbum(id) ? '★' : pad3(dispNo(id))));
   }
-  if (opts.number !== false) el.append(h('span.no', {}, isGoldV(id) ? 'G' + dispNo(id - GOLDV) : !isAlbum(id) ? 'S' + (id - 151) : String(dispNo(id))));
+  if (opts.number !== false) el.append(h('span.no', {}, isGoldV(id) ? 'G' + dispNo(id - GOLDV) : eventNo(id) || (!isAlbum(id) ? 'S' + (id - 151) : String(dispNo(id)))));
   if (opts.count && count(id) > 1) el.append(h('span.cnt', {}, '×' + count(id)));
   return el;
 }
 
-/** Grosse Ansicht eines Stickers mit Wasserzeichen (Name des Betrachters). */
+/** Mitgliedsnummer statt Name oder E-Mail (steht als Wasserzeichen auf grossen Stickern; der Admin kann sie zuordnen). */
+export const memberNo = (id) => 'GR-' + String(id || (S.profile && S.profile.id) || '000000').replace(/-/g, '').slice(0, 6).toUpperCase();
+
+/** Grosse Ansicht eines Stickers mit Wasserzeichen (Mitgliedsnummer des Betrachters). */
 export function showSticker(id) {
   const m = meta(id);
   modal((box, close) => {
     box.style.width = 'min(720px, 100%)';
     const wm = h('div.wm');
-    const who = (S.profile && (S.profile.display_name || S.profile.email)) || '';
+    const who = memberNo();
     for (let i = 0; i < 40; i++) wm.append(h('span', {}, 'GRIZZLYS · ' + who));
     const big = stickerThumb(id, { number: false });
     big.style.height = 'min(62vh, 440px)';
     big.style.margin = '0 auto';
     big.append(wm);
+    if (count(id) > 0) holoCard(big, fxOf(id));
     const sec = sectionOf(id);
     box.append(
       h('div', { style: { display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' } },
         big,
         h('div', { style: { flex: '1', minWidth: '180px' } },
-          h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + (id - GOLDV) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + id),
+          h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + dispNo(id - GOLDV) : eventNo(id) ? 'Event-Sticker ' + eventNo(id) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + dispNo(id)),
           h('div.display', { style: { fontSize: '34px', margin: '6px 0' } }, count(id) > 0 ? m.caption : '???'),
           h('div.muted', {}, sec >= 0 ? SECTIONS[sec].title : 'Spezialseite'),
           h('div', { style: { marginTop: '14px' } }, count(id) === 0 ? 'Fehlt dir noch.' : count(id) === 1 ? 'Du hast ihn 1×.' : `Du hast ihn ${count(id)}× (${count(id) - 1} zum Tauschen).`),
           isGoldV(id) && isPasted(id) ? h('button.btn.gold.small', { style: { marginTop: '14px', display: 'block' }, onclick: async () => {
             const toPage = !onGoldPage(id);
-            try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${id - GOLDV}.`); close(); dispatchEvent(new Event('grz:album-refresh')); }
+            try { apply(await rpc('set_gold_place', { p_id: id, p_gold: toPage })); toast(toPage ? 'Auf die Gold-Seite verschoben.' : `Klebt jetzt über Nr. ${dispNo(id - GOLDV)}.`); close(); dispatchEvent(new Event('grz:album-refresh')); }
             catch (e) { toast(errText(e)); }
           } }, onGoldPage(id) ? `⇄ Über Nr. ${dispNo(id - GOLDV)} kleben` : '⇄ Auf die Gold-Seite verschieben') : null,
           h('button.btn.ghost', { style: { marginTop: '18px' }, onclick: close }, 'Schliessen'))),
@@ -73,7 +78,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798016527';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798016964';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

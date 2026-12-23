@@ -4,7 +4,7 @@
 // - Druck-Taste / Mac-Bildschirmfoto-Tasten: kurz unscharf + Hinweis
 // Ehrlich: Ein echter Bildschirmfoto-Knopf am Handy lässt sich von einer Webseite aus NICHT sperren.
 // Darum steht auf jedem grossen Sticker der Name des Betrachters als Wasserzeichen.
-import { toast } from './ui.js?v=1798016527';
+import { toast } from './ui.js?v=1798016964';
 
 const html = document.documentElement;
 let t = 0;

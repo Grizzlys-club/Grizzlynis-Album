@@ -60,10 +60,14 @@ export const HOLO_IDS = Object.keys(HOLO_BASE).map(Number);
 export const LEGEND_IDS = [190, 191, 192, 193, 194, 195, 196, 197, 198];
 export const ONE_OF_ONE = 176;
 // Spieler-Event-Sticker: [Event-Nummer, normaler Spieler-Sticker] (Foto und Name kommen vom Spieler-Sticker)
-export const EVENT_PLAYERS = {'weihnachten': [[210, 13], [211, 32], [212, 40], [213, 61], [214, 72], [215, 82], [216, 97], [217, 112], [218, 147], [219, 15], [220, 25], [221, 39]], 'ostern': [[222, 56], [223, 67], [224, 91], [225, 107], [226, 118], [227, 145]], 'fasnacht': [[234, 101], [235, 123], [236, 132], [237, 12], [238, 27], [239, 46]], 'turnier': [[240, 51], [241, 68], [242, 83], [243, 104], [244, 119], [245, 148]], 'sommer': [[246, 10], [247, 33], [248, 41], [249, 59], [250, 76], [251, 87]]};
+export const EVENT_PLAYERS = {};
 export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'ostern', 'sommer'];
-const EVENT_BASE = { weihnachten: [180, 181, 182], ostern: [183, 184, 185], fasnacht: [200, 201, 202], turnier: [203, 204, 205], sommer: [206, 207, 208] };
-export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, [...EVENT_BASE[e], ...EVENT_PLAYERS[e].map((x) => x[0])]]));
+// 24 gestaltete Motive (ohne Personen), 6 pro Event – gerendert in Blender, liegen in events/<Nummer>.webp
+const EVENT_BASE = { weihnachten: [180, 181, 182, 210, 211, 212], fasnacht: [200, 201, 202, 234, 235, 236], ostern: [183, 184, 185, 222, 223, 224], sommer: [206, 207, 208, 246, 247, 248] };
+export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, EVENT_BASE[e]]));
+/** Nummer auf dem Event-Sticker: W1–W6, F1–F6, O1–O6, S1–S6 */
+export const eventNo = (id) => { for (const e of EVENT_ORDER) { const k = EVENT_BASE[e].indexOf(id); if (k >= 0) return e[0].toUpperCase() + (k + 1); } return ''; };
+export const eventOf = (id) => EVENT_ORDER.find((e) => EVENT_BASE[e].includes(id)) || '';
 export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
 export const CAMP_IDS = [260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271];
 // Event-Sticker gibt es nicht mehr (ersetzt durch den Event-Kalender)
@@ -95,11 +99,7 @@ export const SPREADS = [
 // Event-Seiten: links die 3 Event-Sticker, rechts die Spieler-Edition
 export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', sommer: 'Sommer' };
 function eventSlots(ev) {
-  const base = EVENT_BASE[ev], pl = EVENT_PLAYERS[ev].map((x) => x[0]);
-  const slots = base.map((id, i) => [id, 0.065 + i * 0.135, 0.4, 0.1, 0.1953]);
-  if (pl.length > 6) pl.forEach((id, i) => slots.push([id, 0.545 + (i % 4) * 0.11, 0.1 + Math.floor(i / 4) * 0.275, 0.08, 0.1562]));
-  else pl.forEach((id, i) => slots.push([id, 0.57 + (i % 3) * 0.13, 0.2 + Math.floor(i / 3) * 0.36, 0.1, 0.1953]));
-  return slots;
+  return EVENT_BASE[ev].map((id, i) => [id, [0.026, 0.178, 0.33, 0.53, 0.682, 0.834][i], 0.38, 0.14, 0.2732]);
 }
 // U18 und Herren: gezeichnete Seiten direkt nach der U16, genau im Raster der gedruckten Seiten
 // (gleiche Feldgrössen und Positionen wie z. B. U16 Schwerzi): Kasten oben links mit Teamfoto,
@@ -133,7 +133,11 @@ function teamSpreads(base, title, section, photo, coach, coachLandscape, ids) {
 // Gold-Varianten liegen genau über dem normalen Feld (wie Holo)
 for (const sp of SPREADS) for (const t of [...sp.slots]) if (isAlbum(t[0]) && sp.kind !== 'special') sp.slots.push([t[0] + GOLDV, t[1], t[2], t[3], t[4]]);
 
-// (Event-Seiten gibt es nicht mehr: Events haben jetzt einen Kalender mit Türchen)
+// Event-Seiten: vor der Legenden-Seite, eigene Seiten im Album, zählen nicht zu den 100 %
+{
+  const at = SPREADS.findIndex((x) => x.kind === 'legends');
+  SPREADS.splice(at < 0 ? SPREADS.length - 1 : at + 1, 0, ...EVENT_ORDER.map((ev) => ({ image: 'ev_' + ev, title: EVENT_TITLES[ev], section: -1, kind: 'ev:' + ev, slots: eventSlots(ev) })));
+}
 
 export function sectionOf(id) {
   return SECTIONS.findIndex((s) => id >= s.range[0] && id <= s.range[1]);
@@ -206,6 +210,6 @@ export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' ||
 
 /** Alle Felder, die man ohne Überkleben füllen kann (ohne Holo-/Gold-Overlays) + die 12 freien Felder der Gold-Seite. */
 // Raphael Moor (1 von 2000) ist ein Bonus-Feld und zählt nicht, damit 100 % für alle erreichbar sind.
-export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE);
+export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE && !ALL_EVENT_IDS.includes(id));
 
 export const FIELD_TOTAL = FIELD_IDS.length + GOLD_FREE.length;

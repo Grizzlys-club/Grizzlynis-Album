@@ -1,8 +1,8 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798016527';
-import { stage3d, canvasTex } from './gl.js?v=1798016527';
-import { duck } from './music.js?v=1798016527';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798016964';
+import { stage3d, canvasTex } from './gl.js?v=1798016964';
+import { duck } from './music.js?v=1798016964';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
@@ -171,7 +171,7 @@ export async function slalom3d() {
   const G = await begin('Slalom-Lauf', [h('div.display', {}, 'Slalom-Lauf'), h('p', {}, 'Führ den Ball durch die Halle: links und rechts ziehen, Münzen sammeln, Hütchen ausweichen. Es wird immer schneller!')]);
   const { f, st } = G, { THREE, scene, camera } = st; const [ball, stick] = await Promise.all([model(THREE, 'ball'), model(THREE, 'stock')]); ball.scale.setScalar(0.2); stick.scale.setScalar(0.5); scene.add(ball, stick); scene.fog.near = 14; scene.fog.far = 34;
   const fit = (w, hh) => { const n = w / hh < 0.9; camera.position.set(0, n ? 3.5 : 2.5, n ? 13.4 : 11.4); camera.fov = n ? 62 : 50; camera.lookAt(0, 0.5, 4); camera.updateProjectionMatrix(); }; st.onresize = fit; fit(f.host.clientWidth, f.host.clientHeight);
-  const cone = new THREE.LatheGeometry([[0, 0.62], [0.05, 0.62], [0.2, 0.06], [0.32, 0.05], [0.32, 0], [0, 0]].map((p) => new THREE.Vector2(...p)), 24), cm = new THREE.MeshStandardMaterial({ color: 0xeb511d, roughness: 0.5 }), band = new THREE.CylinderGeometry(0.105, 0.135, 0.13, 24, 1, true), wm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), coin = new THREE.CylinderGeometry(0.26, 0.26, 0.06, 28), gm = new THREE.MeshStandardMaterial({ color: 0xffc23d, metalness: 1, roughness: 0.22 });
+  const cone = new THREE.LatheGeometry([[0, 0.62], [0.05, 0.62], [0.2, 0.06], [0.32, 0.05], [0.32, 0], [0, 0]].map((p) => new THREE.Vector2(...p)), 24), cm = new THREE.MeshStandardMaterial({ color: 0xeb511d, roughness: 0.5 }), band = new THREE.CylinderGeometry(0.105, 0.135, 0.13, 24, 1, true), wm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), coin = new THREE.CylinderGeometry(0.26, 0.26, 0.06, 28), gm = new THREE.MeshStandardMaterial({ color: 0xffb52e, metalness: 0.45, roughness: 0.28, emissive: 0x7a4300, emissiveIntensity: 0.7 });
   let objs = [], x = 0, tx = 0, on = false, time = 0, pts = 0, lives = 3, next = 0, inv = 0, over; const fin = new Promise((ok) => { over = ok; }); const DUR = 45;
   const mv = (e) => { tx = Math.max(-3.4, Math.min(3.4, ((e.clientX / innerWidth) * 2 - 1) * 4.6)); }; f.host.addEventListener('pointermove', mv); f.host.addEventListener('pointerdown', mv); const key = (e) => { if (e.key === 'ArrowLeft') tx = Math.max(-3.4, tx - 0.9); if (e.key === 'ArrowRight') tx = Math.min(3.4, tx + 0.9); }; addEventListener('keydown', key);
   const show = () => { f.score.textContent = String(pts); f.sub.textContent = '♥'.repeat(lives) + '♡'.repeat(3 - lives); }; show();
@@ -194,7 +194,7 @@ export async function torwand3d() {
   const holes = [[-1.35, 1.6], [1.35, 1.6], [-1.35, 0.55], [1.35, 0.55], [0, 1.1]], R = 0.37; const c = document.createElement('canvas'); c.width = 1024; c.height = 576; { const x = c.getContext('2d'), k = 1024 / 4; x.fillStyle = '#eb511d'; x.fillRect(0, 0, 1024, 576); x.fillStyle = '#141113'; for (let i = -3; i < 8; i++) { x.beginPath(); x.moveTo(i * 180, 576); x.lineTo(i * 180 + 330, 0); x.lineTo(i * 180 + 390, 0); x.lineTo(i * 180 + 60, 576); x.fill(); } x.fillStyle = '#fff'; x.font = '800 66px GrzCond, sans-serif'; x.textAlign = 'center'; x.fillText('GRIZZLYS TORWAND', 512, 70); for (const [hx, hy] of holes) { x.beginPath(); x.arc((hx + 2) * k, 576 - hy * k, (R + 0.07) * k, 0, 7); x.fillStyle = '#fff'; x.fill(); } }
   const sh = new THREE.Shape(); sh.moveTo(-2, 0); sh.lineTo(2, 0); sh.lineTo(2, 2.25); sh.lineTo(-2, 2.25); for (const [hx, hy] of holes) { const p = new THREE.Path(); p.absarc(hx, hy, R, 0, Math.PI * 2, true); sh.holes.push(p); }
   const wg = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 32 }), uv = wg.attributes.uv, ps = wg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + 2) / 4, ps.getY(i) / 2.25); const wallM = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: canvasTex(THREE, c), roughness: 0.5 })); wallM.castShadow = wallM.receiveShadow = true; scene.add(wallM);
-  const glow = new THREE.Mesh(new THREE.TorusGeometry(R + 0.05, 0.05, 12, 48), new THREE.MeshBasicMaterial({ color: 0xc7f254 })); glow.position.z = 0.13; scene.add(glow); const B0 = new THREE.Vector3(0, 0.17, 6);
+  const glow = new THREE.Mesh(new THREE.TorusGeometry(R + 0.05, 0.05, 12, 48), new THREE.MeshBasicMaterial({ color: 0xc7f254 })); glow.position.z = 0.13; scene.add(glow); const B0 = new THREE.Vector3(0, 0.17, 4.9);
   const fit = (w, hh) => { const n = w / hh < 0.9; camera.position.set(0, n ? 2.7 : 1.9, n ? 13.2 : 9.4); camera.fov = n ? 56 : 42; camera.lookAt(0, 1.0, 0); camera.updateProjectionMatrix(); }; st.onresize = fit; fit(f.host.clientWidth, f.host.clientHeight);
   let shot = 0, pts = 0, tgt = 0, sw = null, phase = '', t0 = 0, dur = 0.6, to = new THREE.Vector3(), res = 0, hop = 0, over; const fin = new Promise((ok) => { over = ok; });
   const show = () => { f.score.textContent = String(pts); f.sub.textContent = `Ball ${Math.min(6, shot + 1)} von 6`; }; show(); const reset = () => { phase = 'ziel'; ball.position.copy(B0); f.tip.textContent = 'Wisch zum leuchtenden Loch'; };

@@ -1,8 +1,9 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798016527';
-import { meta, isPasted, count } from './store.js?v=1798016527';
-import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty } from './images.js?v=1798016527';
+import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798016964';
+import { meta, isPasted, count } from './store.js?v=1798016964';
+import { lowPower } from './gl.js?v=1798016964';
+import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, teamBg, teamArtReady, fontsReady } from './images.js?v=1798016964';
 
 const cache = new Map();   // Schluessel -> Promise<objectURL>
 const STRIPS = 12;
@@ -46,8 +47,11 @@ export function spreadBitmap(i, width) {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    if (isDrawnPage(sp.kind)) {
-      drawPageBg(sp.kind, ctx, W, H);
+    if (String(sp.kind).startsWith('team:')) {
+      const [photo] = await Promise.all([teamBg(sp.kind.slice(5).split(':')[0]), teamArtReady(), fontsReady]);
+      drawTeamPage(sp.kind.slice(5), ctx, W, H, photo);
+    } else if (isDrawnPage(sp.kind)) {
+      await fontsReady; drawPageBg(sp.kind, ctx, W, H);
     } else {
       const bg = await loadImg(await spreadUrl(sp.image));
       ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, W, H);
@@ -94,12 +98,48 @@ export function preload(i, width) {
   if (i >= 0 && i < SPREADS.length) spreadBitmap(i, width);
 }
 
+/** Blatt als echtes 3D-Papier (WebGL): gebogen, leicht schräg wie von Hand geführt, mit Licht, Glanz und Rückseite. */
+let gl = null;
+const VS = `attribute vec3 p;attribute vec3 n;attribute vec2 u;uniform vec4 v;uniform float d;varying vec2 t;varying vec3 m;varying float z;void main(){t=u;m=n;z=p.z;float w=1.-p.z/d;gl_Position=vec4((p.xy-v.xy)*v.zw,p.z*-.0002,w);}`;
+const FS = `precision mediump float;uniform sampler2D a,b;uniform float half_,dir;varying vec2 t;varying vec3 m;varying float z;void main(){vec3 n=normalize(m);bool f=gl_FrontFacing;vec2 q=f?vec2(dir>0.?.5+t.x*.5:.5-t.x*.5,t.y):vec2(dir>0.?.5-t.x*.5:.5+t.x*.5,t.y);vec3 c=f?texture2D(a,q).rgb:texture2D(b,q).rgb;if(!f)n=-n;vec3 l=normalize(vec3(-.35,.35,1.));float k=dot(n,l)/l.z;float s=pow(max(0.,dot(n,normalize(l+vec3(0.,0.,1.)))),26.);float bend=1.-abs(n.z);c*=.42+.58*clamp(k,0.,1.18);c+=vec3(1.,.97,.9)*s*.16*smoothstep(.02,.3,bend);gl_FragColor=vec4(c,1.);}`;
+function glInit() {
+  if (gl) return gl.lost ? null : gl;
+  const c = document.createElement('canvas'), g = c.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false }); if (!g) { gl = { lost: true }; return null; }
+  const sh = (ty, s) => { const o = g.createShader(ty); g.shaderSource(o, s); g.compileShader(o); return o; }, P = g.createProgram(); g.attachShader(P, sh(g.VERTEX_SHADER, VS)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) { gl = { lost: true }; return null; }
+  g.useProgram(P); const NX = 44, NY = 14, idx = []; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b2 = a + NX + 1; idx.push(a, a + 1, b2, a + 1, b2 + 1, b2); }
+  const vb = g.createBuffer(), ib = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), g.STATIC_DRAW); g.bindBuffer(g.ARRAY_BUFFER, vb);
+  [['p', 3, 0], ['n', 3, 12], ['u', 2, 24]].forEach(([k, s, o]) => { const l = g.getAttribLocation(P, k); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, s, g.FLOAT, false, 32, o); });
+  g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.disable(g.CULL_FACE); const U = (n) => g.getUniformLocation(P, n);
+  gl = { c, g, NX, NY, cnt: idx.length, buf: new Float32Array((NX + 1) * (NY + 1) * 8), v: U('v'), d: U('d'), dir: U('dir'), tex: [g.createTexture(), g.createTexture()], url: [null, null], lost: false }; g.uniform1i(U('a'), 0); g.uniform1i(U('b'), 1);
+  c.addEventListener('webglcontextlost', () => { gl.lost = true; }); return gl;
+}
+async function glLeaf(W, H, dir, fUrl, bUrl) {
+  const G = glInit(); if (!G || !fUrl || !bUrl) return null; const { g, c, NX, NY, buf } = G, imgs = await Promise.all([loadImg(fUrl), loadImg(bUrl)]); if (!imgs[0] || !imgs[1]) return null;
+  imgs.forEach((im, k) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, G.tex[k]); if (G.url[k] !== im.src) { g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, im); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); G.url[k] = im.src; } });
+  const half = W / 2, mx = W * 0.06, my = H * 0.16, cw = W + 2 * mx, ch = H + 2 * my, r = Math.min(2, devicePixelRatio || 1); c.width = cw * r; c.height = ch * r; g.viewport(0, 0, c.width, c.height);
+  Object.assign(c.style, { position: 'absolute', left: -mx + 'px', top: -my + 'px', width: cw + 'px', height: ch + 'px', zIndex: 20, pointerEvents: 'none' }); g.uniform4f(G.v, 0, 0, 2 / cw, 2 / ch); g.uniform1f(G.d, W * 1.9); g.uniform1f(G.dir, dir);
+  const cast = document.createElement('div'); cast.className = 'cast'; Object.assign(cast.style, { height: H + 'px', background: `linear-gradient(${dir > 0 ? 90 : 270}deg, rgba(0,0,0,.62), rgba(0,0,0,.25) 40%, rgba(0,0,0,0))` });
+  const S = NX + 1, px = new Float32Array(S * (NY + 1)), pz = new Float32Array(S * (NY + 1));
+  function set(p) {
+    p = Math.max(0, Math.min(1, p)); const lift = Math.sin(p * Math.PI), ds = half / NX;
+    for (let j = 0; j <= NY; j++) {
+      const v = j / NY, q = Math.max(0, Math.min(1, p + (v - 0.5) * -0.17 * lift)), base = Math.PI * q, bend = Math.sin(q * Math.PI) * 1.25 * (q < 0.5 ? 1 : 0.85); let x = 0, z = 0;
+      for (let i = 0; i <= NX; i++) { const s = i / NX, k = j * S + i; px[k] = x; pz[k] = z; let a = base - bend * Math.pow(1 - s, 1.4) * 0.75 + bend * 0.55 * Math.sin(s * Math.PI * 0.9) * (q < 0.5 ? -0.55 : 0.5); a = Math.max(0, Math.min(Math.PI, a)); x += Math.cos(a) * ds; z += Math.sin(a) * ds; }
+    }
+    let o = 0; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const k = j * S + i, i0 = Math.max(0, i - 1), i1 = Math.min(NX, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(NY, j + 1), tx = px[j * S + i1] - px[j * S + i0], tz = pz[j * S + i1] - pz[j * S + i0], vy = -(j1 - j0) * (H / NY), vx = px[j1 * S + i] - px[j0 * S + i], vz = pz[j1 * S + i] - pz[j0 * S + i]; let nx = -tz * vy, ny = -(tx * vz - tz * vx), nz = tx * vy; const l = -1 / (Math.hypot(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l; buf[o++] = px[k] * dir; buf[o++] = H / 2 - (j / NY) * H; buf[o++] = pz[k]; buf[o++] = nx * dir; buf[o++] = ny; buf[o++] = nz; buf[o++] = i / NX; buf[o++] = j / NY; }
+    g.bufferData(g.ARRAY_BUFFER, buf, g.DYNAMIC_DRAW); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.frontFace(dir > 0 ? g.CW : g.CCW); g.drawElements(g.TRIANGLES, G.cnt, g.UNSIGNED_SHORT, 0);
+    const shW = half * (0.1 + lift * 0.75), over = p > 0.5; cast.style.opacity = String(lift * 0.95); cast.style.width = shW + 'px'; cast.style.left = ((dir > 0) !== over ? half : half - shW) + 'px'; cast.style.transform = over ? 'scaleX(-1)' : '';
+  }
+  set(0); return { el: c, cast, set };
+}
+
 /**
  * Baut ein biegsames Blatt. dir > 0: rechte Seite wird nach links umgeblaettert, sonst umgekehrt.
  * Liefert { el, set(progress 0..1) }.
  */
 export async function buildLeaf(W, H, dir, fromIdx, toIdx) {
   const [frontUrl, backUrl] = await Promise.all([spreadBitmap(fromIdx, bmpWidth(W)), spreadBitmap(toIdx, bmpWidth(W))]);
+  if (!lowPower()) { const leaf = await glLeaf(W, H, dir, frontUrl, backUrl).catch(() => null); if (leaf) return leaf; }
   const half = W / 2, sw = half / STRIPS;
   const el = document.createElement('div');
   el.className = 'curl';
