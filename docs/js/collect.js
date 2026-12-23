@@ -1,14 +1,14 @@
 // Sammeln 2.0: Sticker aufwerten (Silber, Diamant), Vitrine im Profil (3D) und Sticker der Woche.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, flash, confirmBox } from './ui.js?v=1798038261';
-import { rpc } from './sb.js?v=1798038261';
-import { S, apply, meta, count, isPasted, errText, tierOf } from './store.js?v=1798038261';
-import { header, stickerThumb, showSticker, tierMark, TIERS, firstTip } from './components.js?v=1798038261';
-import { stickerUrl } from './images.js?v=1798038261';
-import { isAlbum, isGoldV, isWeek, weekNo, fxOf, GOLDV } from './data.js?v=1798038261';
-import { holoCard } from './holo.js?v=1798038261';
-import { ico } from './icons.js?v=1798038261';
-import { avatar } from './social.js?v=1798038261';
-import { canGL, lowPower, stage3d } from './gl.js?v=1798038261';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, flash, confirmBox } from './ui.js?v=1798039208';
+import { rpc } from './sb.js?v=1798039208';
+import { S, apply, meta, count, isPasted, errText, tierOf } from './store.js?v=1798039208';
+import { header, stickerThumb, showSticker, tierMark, TIERS, firstTip } from './components.js?v=1798039208';
+import { stickerUrl } from './images.js?v=1798039208';
+import { isAlbum, isGoldV, isWeek, weekNo, fxOf, GOLDV } from './data.js?v=1798039208';
+import { holoCard } from './holo.js?v=1798039208';
+import { ico } from './icons.js?v=1798039208';
+import { avatar } from './social.js?v=1798039208';
+import { canGL, lowPower, stage3d } from './gl.js?v=1798039208';
 
 // ================================================================ Aufwerten
 export async function upgrade(id) {
@@ -99,6 +99,6 @@ export function weekScreen(nav) {
       h('div.wk-act', {}, have ? h('span.chip.lime', {}, count(w.id) > 1 ? `Du hast ihn ${count(w.id)}×` : 'Du hast ihn') : h('span.chip', {}, 'Fehlt dir noch'), w.bought ? h('span.chip', {}, 'Diese Woche schon gekauft') : h('button.btn.gold', { disabled: (S.state.coins || 0) < w.price, onclick: guard(buy) }, `Holen für ${w.price} `, ico('coin')), h('button.btn.ghost', { onclick: () => nav('packs') }, 'Im Päckli suchen')), h('small.muted', {}, 'Mit Glück steckt er in jedem Päckli. Kaufen geht einmal pro Woche.'))),
       h('div.sd-h', {}, h('div.display', {}, 'Meine Wochen-Wand'), h('span', {}, `${all.filter((i) => count(i) > 0).length} von ${all.length}`)), h('div.grid.wk-wall', {}, all.map((id) => count(id) > 0 ? stickerThumb(id, { count: true, onClick: () => showSticker(id) }) : h('div.stk.empty.ec-lock', {}, ico('lock'), h('small', {}, 'KW ' + weekNo(id))))));
   }
-  async function buy() { const w = S.state.week; if (!(await confirmBox('Sticker der Woche holen?', `Kostet ${w.price} Coins. Danach hast du noch ${(S.state.coins || 0) - w.price}.`, 'Holen'))) return; try { const r = await rpc('week_buy'); apply(r); sfx('legend'); buzz([40, 30, 80]); const { walkout } = await import('./packs.js?v=1798038261'); await walkout(r.sticker, meta(r.sticker)); render(); } catch (e) { toast(errText(e)); } }
+  async function buy() { const w = S.state.week; if (!(await confirmBox('Sticker der Woche holen?', `Kostet ${w.price} Coins. Danach hast du noch ${(S.state.coins || 0) - w.price}.`, 'Holen'))) return; try { const r = await rpc('week_buy'); apply(r); sfx('legend'); buzz([40, 30, 80]); const { walkout } = await import('./packs.js?v=1798039208'); await walkout(r.sticker, meta(r.sticker)); render(); } catch (e) { toast(errText(e)); } }
   root.append(header('Sticker der Woche'), body); render(); void [isPasted, isGoldV, GOLDV, tierMark]; return root;
 }

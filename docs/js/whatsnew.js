@@ -1,7 +1,7 @@
 // Beim ersten Öffnen nach dem Update: grosser Bildschirm mit den Neuigkeiten.
-import { h, sfx } from './ui.js?v=1798038261';
-import { ico } from './icons.js?v=1798038261';
-import { packStill } from './pack3d.js?v=1798038261';
+import { h, sfx } from './ui.js?v=1798039208';
+import { ico } from './icons.js?v=1798039208';
+import { packStill } from './pack3d.js?v=1798039208';
 const KEY = 'grz.seen.v2';
 const NEWS = [['pack', '3D-Päckli', 'Mit dem Finger aufreissen, alles echt gerendert', 'packs'], ['sparkle', 'Hologramme', 'Sticker neigen sich und schimmern wie Folie', 'album'], ['bear', 'Boss-Bär', 'Jede Woche kämpft der ganze Verein gegen einen Boss', 'boss'], ['goal', 'Penaltyduell', 'Live gegen andere Mitglieder', 'shootout'], ['up', 'Aufwerten', 'Doppelte werden zu Silber und Diamant', 'stickers'], ['vitrine', 'Vitrine', 'Deine 6 besten Sticker hinter Glas', 'showcase'], ['star', 'Sticker der Woche', 'Nur 7 Tage lang zu haben', 'week'], ['scoreboard', 'Matchtag-Tipps', 'Resultate tippen und Coins gewinnen', 'tips'], ['shop', 'Mega-Shop', 'Über 60 Designs, Effekte und Klänge', 'shop'], ['swap', 'Marktplatz', 'Doppelte verkaufen und Auktionen', 'market'], ['pad', '3D-Spiele', 'Penalty, Goalie, Slalom, Torwand – mit Coins', 'games'], ['book', 'Neues Album', 'Echt umblättern, 9 Events mit 117 Stickern, U18 und Herren neu', 'album']];
 export function whatsNew(nav) {

@@ -1,9 +1,9 @@
-import { h, modal, toast } from './ui.js?v=1798038261';
-import { S, meta, count, isPasted, onGoldPage, apply, errText, tierOf } from './store.js?v=1798038261';
-import { rpc } from './sb.js?v=1798038261';
-import { stickerUrl, fill, pad3 } from './images.js?v=1798038261';
-import { holoCard } from './holo.js?v=1798038261';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo, isWeek, weekNo } from './data.js?v=1798038261';
+import { h, modal, toast } from './ui.js?v=1798039208';
+import { S, meta, count, isPasted, onGoldPage, apply, errText, tierOf } from './store.js?v=1798039208';
+import { rpc } from './sb.js?v=1798039208';
+import { stickerUrl, fill, pad3 } from './images.js?v=1798039208';
+import { holoCard } from './holo.js?v=1798039208';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo, isWeek, weekNo } from './data.js?v=1798039208';
 
 /** Rahmen für aufgewertete Sticker (1 Silber, 2 Diamant) */
 export const TIERS = ['', 'Silber', 'Diamant'];
@@ -71,7 +71,7 @@ export function showSticker(id) {
 /** Aufwerten und Vitrine im Sticker-Fenster */
 function upBox(id, close) {
   if (['oneofone', 'retired'].includes(meta(id).kind)) return null;
-  const t = tierOf(id), need = (S.state.up || [3, 6])[t], extra = count(id) - 1, L = () => import('./collect.js?v=1798038261');
+  const t = tierOf(id), need = (S.state.up || [3, 6])[t], extra = count(id) - 1, L = () => import('./collect.js?v=1798039208');
   return h('div.upbox', {}, h('div.up-steps', {}, ['Normal', 'Silber', 'Diamant'].map((n, i) => h('span' + (i <= t ? '.on' : '') + '.u' + i, {}, n))),
     t < 2 ? h('div', {}, h('div.up-bar', {}, h('i', { style: { width: Math.min(100, (extra / need) * 100) + '%' } })), h('small.muted', {}, extra >= need ? `${need} Doppelte ergeben ${TIERS[t + 1]}.` : `${extra} von ${need} Doppelten für ${TIERS[t + 1]}`)) : h('small.muted', {}, 'Höchste Stufe erreicht.'),
     h('div.up-act', {}, t < 2 ? h('button.btn.small', { disabled: extra < need, onclick: async () => { close(); (await L()).upgrade(id); } }, `Zu ${TIERS[t + 1]} aufwerten`) : null,
@@ -96,7 +96,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798038261';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798039208';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

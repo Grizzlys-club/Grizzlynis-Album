@@ -3,11 +3,11 @@
 // 2) Das Album fliegt aus der Tiefe heran, leuchtet golden, zittert, Licht dringt aus den Kanten.
 // 3) Der Deckel springt auf, Lichtstrahlen explodieren, die echten Albumseiten flattern im Sturm.
 // 4) Titel mit Glanz, dann zieht ein Lichtwirbel einen ins Buch und aus dem Weiss erscheint die Startseite.
-import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798038261';
-import { spreadUrl, fill } from './images.js?v=1798038261';
-import { playIntroScore } from './audio.js?v=1798038261';
-import { canGL, lowPower } from './gl.js?v=1798038261';
-import { duck } from './music.js?v=1798038261';
+import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798039208';
+import { spreadUrl, fill } from './images.js?v=1798039208';
+import { playIntroScore } from './audio.js?v=1798039208';
+import { canGL, lowPower } from './gl.js?v=1798039208';
+import { duck } from './music.js?v=1798039208';
 
 const PAGES = 6;
 
@@ -136,7 +136,7 @@ export function playIntro() {
       // 0) Halle: Licht an, Schuss, Tor (nur wenn das Gerät 3D gut kann und alles rasch geladen ist)
       if (canGL() && !lowPower()) {
         el.classList.add('pre'); el.prepend(shot); let late = false; const stop = () => done || late;
-        const ready = import('./games3d.js?v=1798038261').then((m) => m.introShot(shot, stop)).catch(() => null);
+        const ready = import('./games3d.js?v=1798039208').then((m) => m.introShot(shot, stop)).catch(() => null);
         // Uhrzeit statt Bilder zählen: auch auf langsamen Geräten ist nach spätestens 9 Sekunden Schluss
         const T0 = performance.now(), guard = (async () => { while (performance.now() - T0 < 3500 && !shot.firstChild && !done) await sleep(100); if (!shot.firstChild) late = true; const T1 = performance.now(); while (performance.now() - T1 < 5500 && !late && !done && !wipe) await sleep(100); })();
         wipe = await Promise.race([ready, guard]); late = true; if (done) { if (wipe) wipe(); return; }
