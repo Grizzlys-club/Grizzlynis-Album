@@ -409,8 +409,8 @@ expect("Eventkarten zählen nie fürs Album", True, "select count(*) = 0 from pu
 expect("42 Eventkarten", True, "select count(*) = 42 from public.stickers where kind = 'event';")
 expect("Eventkarte nur vom laufenden Event", True, f"with p as (select private.pick_event_card('{carol}') id) select bool_and(s.event_id = private.active_event()) from p join public.stickers s on s.id = p.id;")
 o = run(f"select count(*)||'/'||count(*) filter (where s.event_id <> private.active_event()) from (select jsonb_array_elements(private.deal('{carol}', false)) c from generate_series(1, 400)) z join public.stickers s on s.id = (z.c->>'id')::int where s.kind = 'event';")[1]
-print("     Eventkarten in 400 Päckli (fremdes Event):", o, "(soll ca. 50 / 0)")
-a, b = map(int, o.split("/")); assert 15 <= a <= 110 and b == 0, o
+print("     Eventkarten in 400 Päckli (fremdes Event):", o, "(soll ca. 50 bis 200 je nach Event-Länge, 0 fremde)")
+a, b = map(int, o.split("/")); assert 15 <= a <= 260 and b == 0, o
 expect("Kalender: Eventkarte hinter Türchen", True, "select private.cal_plan(2, 24) like '%event1%';")
 expect("grant_plan event1 gibt Eventkarte", True, f"with g as materialized (select (private.grant_plan('{carol}', 'event1')->'cards'->>0)::int id) select (select kind from public.stickers where id = (select id from g)) = 'event';")
 run("update public.events set ends = private.today() - 1 where id = 'weihnachten';")

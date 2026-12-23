@@ -1,16 +1,16 @@
 // Marktplatz: Doppelte für Grizzlys-Coins verkaufen, kaufen und ersteigern.
 // Reservieren, Bezahlen und Übergeben passiert nur auf dem Server – jeder Sticker wechselt genau einmal den Besitzer.
-import { h, clear, toast, sfx, buzz, confirmBox, guard, modal } from './ui.js?v=1798027945';
-import { rpc } from './sb.js?v=1798027945';
-import { S, apply, meta, count, errText } from './store.js?v=1798027945';
-import { stickerThumb, header, firstTip } from './components.js?v=1798027945';
-import { SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE } from './data.js?v=1798027945';
-import { ico } from './icons.js?v=1798027945';
+import { h, clear, toast, sfx, buzz, confirmBox, guard, modal } from './ui.js?v=1798035938';
+import { rpc } from './sb.js?v=1798035938';
+import { S, apply, meta, count, errText } from './store.js?v=1798035938';
+import { stickerThumb, header, firstTip } from './components.js?v=1798035938';
+import { SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE, isWeek, weekNo } from './data.js?v=1798035938';
+import { ico } from './icons.js?v=1798035938';
 
-export const label = (id) => isGoldV(id) ? `Gold ${dispNo(id - GOLDV)}` : eventNo(id) ? eventNo(id) : isAlbum(id) ? `Nr. ${dispNo(id)}` : 'Spezial';
+export const label = (id) => isGoldV(id) ? `Gold ${dispNo(id - GOLDV)}` : isWeek(id) ? `KW ${weekNo(id)}` : eventNo(id) ? eventNo(id) : isAlbum(id) ? `Nr. ${dispNo(id)}` : 'Spezial';
 const nm = (id) => meta(id).caption || (isGoldV(id) ? meta(id - GOLDV).caption : '') || 'Sticker';
 const RAR = [['', 'Alle Arten'], ['normal', 'Normale'], ['gold', 'Gold'], ['holo', 'Holo'], ['legend', 'Legenden'], ['camp', 'Trainingscamp'], ['event', 'Event-Sticker']];
-const rar = (id) => { const k = meta(id).kind; return k === 'goldv' || k === 'gold' ? 'gold' : ['holo', 'legend', 'camp', 'event'].includes(k) ? k : 'normal'; };
+const rar = (id) => { const k = meta(id).kind; return k === 'goldv' || k === 'gold' ? 'gold' : k === 'woche' ? 'legend' : ['holo', 'legend', 'camp', 'event'].includes(k) ? k : 'normal'; };
 const PAGE = new Map(); for (const sp of SPREADS) for (const s of sp.slots || []) if (sp.section >= 0 && !PAGE.has(s[0])) PAGE.set(s[0], sp.section);
 const teamOf = (id) => PAGE.get(isGoldV(id) ? id - GOLDV : id);
 const left = (iso) => { const s = Math.max(0, (new Date(iso) - Date.now()) / 1000); return s <= 0 ? 'läuft ab' : s < 90 ? `${Math.ceil(s)} s` : s < 5400 ? `${Math.round(s / 60)} Min.` : s < 172800 ? `${Math.round(s / 3600)} Std.` : `${Math.round(s / 86400)} Tage`; };

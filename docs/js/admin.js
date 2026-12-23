@@ -1,14 +1,14 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798027945';
-import { rpc, uploadImage, listImages } from './sb.js?v=1798027945';
-import { errText } from './store.js?v=1798027945';
-import { header } from './components.js?v=1798027945';
-import { clearImages } from './images.js?v=1798027945';
-import { statsPanel, eventsPanel } from './social.js?v=1798027945';
-import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798027945';
-import { giftsPanel, overviewPanel } from './admingifts.js?v=1798027945';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798035938';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798035938';
+import { errText } from './store.js?v=1798035938';
+import { header } from './components.js?v=1798035938';
+import { clearImages } from './images.js?v=1798035938';
+import { statsPanel, eventsPanel } from './social.js?v=1798035938';
+import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798035938';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798035938';
 
-const P2 = { economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
+const P2 = { play: (b) => import('./admin3.js?v=1798035938').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
 
@@ -22,7 +22,7 @@ export function adminScreen(nav) {
   body.classList.add('admin-body');
   let users = [], changes = [];
 
-  const tabs = [['requests', 'Anfragen'], ['economy', 'Steuerung'], ['gifts', 'Geschenke'], ['shop', 'Shop'], ['coins', 'Coins'], ['market', 'Marktplatz'], ['overview', 'Übersicht'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['audit', 'Sicherheit'], ['log', 'Protokoll']];
+  const tabs = [['requests', 'Anfragen'], ['economy', 'Steuerung'], ['gifts', 'Geschenke'], ['shop', 'Shop'], ['coins', 'Coins'], ['market', 'Marktplatz'], ['play', 'Matches & Boss'], ['overview', 'Übersicht'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['audit', 'Sicherheit'], ['log', 'Protokoll']];
   function renderTabs() {
     const pending = users.filter((u) => u.status === 'pending').length + changes.length;
     clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));

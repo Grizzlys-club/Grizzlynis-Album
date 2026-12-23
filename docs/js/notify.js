@@ -1,9 +1,9 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1798027945';
-import { rpc } from './sb.js?v=1798027945';
-import { S, apply, meta } from './store.js?v=1798027945';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798027945';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1798035938';
+import { rpc } from './sb.js?v=1798035938';
+import { S, apply, meta } from './store.js?v=1798035938';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798035938';
 
 const KEY = 'grz.notify';
 export const TYPES = [
@@ -117,12 +117,14 @@ export function startWatching() {
     if (!S.profile || S.profile.status !== 'approved') return;
     try {
       const st = await rpc('get_state');
-      const prev = last || { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
+      const prev = last || { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id, inv: 0, tips: st.tipsOpen || 0 };
       // Nur das Wichtige: Angebote an mich, Duelle, angenommene Tausche, Event-Start
       if (st.incoming > prev.incoming) push('trade', 'Neues Tausch-Angebot! ⇄', 'Jemand möchte mit dir tauschen.', 'trade');
       if ((st.duelTurn || 0) > prev.duel) push('trade', 'Quiz-Duell', 'Du bist dran!', 'duel');
+      if ((st.invites || 0) > (prev.inv || 0) && !document.querySelector('.sd')) push('trade', 'Penaltyduell!', 'Jemand fordert dich heraus. Du hast 3 Minuten.', 'shootout');
+      if ((st.tipsOpen || 0) > (prev.tips || 0)) push('events', 'Neuer Match zum Tippen', 'Tippe das Resultat und gewinne Coins.', 'tips');
       if (st.event && st.event.id !== prev.event) push('events', `Event: ${st.event.title}!`, 'Der Event-Kalender ist offen. Jedes Türchen geht nur an seinem Tag auf!', 'calendar');
-      last = { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id };
+      last = { incoming: st.incoming, duel: st.duelTurn || 0, event: st.event && st.event.id, inv: st.invites || 0, tips: st.tipsOpen || 0 };
       apply(st);
       const trades = await rpc('my_trades');
       const seen = JSON.parse(localStorage.getItem(KEY + '.trades') || '{}');

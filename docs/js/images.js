@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1798027945';
-import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798027945';
-import { drawCard, drawCamp } from './cards.js?v=1798027945';
+import { downloadImage } from './sb.js?v=1798035938';
+import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo, isWeek, weekNo } from './data.js?v=1798035938';
+import { drawCard, drawCamp } from './cards.js?v=1798035938';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -37,7 +37,7 @@ export function clearImages() {
 export const pad3 = (n) => String(n).padStart(3, '0');
 
 export function stickerUrl(id, meta) {
-  if (BONUS_IDS.includes(id)) return specialUrl(id, meta);
+  if (BONUS_IDS.includes(id) || isWeek(id)) return specialUrl(id, meta);
   if (id >= 301 && id <= 399) return teamUrl(id, meta);
   if (meta && meta.has_image === false) return Promise.resolve(null);
   return imageUrl(`stickers/${pad3(id)}.jpg`);
@@ -145,10 +145,10 @@ async function loadPath(path) {
 }
 
 function specialUrl(id, meta) {
-  const key = 'special:' + id;
+  const key = 'special:' + id + (isWeek(id) ? ':' + (meta && meta.base_id) : '');
   if (!cache.has(key)) {
     cache.set(key, (async () => {
-      const def = SPECIAL_SRC[id];
+      const def = isWeek(id) ? { ...(SPECIAL_SRC[((meta && meta.base_id) || 0) + GOLDV] || {}), kind: 'woche' } : SPECIAL_SRC[id];
       if (!def) return null;
       const name = ((meta && (meta.full_name || meta.caption)) || '').toUpperCase();
       let c;
@@ -170,6 +170,9 @@ function specialUrl(id, meta) {
         const base = await loadPath(def.src);
         if (!base) return null;
         return canvasUrl(drawRaphael(base));
+      }
+      if (def.kind === 'woche') {
+        await fontsReady; const base = def.src && await loadPath(def.src); return base ? canvasUrl(drawWeek(base, def, name, weekNo(id))) : null;
       }
       if (def.kind === 'goldv' && def.pair) {
         const [a, b] = await Promise.all(def.pair.map(loadPath));
@@ -209,7 +212,7 @@ function specialUrl(id, meta) {
         if (!pic) return null;
         // Nr. 7: das echte Vereinsfoto kommt aus dem geschützten Speicher in den gestalteten Rahmen (unverändert)
         const club = meta && meta.landscape ? await loadPath('rc3/club.jpg').catch(() => null) : null;
-        c = club ? drawEventPhoto(pic, club, id, meta, def.ev) : drawEventSticker(pic, id, meta, def.ev);
+        c = meta && meta.landscape ? drawEventPhoto(pic, club || await clubStandIn(), id, meta, def.ev) : drawEventSticker(pic, id, meta, def.ev);
       } else {
         return null;
       }
@@ -286,6 +289,22 @@ function metal(ctx, x0, y0, x1, y1) {
   [['#6e440a', 0], ['#f6dc84', 0.12], ['#b98516', 0.26], ['#fff3c0', 0.4], ['#a46c0e', 0.55], ['#f3cf68', 0.7], ['#fff8d8', 0.82], ['#7a4c0c', 1]]
     .forEach(([c, t]) => g.addColorStop(t, c));
   return g;
+}
+
+/** Sticker der Woche: echtes Foto unverändert, schwarz-oranges Titelband, schillernder Rahmen */
+function drawWeek(base, def, name, kw) {
+  const [c, ctx] = canvas(W, H), [cx, cy, cw, ch] = def.crop || PLAYER_CROP, bw = base.naturalWidth || base.width, bh = base.naturalHeight || base.height;
+  ctx.fillStyle = '#0b0a0c'; ctx.fillRect(0, 0, W, H); cover(ctx, base, 0, 0, W, 402, cx * bw, cy * bh, cw * bw, ch * bh);
+  let g = ctx.createLinearGradient(0, 260, 0, 402); g.addColorStop(0, 'rgba(8,5,6,0)'); g.addColorStop(1, 'rgba(8,5,6,.92)'); ctx.fillStyle = g; ctx.fillRect(0, 260, W, 150);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(0, 382); ctx.lineTo(W, 352); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.clip(); ctx.fillStyle = '#0b0a0c'; ctx.fillRect(0, 340, W, H);
+  g = ctx.createLinearGradient(0, 352, W, H); g.addColorStop(0, '#ff7a1e'); g.addColorStop(1, '#c23a08'); ctx.fillStyle = g; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(232 + i * 34, H); ctx.lineTo(270 + i * 34, 340); ctx.lineTo(286 + i * 34, 340); ctx.lineTo(248 + i * 34, H); ctx.fill(); } ctx.restore();
+  ctx.strokeStyle = '#ff7a1e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 382); ctx.lineTo(W, 352); ctx.stroke();
+  const F = (px, w) => { ctx.font = `${w || 800} ${px}px GrzCond, ${SYS}`; }; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffb27a'; F(17, 700); if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px'; ctx.fillText('STICKER DER WOCHE', 24, 409); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  let px = 37; F(px); while (px > 17 && ctx.measureText(name).width > W - 60) { px--; F(px); } ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.fillText(name, 24, 446); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff'; rr(ctx, W - 74, 20, 54, 50, 6); ctx.fill(); ctx.fillStyle = '#0b0a0c'; ctx.textAlign = 'center'; F(13, 700); ctx.fillText('KW', W - 47, 35); F(32); ctx.fillText(String(kw), W - 47, 63);
+  g = ctx.createLinearGradient(0, 0, W, H); [['#ff7a1e', 0], ['#ffe08a', 0.16], ['#8cf0c8', 0.34], ['#7fc6ff', 0.52], ['#c79bff', 0.7], ['#ff9fce', 0.84], ['#ff7a1e', 1]].forEach(([k, t]) => g.addColorStop(t, k));
+  ctx.strokeStyle = g; ctx.lineWidth = 11; ctx.strokeRect(5.5, 5.5, W - 11, H - 11); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.4; ctx.strokeRect(11.5, 11.5, W - 23, H - 23);
+  return c;
 }
 
 function drawGold(base, def, name) {
@@ -726,6 +745,11 @@ function clubLogo() {
 }
 const EVT = {
   weihnachten: { bg: ['#06122b', '#0d2a5c'], accent: '#e8f3ff', glow: 'rgba(160,210,255,.9)', title: 'WEIHNACHTEN', label: 'WEIHNACHTS-EDITION' },
+  silvester: { bg: ['#0a0c33', '#23287d'], accent: '#ffd45e', glow: 'rgba(255,212,94,.9)', title: 'SILVESTER', label: 'SILVESTER-EDITION' },
+  sechselaeuten: { bg: ['#0a3a6b', '#1467b3'], accent: '#ffffff', glow: 'rgba(255,255,255,.9)', title: 'SECHSELÄUTEN', label: 'SECHSELÄUTEN-EDITION' },
+  auffahrt: { bg: ['#12503c', '#2b8a6b'], accent: '#ffe9a0', glow: 'rgba(255,233,160,.9)', title: 'AUFFAHRT', label: 'AUFFAHRTS-EDITION' },
+  august: { bg: ['#5a0509', '#c8141c'], accent: '#ffffff', glow: 'rgba(255,255,255,.9)', title: '1. AUGUST', label: '1.-AUGUST-EDITION' },
+  raebeliechtli: { bg: ['#2a0a29', '#7a1f6d'], accent: '#ffb84d', glow: 'rgba(255,184,77,.9)', title: 'RÄBELIECHTLI', label: 'RÄBELIECHTLI-EDITION' },
   ostern: { bg: ['#c9f2d6', '#fff4c2'], accent: '#2f7a45', glow: 'rgba(255,220,120,.9)', title: 'OSTERN', label: 'OSTER-EDITION' },
   finale: { bg: ['#0a0a0a', '#2a1d05'], accent: '#ffd970', glow: 'rgba(255,210,110,.95)', title: 'SAISONFINALE', label: 'FINAL-EDITION' },
   fasnacht: { bg: ['#2b0a3d', '#6b1a5a'], accent: '#ffe14d', glow: 'rgba(255,90,200,.9)', title: 'FASNACHT', label: 'FASNACHTS-EDITION' },
@@ -1190,7 +1214,7 @@ export function drawEventSpread(ev, ctx, Wd, Hd, img) {
 }
 
 /** Event-Sticker: 3D-Motiv randlos, Namensfeld und Schrift wie bei den gedruckten Stickern */
-const EV_COL = { weihnachten: ['#b3121f', '#5f0a12'], fasnacht: ['#6b2bd1', '#33106e'], ostern: ['#2f9e57', '#14532c'], sommer: ['#0c86b8', '#07415a'] };
+const EV_COL = { weihnachten: ['#b3121f', '#5f0a12'], fasnacht: ['#6b2bd1', '#33106e'], ostern: ['#2f9e57', '#14532c'], sommer: ['#0c86b8', '#07415a'], silvester: ['#23287d', '#0c0e33'], sechselaeuten: ['#0f5fa8', '#07335e'], auffahrt: ['#1f8161', '#0c4532'], august: ['#c4101a', '#6d0509'], raebeliechtli: ['#7d1c6e', '#360933'] };
 function eventBar(ctx, id, meta, ev, w, y, hh, nx) {
   const [A, B] = EV_COL[ev], g = ctx.createLinearGradient(0, y, w, hh); g.addColorStop(0, A); g.addColorStop(1, B);
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, y + 14); ctx.lineTo(w, y - 8); ctx.lineTo(w, hh); ctx.lineTo(0, hh); ctx.closePath(); ctx.fill();
@@ -1198,9 +1222,11 @@ function eventBar(ctx, id, meta, ev, w, y, hh, nx) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
   const name = ((meta && meta.caption) || '').toUpperCase(); const small = hh < 400; let px = small ? 29 : 38; const f = () => { ctx.font = `800 ${px}px GrzCond, ${SYS}`; }; f(); while (px > 16 && ctx.measureText(name).width > w - 40) { px--; f(); }
   ctx.fillText(name, 20, hh - (small ? 25 : 43)); ctx.font = `600 ${small ? 12 : 17}px GrzCond, ${SYS}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`${EVENT_TITLES[ev].toUpperCase()} 2026/27`, 20, hh - (small ? 9 : 20)); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  ctx.fillStyle = '#fff'; rr(ctx, nx, 14, 34, 36, 4.5); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#0b0b0b'; ctx.stroke(); ctx.fillStyle = '#0b0b0b'; ctx.textAlign = 'center'; ctx.font = `800 24px GrzCond, ${SYS}`; ctx.fillText(eventNo(id), nx + 17, 40.5);
+  ctx.fillStyle = '#fff'; rr(ctx, nx, 14, 34, 36, 4.5); ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#0b0b0b'; ctx.stroke(); ctx.fillStyle = '#0b0b0b'; ctx.textAlign = 'center'; const no = eventNo(id); ctx.font = `800 ${no.length > 3 ? 16 : no.length > 2 ? 20 : 24}px GrzCond, ${SYS}`; ctx.fillText(no, nx + 17, no.length > 3 ? 37.5 : no.length > 2 ? 39 : 40.5);
 }
 function drawEventSticker(pic, id, meta, ev) { const [c, ctx] = canvas(W, H); cover(ctx, pic, 0, 0, W, 396); eventBar(ctx, id, meta, ev, W, 378, H, 292); return c; }
+/** Ersatz, solange das Vereinsfoto nicht geladen werden kann: Vereinslogo auf Orange */
+async function clubStandIn() { const c = document.createElement('canvas'); c.width = 1500; c.height = 600; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1500, 600); g.addColorStop(0, '#ff7a1e'); g.addColorStop(1, '#a82c04'); x.fillStyle = g; x.fillRect(0, 0, 1500, 600); const l = await loadEl('icons/grizzlys-badge.png').catch(() => null); if (l) x.drawImage(l, 510, 60, 480, 480); return c; }
 /** Vereinsfoto im Event-Rahmen: Das Foto liegt hinter dem Rahmenbild und scheint durch dessen Ausschnitt. */
 const CLUB_CROP = [0, 0, 1, 1], CLUB_HOLE = [0.07, 0.33, 0.86, 0.485];
 function drawEventPhoto(pic, club, id, meta, ev) {

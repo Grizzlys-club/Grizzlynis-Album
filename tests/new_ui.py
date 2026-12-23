@@ -95,7 +95,7 @@ with sync_playwright() as p:
             pg.locator(".modal button", has_text="Ja, wählen").click(); pg.wait_for_timeout(1500); shot("12_wunsch_gewaehlt")
             print(name, "Raphael im Wunsch-Raster:", raphael)
         pg.evaluate("window.__nav('games')"); pg.wait_for_timeout(1200); shot("13_spiele")
-        pg.locator(".game-card").first.click(); pg.wait_for_timeout(800); shot("14_penalty")
+        pg.locator(".g-penalty").first.click(); pg.wait_for_timeout(800); shot("14_penalty")
         pg.locator(".g3-start button").click(timeout=20000); pg.wait_for_timeout(700)
         vw, vh = pg.viewport_size["width"], pg.viewport_size["height"]
         for k in range(14):

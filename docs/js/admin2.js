@@ -1,14 +1,14 @@
 // Admin 2.0: Wirtschaft, Shop-Artikel, Coins, Marktplatz, Buchungen, Sicherheits-Protokoll und Update-Modus.
 // Jede Aktion prüft der Server (Admin + Zwei-Faktor); heikle Aktionen fragen hier zusätzlich nach.
-import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798027945';
-import { rpc } from './sb.js?v=1798027945';
-import { errText, meta } from './store.js?v=1798027945';
-import { memberNo } from './components.js?v=1798027945';
-import { label } from './market.js?v=1798027945';
+import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798035938';
+import { rpc } from './sb.js?v=1798035938';
+import { errText, meta } from './store.js?v=1798035938';
+import { memberNo } from './components.js?v=1798035938';
+import { label } from './market.js?v=1798035938';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–');
-const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['dup_chance', 'Mehr Doppelte gegen Ende (%)', '0 bis 80; 0 = aus. Gilt voll erst bei fast vollem Album'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000']];
-const FLAGS = [['shop_on', 'Shop offen'], ['market_on', 'Marktplatz offen'], ['fusion_on', 'Sticker-Fusion offen']];
+const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['dup_chance', 'Mehr Doppelte gegen Ende (%)', '0 bis 80; 0 = aus. Gilt voll erst bei fast vollem Album'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000'], ['up_silver', 'Doppelte für Silber', '1 bis 20'], ['up_diamond', 'Doppelte für Diamant', '1 bis 40'], ['week_chance', 'Wochen-Sticker im Päckli (%)', '0 bis 100'], ['week_price', 'Preis des Wochen-Stickers', 'in Coins'], ['shoot_win', 'Penaltyduell: Coins für den Sieg', '0 bis 500'], ['shoot_lose', 'Penaltyduell: Coins für die Niederlage', '0 bis 500'], ['shoot_max', 'Penaltyduell: bezahlte Duelle pro Tag', '0 bis 50'], ['tip_exact', 'Tipp: genaues Resultat', 'Coins'], ['tip_diff', 'Tipp: richtige Tordifferenz', 'Coins'], ['tip_trend', 'Tipp: richtiger Sieger', 'Coins'], ['boss_hp', 'Boss-Stärke (%)', '100 = normal, gilt ab nächster Woche']];
+const FLAGS = [['shop_on', 'Shop offen'], ['market_on', 'Marktplatz offen'], ['fusion_on', 'Sticker-Fusion offen'], ['upgrade_on', 'Sticker aufwerten'], ['shoot_on', 'Penaltyduell'], ['tips_on', 'Matchtag-Tipps'], ['boss_on', 'Boss-Bär']];
 const CAT = { theme: 'App-Design', homebg: 'Startseite', cover: 'Album', packfx: 'Aufreiss-Effekt', wrap: 'Folie', frame2: 'Rahmen', sound: 'Klang', effect: 'Fingereffekt', item: 'Extra' };
 /** Heikle Aktion: Wort eintippen. */
 export function typeConfirm(title, text, word) { return new Promise((ok) => modal((box, close) => { const i = h('input.input', { placeholder: word, autocomplete: 'off' }), b = h('button.btn.red', { disabled: true, onclick: () => { close(); ok(true); } }, 'Bestätigen'); i.addEventListener('input', () => { b.disabled = i.value.trim().toUpperCase() !== word; }); box.append(h('h2.display.title', {}, title), h('p.muted', {}, text), h('p.small', {}, 'Tippe zur Bestätigung ', h('b', {}, word), ' ein.'), i, h('div.mk-foot', {}, h('button.btn.ghost', { onclick: () => { close(); ok(false); } }, 'Abbrechen'), b)); setTimeout(() => i.focus(), 50); }, { closable: false })); }
@@ -38,7 +38,7 @@ export async function shopPanel(box) {
   }
   draw();
 }
-const WHY = { shop: 'Shop', xp: 'Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf', kauf: 'Kauf', gebot: 'Gebot', 'gebot-zurueck': 'Gebot zurück', admin: 'Admin', geschenk: 'Geschenk', fusion: 'Fusion', start: 'Start' };
+const WHY = { shop: 'Shop', xp: 'Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf', kauf: 'Kauf', gebot: 'Gebot', 'gebot-zurueck': 'Gebot zurück', admin: 'Admin', geschenk: 'Geschenk', fusion: 'Fusion', start: 'Start', duell: 'Penaltyduell', boss: 'Boss-Bär', tipp: 'Tipp', woche: 'Wochen-Sticker' };
 export async function coinsPanel(box) {
   const [a, ov] = await Promise.all([rpc('admin_v2'), rpc('admin_overview')]); let d = a, q = '';
   const who = h('select.input', {}, h('option', { value: '' }, '– Mitglied wählen –'), (ov.members || []).map((m) => h('option', { value: m.id }, `${m.name || 'Ohne Name'} · ${m.coins || 0} Coins`))), n = h('input.input', { type: 'number', placeholder: 'z. B. 200 oder -50' }), note = h('input.input', { maxlength: 80, placeholder: 'Grund (steht im Protokoll)' }), list = h('div.hist');
@@ -51,7 +51,7 @@ export async function marketPanel(box) {
   const draw = () => clear(box).append(card('Marktplatz', 'Die letzten 80 Angebote. Beim Entfernen gehen Sticker und reservierte Coins zurück.', h('div.hist', {}, d.market.length ? d.market.map((l) => h('div', {}, h('div', {}, h('b', {}, `${label(l.sticker)} · ${meta(l.sticker).caption || ''}`), h('div.small.muted', {}, `${l.seller} · ${l.mode === 'fix' ? 'Festpreis' : 'Auktion'} · ${ST[l.status]} · ${fmt(l.at)}`)), h('b', {}, `${l.sold || l.bid || l.price}`), l.status === 'offen' ? h('button.btn.red.small', { onclick: guard(async () => { if (!(await confirmBox('Angebot entfernen?', 'Sticker und Gebote gehen zurück.', 'Entfernen', true))) return; try { d = await rpc('admin_market_remove', { p_id: l.id }); toast('Entfernt'); draw(); } catch (e) { toast(errText(e)); } }) }, 'Entfernen') : h('span'))) : h('span.muted', {}, 'Noch keine Angebote.'))));
   draw();
 }
-const ACT = { konto_erstellt: 'Konto erstellt', alles_zurueckgesetzt: 'Alles zurückgesetzt', admin: 'Admin', status: 'Status geändert', code: 'Code gespeichert', event: 'Event geändert', einstellung: 'Einstellung geändert', shop: 'Shop-Artikel geändert', coins: 'Coins gebucht', markt: 'Angebot entfernt', profil: 'Profil ergänzt', wartung: 'Update-Modus', approved: 'Freigegeben', blocked: 'Gesperrt', geschenk: 'Geschenk' };
+const ACT = { konto_erstellt: 'Konto erstellt', alles_zurueckgesetzt: 'Alles zurückgesetzt', admin: 'Admin', status: 'Status geändert', code: 'Code gespeichert', event: 'Event geändert', einstellung: 'Einstellung geändert', shop: 'Shop-Artikel geändert', coins: 'Coins gebucht', markt: 'Angebot entfernt', profil: 'Profil ergänzt', wartung: 'Update-Modus', approved: 'Freigegeben', blocked: 'Gesperrt', geschenk: 'Geschenk', event_geaendert: 'Event geändert', match: 'Match gespeichert', match_resultat: 'Resultat eingetragen', match_geloescht: 'Match gelöscht', boss: 'Boss geändert', woche: 'Wochen-Sticker gewechselt' };
 export async function auditPanel(box) {
   const [d, u] = await Promise.all([rpc('admin_v2'), rpc('admin_users')]); let q = ''; const res = h('div.hist');
   const find = () => { const k = q.replace(/^GR-?/i, '').toUpperCase(); clear(res); if (k.length < 2) return; res.append(...u.filter((x) => memberNo(x.id).slice(3).startsWith(k) || (x.name || '').toUpperCase().includes(k)).slice(0, 8).map((x) => h('div', {}, h('div', {}, h('b', {}, x.name || x.email), h('div.small.muted', {}, x.team || '–')), h('b', {}, memberNo(x.id)), h('span')))); };

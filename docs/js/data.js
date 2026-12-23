@@ -62,12 +62,14 @@ export const ONE_OF_ONE = 176;
 // Spieler-Event-Sticker: [Event-Nummer, normaler Spieler-Sticker] (Foto und Name kommen vom Spieler-Sticker)
 export const EVENT_PLAYERS = {};
 export const TEAMS = ['U9 Fällandä', 'U9 Schwerzi', 'U9 Volki', 'U11 Fällandä', 'U11 Schwerzi', 'U13 Fällandä', 'U13 Schwerzi', 'U16 Fällandä', 'U16 Schwerzi', 'U18', 'Herren', 'Anderes'];
-export const EVENT_ORDER = ['weihnachten', 'fasnacht', 'ostern', 'sommer'];
-// 52 gestaltete Motive, 13 pro Event: Logo, Bären-Team und (als Nr. 7) das Vereinsfoto im Event-Rahmen – gerendert in Blender, liegen in events/<Nummer>.webp
-const EVENT_BASE = {weihnachten: [180, 181, 182, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219], fasnacht: [200, 201, 202, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243], ostern: [183, 184, 185, 222, 223, 224, 225, 226, 227, 244, 245, 156, 157], sommer: [206, 207, 208, 246, 247, 248, 249, 250, 251, 158, 159, 203, 204]};
+export const EVENT_ORDER = ['weihnachten', 'silvester', 'fasnacht', 'ostern', 'sechselaeuten', 'auffahrt', 'sommer', 'august', 'raebeliechtli'];
+const seq = (a) => Array.from({ length: 13 }, (_, i) => a + i);
+// 117 gestaltete Motive, 13 pro Event: Logo, Bären-Team und (als Nr. 7) das Vereinsfoto im Event-Rahmen – gerendert in Blender, liegen in events/<Nummer>.webp
+const EVENT_BASE = {weihnachten: [180, 181, 182, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219], fasnacht: [200, 201, 202, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243], ostern: [183, 184, 185, 222, 223, 224, 225, 226, 227, 244, 245, 156, 157], sommer: [206, 207, 208, 246, 247, 248, 249, 250, 251, 158, 159, 203, 204], silvester: seq(400), sechselaeuten: seq(413), auffahrt: seq(426), august: seq(439), raebeliechtli: seq(452) };
 export const EVENT_IDS = Object.fromEntries(EVENT_ORDER.map((e) => [e, EVENT_BASE[e]]));
-/** Nummer auf dem Event-Sticker: W1–W6, F1–F6, O1–O6, S1–S6 */
-export const eventNo = (id) => { for (const e of EVENT_ORDER) { const k = EVENT_BASE[e].indexOf(id); if (k >= 0) return e[0].toUpperCase() + (k + 1); } return ''; };
+const EVENT_KEY = { weihnachten: 'W', silvester: 'SI', fasnacht: 'F', ostern: 'O', sechselaeuten: 'SE', auffahrt: 'AU', sommer: 'S', august: 'AG', raebeliechtli: 'R' };
+/** Nummer auf dem Event-Sticker: W1–W13, SI1–SI13, F1–F13 … */
+export const eventNo = (id) => { for (const e of EVENT_ORDER) { const k = EVENT_BASE[e].indexOf(id); if (k >= 0) return EVENT_KEY[e] + (k + 1); } return ''; };
 export const eventOf = (id) => EVENT_ORDER.find((e) => EVENT_BASE[e].includes(id)) || '';
 export const ALL_EVENT_IDS = [].concat(...Object.values(EVENT_IDS));
 export const CAMP_IDS = [260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271];
@@ -98,7 +100,9 @@ export const SPREADS = [
   { image: 'back', title: 'Rückseite', section: -1, kind: 'back', slots: [] }
 ];
 // Event-Seiten: links die 3 Event-Sticker, rechts die Spieler-Edition
-export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', sommer: 'Sommer' };
+export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', sommer: 'Sommer', silvester: 'Silvester', sechselaeuten: 'Sechseläuten', auffahrt: 'Auffahrt', august: '1. August', raebeliechtli: 'Räbeliechtli' };
+/** Sticker der Woche (500–999): jede Woche ein neuer, eigene Wand statt Albumseite. */
+export const isWeek = (id) => id >= 500 && id <= 999;
 function eventSlots(ev) {
   // Links sechs Motive, rechts oben gross das Vereinsfoto, darunter sechs weitere – gleiche Feldgrösse wie im ganzen Album
   const L = [0.0418, 0.188, 0.3342], R = [0.5419, 0.6881, 0.8343], ids = EVENT_BASE[ev], rest = ids.filter((_, i) => i !== 6), FW = 0.1239, FH = 0.2418;
@@ -189,7 +193,7 @@ export const DREAM_POSITIONS = ['Torhüter', 'Verteidiger', 'Verteidiger', 'Stü
 
 export function isShiny(kind) {
   return kind === 'goldv' || kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy'
-    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event' || kind === 'camp';
+    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event' || kind === 'camp' || kind === 'woche';
 }
 
 // Holo-Felder liegen genau ueber dem echten Teamfoto (gleiche Position, danach gezeichnet -> obendrauf)
@@ -198,6 +202,8 @@ for (const [holo, base] of Object.entries(HOLO_BASE)) {
   if (sp) { const b = sp.slots.find((t) => t[0] === base); sp.slots.push([+holo, b[1], b[2], b[3], b[4]]); }
 }
 export const isHolo = (id) => id in HOLO_BASE;
+/** Kalenderwoche zum Sticker der Woche */
+export const weekNo = (id) => { const d = new Date(Date.UTC(2026, 11, 24) + (id - 500) * 6048e5), y = Date.UTC(d.getUTCFullYear(), 0, 1); return Math.ceil(((d - y) / 864e5 + 1) / 7); };
 /** Welcher bewegte Effekt gehört zu diesem Sticker? (CSS: [data-fx]) */
 export function fxOf(id) {
   if (GOLD_IDS.includes(id) || isGoldV(id)) return 'gold';
@@ -205,6 +211,7 @@ export function fxOf(id) {
   if (LEGEND_IDS.includes(id)) return 'legend';
   if (id in HOLO_BASE) return 'holo';
   if (CAMP_IDS.includes(id)) return 'camp';
+  if (isWeek(id)) return 'woche';
   for (const [ev, ids] of Object.entries(EVENT_IDS)) if (ids.includes(id)) return ev;
   return '';
 }

@@ -182,7 +182,7 @@ begin
     if c > 0 then perform private.move_coins(u, c, 'duell', s.id::text); if side = 'a' then update public.shootouts set coins_a = c where id = g; else update public.shootouts set coins_b = c where id = g; end if; end if;
   end loop;
 end $$;
-/** Runde auswerten: gleiche Ecke = gehalten, gleiche Seite = manchmal, sonst Tor (selten Pfosten) */
+/** Runde auswerten: gleiche Ecke = gehalten, gleiche Seite = meistens, daneben = selten, sonst Tor (selten Pfosten) */
 create or replace function private.shoot_step(g uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
 declare s public.shootouts; sh text; z int; k int; res text; ra int; rb int; na int; nb int;
 begin
@@ -195,10 +195,10 @@ begin
   end if;
   if s.pa is null or s.pb is null then return; end if;
   sh := case when s.round % 2 = 0 then 'a' else 'b' end; z := case sh when 'a' then s.pa else s.pb end; k := case sh when 'a' then s.pb else s.pa end;
-  res := case when z = k then 'halten' when z % 3 = k % 3 and random() < 0.4 then 'halten' when random() < 0.05 then 'pfosten' else 'tor' end;
+  res := case when z = k then 'halten' when z % 3 = k % 3 and random() < 0.7 then 'halten' when z / 3 = k / 3 and abs(z - k) = 1 and random() < 0.12 then 'halten' when random() < 0.05 then 'pfosten' else 'tor' end;
   if res = 'tor' then if sh = 'a' then s.sa := s.sa + 1; else s.sb := s.sb + 1; end if; end if;
   s.round := s.round + 1;
-  update public.shootouts set round = s.round, sa = s.sa, sb = s.sb, pa = null, pb = null, miss_a = s.miss_a, miss_b = s.miss_b, deadline = now() + interval '18 seconds',
+  update public.shootouts set round = s.round, sa = s.sa, sb = s.sb, pa = null, pb = null, miss_a = s.miss_a, miss_b = s.miss_b, deadline = now() + interval '20 seconds',
     log = log || jsonb_build_object('s', sh, 'z', z, 'k', k, 'r', res) where id = g;
   if s.miss_a >= 3 or s.miss_b >= 3 then perform private.shoot_end(g, case when s.miss_a >= 3 and s.miss_b >= 3 then 'x' when s.miss_a >= 3 then 'b' else 'a' end); return; end if;
   na := (s.round + 1) / 2; nb := s.round / 2; ra := greatest(0, 5 - na); rb := greatest(0, 5 - nb);                   -- geschossen / noch übrig
@@ -240,7 +240,7 @@ declare uid uuid := private.require_approved(); s public.shootouts;
 begin
   perform private.shoot_guard(uid);
   update public.shootouts set status = 'weg', ended_at = now() where a = uid and status in ('einladung', 'sucht');         -- immer nur eine offene Anfrage
-  if coalesce(p_bot, false) then insert into public.shootouts(a, bot, status, deadline) values (uid, true, 'laeuft', now() + interval '25 seconds') returning * into s;
+  if coalesce(p_bot, false) then insert into public.shootouts(a, bot, status, deadline) values (uid, true, 'laeuft', now() + interval '40 seconds') returning * into s;
   elsif p_opponent is not null then
     if p_opponent = uid or not exists (select 1 from public.profiles where id = p_opponent and status = 'approved') then raise exception 'ungueltig'; end if;
     if (select count(*) from public.shootouts where a = uid and b is not null and created_at > now() - interval '1 hour') >= 20 then raise exception 'zu_viele'; end if;
@@ -248,7 +248,7 @@ begin
     perform private.push_user(p_opponent, 'trade', 'Penaltyduell!', (select display_name from public.profiles where id = uid) || ' wartet auf dich. Du hast 3 Minuten.', 'shootout');
   else
     select * into s from public.shootouts where status = 'sucht' and a <> uid order by created_at limit 1 for update;
-    if s.id is not null then update public.shootouts set b = uid, status = 'laeuft', deadline = now() + interval '25 seconds' where id = s.id returning * into s;
+    if s.id is not null then update public.shootouts set b = uid, status = 'laeuft', deadline = now() + interval '40 seconds' where id = s.id returning * into s;
     else insert into public.shootouts(a, status) values (uid, 'sucht') returning * into s; end if;
   end if;
   return private.shoot_json(s.id, uid);
@@ -259,7 +259,7 @@ begin
   perform private.shoot_guard(uid); select * into s from public.shootouts where id = p_id and b = uid and status = 'einladung' for update;
   if s.id is null then raise exception 'kein_duell'; end if; if private.shoot_active(s.a) is not null then raise exception 'gegner_spielt'; end if;
   update public.shootouts set status = 'weg', ended_at = now() where a = uid and status in ('einladung', 'sucht');
-  update public.shootouts set status = 'laeuft', deadline = now() + interval '25 seconds' where id = p_id; return private.shoot_json(p_id, uid);
+  update public.shootouts set status = 'laeuft', deadline = now() + interval '40 seconds' where id = p_id; return private.shoot_json(p_id, uid);
 end $$;
 create or replace function public.shoot_get(p_id uuid) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare uid uuid := private.require_approved(); r jsonb;

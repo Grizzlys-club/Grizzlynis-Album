@@ -72,6 +72,13 @@ const P = {
   cross: '<path d="M6 6l12 12M18 6L6 18"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   recycle: '<path d="M7 19.5H4.8L8.3 13.5M12 4.5l3.5 6M17 19.5h2.2L15.7 13.5"/><path d="M9 19.5h6M10 7.8L12 4.5M14 17.5l2 2-2 2M6.5 9.5l2.8-1.7.4 3"/>',
+  firework: '<path d="M12 12V3M12 12l6.400-6.400M12 12h9M12 12l6.400 6.400M12 12v9M12 12l-6.400 6.400M12 12H3M12 12L5.600 5.600"/><circle cx="12" cy="12" r="1.6"/>',
+  swisscross: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7.500v9M7.500 12h9" stroke-width="3"/>',
+  lantern: '<path d="M12 2.500v3M8 5.500h8M8 18.500h8M12 18.500v3"/><ellipse cx="12" cy="12" rx="7.500" ry="6.500"/><path d="M12 5.500c-3 4-3 9 0 13M12 5.500c3 4 3 9 0 13"/>',
+  vitrine: '<rect x="4" y="3" width="16" height="15" rx="1.500"/><path d="M4 10.500h16M6 18v3M18 18v3"/><rect x="7" y="5.500" width="3" height="3.500"/><rect x="14" y="13" width="3" height="3.500"/><rect x="7" y="13" width="3" height="3.500"/><rect x="14" y="5.500" width="3" height="3.500"/>',
+  up: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/><path d="M6 20h12"/>',
+  bear: '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="17.500" cy="6.500" r="2.500"/><circle cx="12" cy="13" r="7.500"/><circle cx="9.300" cy="11.500" r=".9"/><circle cx="14.700" cy="11.500" r=".9"/><path d="M10 16c1.200 1 2.800 1 4 0M11 14.300h2"/>',
+  scoreboard: '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M12 5v13M7 9h1.500v5.500M15.500 9h2v2.700h-2v2.800h2M8 21h8"/>',
   eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
 };
 // Medaillen: gefüllte Kreise in Gold/Silber/Bronze mit Zahl
@@ -89,7 +96,7 @@ export const EMOJI_ICON = {
   '🛡️': 'shield', '📜': 'scroll', '🧑‍✈️': 'admin', '✋': 'hand', '🧍': 'person', '🏃': 'run', '🟠': 'ball', '🖼': 'image',
   '📥': 'inbox', '📤': 'outbox', '🤝': 'handshake', '⚖️': 'scale', '♻️': 'recycle', '⛰️': 'mountain', '⛰': 'mountain', '🎴': 'card',
   '⚡': 'bolt', '👍': 'thumb', '💪': 'muscle', '🐾': 'paw', '🐻': 'paw', '🥇': 'medal1', '🥈': 'medal2', '🥉': 'medal3', '🚩': 'flag',
-  '💥': 'sparkle', '✅': 'check', '🪙': 'coin', '🧤': 'glove', '🏃': 'run', '🎯': 'target', '🧩': 'puzzle', '🛍️': 'shop', '🛍': 'shop', '🧬': 'fuse', '🎨': 'palette', '✔︎': 'check', '✖︎': 'cross',
+  '💥': 'sparkle', '🎆': 'firework', '🇨🇭': 'swisscross', '🏮': 'lantern', '🗄️': 'vitrine', '⬆️': 'up', '👹': 'bear', '📊': 'scoreboard', '✅': 'check', '🪙': 'coin', '🧩': 'puzzle', '🛍️': 'shop', '🛍': 'shop', '🧬': 'fuse', '🎨': 'palette', '✔︎': 'check', '✖︎': 'cross',
 };
 
 const NS = 'http://www.w3.org/2000/svg';

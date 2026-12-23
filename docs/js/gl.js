@@ -48,7 +48,7 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
         if (!alive) return;
         const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
         if (!document.hidden) {
-          step(dt, t / 1000); renderer.render(scene, camera);
+          step(dt, t / 1000); if (!alive) return; renderer.render(scene, camera);
           // Zu langsam? Auflösung schrittweise senken statt ruckeln.
           slow = dt > 0.028 ? slow + 1 : Math.max(0, slow - 0.5);
           if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.78); slow = 0; size(); }

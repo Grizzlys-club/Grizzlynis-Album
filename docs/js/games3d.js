@@ -1,13 +1,13 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798027945';
-import { stage3d, canvasTex } from './gl.js?v=1798027945';
-import { duck } from './music.js?v=1798027945';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798035938';
+import { stage3d, canvasTex } from './gl.js?v=1798035938';
+import { duck } from './music.js?v=1798035938';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
 const file = (n) => { if (!files.has(n)) files.set(n, fetch(`models/${n}.bin`).then((r) => { if (!r.ok) throw new Error('modell'); return r.arrayBuffer(); }).catch((e) => { files.delete(n); throw e; })); return files.get(n); };
-async function model(THREE, name, recolor) {
+export async function model(THREE, name, recolor) {
   const buf = await file(name), dv = new DataView(buf), hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), o = 8 + hl;
   const root = new THREE.Group(); root.parts = {};
   for (const m of head) {
@@ -33,7 +33,7 @@ function boardCanvas() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#f2f2ef'; x.fillRect(0, 0, 2048, 128); x.fillStyle = '#111'; x.fillRect(0, 0, 2048, 14);
   x.font = '800 74px GrzCond, sans-serif'; x.textBaseline = 'middle'; for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#111' : '#eb511d'; x.fillText(i % 2 ? 'UNIHOCKEY AM GREIFENSEE' : 'GRIZZLYS', 40 + i * 512 + (i % 2 ? -80 : 60), 74, 440); } return c;
 }
-async function hall(host, { fov = 48 } = {}) {
+export async function hall(host, { fov = 48 } = {}) {
   const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b' }); const { THREE, scene } = st;
   await document.fonts.load('800 20px GrzCond').catch(() => 0);
   scene.fog = new THREE.Fog(0x0d0a0b, 20, 48); scene.environmentIntensity = 0.5; st.renderer.toneMappingExposure = 1;
@@ -63,7 +63,7 @@ async function hall(host, { fov = 48 } = {}) {
   return st;
 }
 /** Goalie-Haltung: x seitlich, lean/dive -1..1, reach wie weit die Arme gehen */
-function pose(g, t, { dive = 0, up = 0, idle = 1 } = {}) {
+export function pose(g, t, { dive = 0, up = 0, idle = 1 } = {}) {
   const P = g.parts, b = Math.sin(t * 5) * 0.03 * idle, a = Math.abs(dive);
   P.torso.position.y = 1 + b - a * 0.12; P.head.position.y = 2.05 + b - a * 0.12; g.rotation.z = -dive * 0.95;
   P.torso.rotation.z = -dive * 0.12; P.head.rotation.z = dive * 0.3; P.head.rotation.y = Math.sin(t * 1.3) * 0.12 * idle;
@@ -73,7 +73,7 @@ function pose(g, t, { dive = 0, up = 0, idle = 1 } = {}) {
   P.legL.rotation.z = dive > 0 ? -a * 0.3 : -a * 0.55; P.legR.rotation.z = dive > 0 ? a * 0.55 : a * 0.3;
 }
 /** Vollbild-Rahmen mit Anzeige oben, Meldung in der Mitte und Beenden-Knopf */
-function frame(title, onQuit) {
+export function frame(title, onQuit) {
   const score = h('div.display.g3-score', {}, ''), sub = h('div.g3-sub', {}, ''), big = h('div.pen-big'), tip = h('div.g3-tip'), host = h('div.g3-host'), bar = h('div.g3-bar', {}, h('i'));
   const ov = h('div.g3', {}, host, h('div.g3-top', {}, h('div', {}, h('div.display.g3-title', {}, title), sub), score, h('button.btn.ghost.small', { onclick: () => onQuit() }, 'Beenden')), bar, big, tip, h('div.g3-load', {}, h('div.display', {}, 'Halle wird vorbereitet')));
   document.body.append(ov); const unduck = duck();
@@ -81,9 +81,9 @@ function frame(title, onQuit) {
   return { ov, host, score, sub, tip, bar: bar.firstChild, word, ready() { ov.classList.add('ready'); }, close() { unduck(); ov.classList.add('out'); setTimeout(() => ov.remove(), 260); } };
 }
 const tapWait = (el, text) => new Promise((ok) => { const b = h('div.g3-start', {}, h('div.g3-card', {}, ...text, h('button.btn', { onclick: () => { b.remove(); ok(); } }, 'Los!'))); el.append(b); });
-const rnd = (a, b) => a + Math.random() * (b - a);
+export const rnd = (a, b) => a + Math.random() * (b - a);
 
-async function begin(title, text) {
+export async function begin(title, text) {
   let quit = null; const gone = new Promise((ok) => { quit = ok; });
   const f = frame(title, () => quit('ende'));
   let st; try { st = await hall(f.host); } catch (e) { f.close(); toast('3D geht auf diesem Gerät leider nicht.'); throw e; }

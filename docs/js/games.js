@@ -1,13 +1,13 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798027945';
-import { rpc } from './sb.js?v=1798027945';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798027945';
-import { stickerUrl } from './images.js?v=1798027945';
-import { header, stickerThumb, firstTip } from './components.js?v=1798027945';
-import { canGL, lowPower } from './gl.js?v=1798027945';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798035938';
+import { rpc } from './sb.js?v=1798035938';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798035938';
+import { stickerUrl } from './images.js?v=1798035938';
+import { header, stickerThumb, firstTip } from './components.js?v=1798035938';
+import { canGL, lowPower } from './gl.js?v=1798035938';
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798027945';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798035938';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -41,7 +41,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798027945');
+    const m = await import('./games3d.js?v=1798035938');
     return m[name]();
   }
   async function penaltyStart() {
@@ -74,6 +74,11 @@ export function gamesScreen(nav) {
     clear(body).append(
       h('div.panel.xp-info', {}, h('b', {}, `Stufe ${lv}`), h('small.muted', {}, lv < 50 ? ` · noch ${xpNeeded(lv + 1) - xp()} XP bis zur nächsten Pass-Belohnung` : ' · Höchste Stufe!'),
         h('button.btn.ghost.small', { onclick: () => nav('shop'), style: { marginLeft: 'auto' } }, `🪙 ${S.state.coins || 0}`), h('button.btn.ghost.small', { onclick: () => nav('pass') }, 'Zum Pass ›')),
+      h('div.label.g-sec', {}, 'GEMEINSAM · MIT DEM GANZEN VEREIN'),
+      h('div.games-grid', {},
+        card('shoot', '🥅', 'Penaltyduell', 'Live gegen andere Mitglieder: schiessen und halten.', S.state.invites ? 'Jemand wartet auf dich!' : 'Schneller Gegner oder einladen', false, () => nav('shootout')),
+        card('boss', '👹', 'Boss-Bär', S.state.boss ? `${S.state.boss.name}: Besiegt ihn zusammen!` : 'Jede Woche ein neuer Boss.', S.state.boss ? (S.state.boss.hp ? `Noch ${Math.max(1, Math.round((S.state.boss.hp / S.state.boss.max) * 100))} % Leben` : 'Besiegt! Am Montag kommt der nächste') : '', !!S.state.boss && !S.state.boss.hp, () => nav('boss')),
+        card('tips', '📊', 'Matchtag-Tipps', 'Tippe die Resultate der Grizzlys-Matches.', S.state.tipsOpen ? `${S.state.tipsOpen} offen zum Tippen` : 'Alles getippt', false, () => nav('tips'))),
       h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
       h('div.games-grid', {},
         card('penalty', '🥅', 'Penalty', '5 Schüsse gegen den Grizzly-Goalie. Bis +100 XP.', xpS('penalty', `${g.penalty} Tore`), g.penalty != null, penaltyStart),
