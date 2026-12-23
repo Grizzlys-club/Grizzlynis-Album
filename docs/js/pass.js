@@ -1,11 +1,11 @@
-import { pushReward } from './rewardq.js?v=1798035938';
+import { pushReward } from './rewardq.js?v=1798038261';
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798035938';
-import { rpc } from './sb.js?v=1798035938';
-import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798035938';
-import { header, stickerThumb, firstTip } from './components.js?v=1798035938';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798035938';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798038261';
+import { rpc } from './sb.js?v=1798038261';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798038261';
+import { header, stickerThumb, firstTip } from './components.js?v=1798038261';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798038261';
 
 export const PLAN_INFO = {
   pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],

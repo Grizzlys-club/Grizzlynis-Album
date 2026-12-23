@@ -105,11 +105,11 @@ with sync_playwright() as p:
         st = q(f"select score||'/'||xp from public.game_plays where user_id = '{uid}' and game = 'penalty';")
         print(name, "Penalty gespeichert:", st)
         pg.wait_for_timeout(800); pg.keyboard.press("Escape"); pg.wait_for_timeout(500)
-        pg.locator(".game-card").nth(1).click(); pg.wait_for_timeout(1200); shot("16_memory")
+        pg.locator(".g-memory").first.click(); pg.wait_for_timeout(1200); shot("16_memory")
         pg.locator(".mem-card").nth(0).click(); pg.locator(".mem-card").nth(1).click(); pg.wait_for_timeout(300); shot("17_memory_offen")
         pg.locator(".mem-box button", has_text="Beenden").click(); pg.wait_for_timeout(500)
         # Wer ist das?
-        pg.locator(".game-card").nth(2).click(); pg.wait_for_timeout(1200); shot("17a_werist")
+        pg.locator(".g-guess").first.click(); pg.wait_for_timeout(1200); shot("17a_werist")
         for k in range(5):
             pg.locator(".guess-opts .btn").first.click(); pg.wait_for_timeout(1900)
         shot("17b_werist_ende")

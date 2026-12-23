@@ -218,9 +218,9 @@ def s6():
 def foto(ev):
     from bpy_extras.object_utils import world_to_camera_view as wc
     import json as J
-    A={'w':((.03,.09,.24),(.4,.55,.9)),'f':((.16,.02,.34),(.9,.6,1)),'o':((.12,.38,.16),(.85,1,.95)),'s':((.02,.42,.68),(.75,.95,1))}[ev]; reset(*A); sc=bpy.context.scene; sc.render.resolution_x=1210; sc.render.resolution_y=855; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'; sc.render.film_transparent=True
+    A={'w':((.03,.09,.24),(.4,.55,.9)),'f':((.16,.02,.34),(.9,.6,1)),'o':((.12,.38,.16),(.85,1,.95)),'s':((.02,.42,.68),(.75,.95,1)),'si':((.03,.03,.14),(.45,.4,.8)),'se':((.06,.22,.5),(.95,.95,1)),'au':((.1,.4,.68),(1,1,.95)),'ag':((.25,.01,.02),(.9,.6,.5)),'ra':((.05,.02,.1),(.5,.35,.6))}[ev]; reset(*A); sc=bpy.context.scene; sc.render.resolution_x=1210; sc.render.resolution_y=855; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'; sc.render.film_transparent=True
     c=sc.camera; c.location=(0,-12,2.05); c.rotation_euler=(math.pi/2,0,0); c.data.lens=66; c.data.dof.use_dof=False; W,H,Z=4.95,1.905,1.745
-    fr=mat('ra',{'w':(.75,.74,.7),'f':(.95,.6,.02),'o':(.8,.78,.72),'s':(.6,.36,.15)}[ev],.4,coat=.4); r=random.Random(5); t=.2
+    fr=mat('ra',{'w':(.75,.74,.7),'f':(.95,.6,.02),'o':(.8,.78,.72),'s':(.6,.36,.15),'si':(.95,.6,.12),'se':(.75,.74,.7),'au':(.5,.3,.12),'ag':(.8,.79,.75),'ra':(.4,.2,.08)}[ev],.4,coat=.4); r=random.Random(5); t=.2
     [box((0,-1,Z+q*(H/2+t/2)),(W+2*t,.2,t),fr,(0,0,0),.05) for q in(-1,1)]; [box((q*(W/2+t/2),-1,Z),(t,.2,H-.004),fr,(0,0,0),.05) for q in(-1,1)]
     ho=mat('ho',(0,0,0)); n=ho.node_tree; n.nodes.clear(); a=n.nodes.new('ShaderNodeHoldout'); o=n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(a.outputs[0],o.inputs[0]); bpy.ops.mesh.primitive_plane_add(size=1,location=(0,-.98,Z),rotation=(math.pi/2,0,0)); q=last(ho,False); q.scale=(W+.1,H+.1,1); q.visible_shadow=False; q.visible_diffuse=False; q.visible_glossy=False
     top=Z+H/2+t
@@ -229,11 +229,19 @@ def foto(ev):
         if ev=='w': hat(b)
         if ev=='f': (wig(b,((OR,YE,PK),(TU,(.1,.5,.9)))[i%2],i),nose(b)) if i in(0,2) else cone(b,(PK,TU)[i//2],YE)
         if ev=='o': bunny(b)
+        if len(ev)==2:
+            import ev6 as X
+            {'si':lambda:(cone(b,(PK,GO,TU,OR)[i],WH)),'se':lambda:X.tricorn(b,((.35,.015,.03),X.ZH)[i%2]),'au':lambda:X.hiker(b),'ag':lambda:cap(b,(X.SR,WH)[i%2]),'ra':lambda:X.beanie(b,(X.VI,OR,TU,YE)[i])}[ev]()
         if ev=='s': (shades(b),cap(b,(OR,WH)[i//2]) if i%2 else None)
     if ev=='w': sn=SN(); [sph((r.uniform(-W/2-.2,W/2+.2),-1,top+.0),r.uniform(.07,.13),sn,(1.5,1,.6)) for _ in range(60)]; snowflakes(110,sn,5); [sph((-W/2-.1+(W+.2)*i/22,-1.13,Z-H/2-.1+.05*math.sin(i*1.4)),.06,mat('li%d'%i,((1,.12,.02),(1,.6,.1),(.05,.4,1),(.1,.8,.2))[i%4],emit=8)) for i in range(23)]
     if ev=='f': confetti(190,3); [tube([(q*2.95,-1.2,.1+k*.0),(q*3.2,-1.2,1.0),(q*2.85,-1.2,1.9),(q*3.2,-1.2,2.8),(q*2.9,-1.2,3.7)],.055,M('sx%d'%q,(TU,PK)[q>0],.4)) for q in(-1,1) for k in(0,)]
     if ev=='o': [egg((x,-1.35,.5),.34,mat('fe%d'%i,(YE,TU,PK,OR,TU,PK)[i],.28,coat=.7),(0,.25*(-1)**i,0)) for i,x in enumerate((-2.75,-2.25,-1.9,1.95,2.35,2.8))]; [tube([(x,-1.25-.1*r.random(),.2),(x+r.uniform(-.1,.1),-1.3,.2+r.uniform(.25,.5))],.02,M('gg%d'%(int(x*9)%2),((.05,.28,.03),(.12,.42,.05))[int(x*9)%2],.6),1) for x in [r.uniform(-3.2,3.2) for _ in range(150)]]
     if ev=='s': [sph((x,-1.2,.05),.5,sand2(),(1.9,.8,.55)) for x in(-2.8,-1.4,0,1.4,2.8)]; ball((-2.55,-1.5,.62),.32,M('bb',WH,.3,coat=.6)); ball((2.6,-1.5,.58),.28,M('bb2',YE,.3,coat=.6))
+    if ev in('si','ag'):
+        n0=set(bpy.data.objects); confetti(200,3,(GO,WH,PK,TU) if ev=='si' else (WH,(.75,.012,.015)))
+        for q in set(bpy.data.objects)-n0:
+            if q.location.y<.6 and abs(q.location.x)<3.4: bpy.data.objects.remove(q)
+    if ev=='au': [tube([(x,-1.25-.1*r.random(),.2),(x+r.uniform(-.1,.1),-1.3,.2+r.uniform(.25,.5))],.02,M('gg',(.08,.35,.04),.6),1) for x in [r.uniform(-3.2,3.2) for _ in range(150)]]
     bpy.context.view_layer.update(); p=wc(sc,c,Vector((-W/2,-1.1,Z+H/2))); u=wc(sc,c,Vector((W/2,-1.1,Z-H/2))); print('RECHTECK',ev,[round(v,4) for v in(p.x,1-p.y,u.x-p.x,p.y-u.y)],flush=True)
 def w7(): foto('w')
 def f7(): foto('f')
