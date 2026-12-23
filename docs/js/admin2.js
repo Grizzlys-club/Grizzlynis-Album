@@ -1,13 +1,13 @@
 // Admin 2.0: Wirtschaft, Shop-Artikel, Coins, Marktplatz, Buchungen, Sicherheits-Protokoll und Update-Modus.
 // Jede Aktion prüft der Server (Admin + Zwei-Faktor); heikle Aktionen fragen hier zusätzlich nach.
-import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798025389';
-import { rpc } from './sb.js?v=1798025389';
-import { errText, meta } from './store.js?v=1798025389';
-import { memberNo } from './components.js?v=1798025389';
-import { label } from './market.js?v=1798025389';
+import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798026897';
+import { rpc } from './sb.js?v=1798026897';
+import { errText, meta } from './store.js?v=1798026897';
+import { memberNo } from './components.js?v=1798026897';
+import { label } from './market.js?v=1798026897';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–');
-const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000']];
+const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['dup_chance', 'Mehr Doppelte gegen Ende (%)', '0 bis 80; 0 = aus. Gilt voll erst bei fast vollem Album'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000']];
 const FLAGS = [['shop_on', 'Shop offen'], ['market_on', 'Marktplatz offen'], ['fusion_on', 'Sticker-Fusion offen']];
 const CAT = { theme: 'App-Design', homebg: 'Startseite', cover: 'Album', packfx: 'Aufreiss-Effekt', wrap: 'Folie', frame2: 'Rahmen', sound: 'Klang', effect: 'Fingereffekt', item: 'Extra' };
 /** Heikle Aktion: Wort eintippen. */
@@ -24,7 +24,7 @@ export async function economyPanel(box) {
       card('Update-Modus', on ? 'Gerade sehen alle ausser dir «Neues Update wird gemacht».' : 'Die App ist für alle freigegebenen Mitglieder offen.', h('button.btn' + (on ? '.green' : '.red'), { onclick: guard(async () => { if (!(await typeConfirm(on ? 'Version 2.0 für alle öffnen?' : 'App für alle sperren?', on ? 'Alle freigegebenen Mitglieder kommen sofort wieder hinein und sehen zuerst die Neuigkeiten.' : 'Nur noch du kommst hinein. Alle anderen sehen den Update-Bildschirm.', on ? 'ÖFFNEN' : 'SPERREN'))) return; try { await rpc('admin_set_maintenance', { p_on: !on }); status.maintenance = !on; toast(on ? 'Version 2.0 ist für alle offen' : 'App ist gesperrt'); draw(); } catch (x) { toast(errText(x)); } }) }, on ? 'Für alle öffnen' : 'Update-Modus einschalten')),
       h('div.st-kpis', {}, tile(e.coins, 'Coins im Umlauf'), tile(e.earned7, 'verdient in 7 Tagen'), tile(e.spent7, 'ausgegeben in 7 Tagen'), tile(e.sales7, 'Marktverkäufe in 7 Tagen')),
       h('div.ag-grid', {}, card('Schalter', 'Wirken sofort für alle.', ...FLAGS.map(([k, l]) => h('div.set-row', {}, h('span'), h('div', {}, h('b', {}, l)), h('button.switch' + (d.settings[k] ? '.on' : ''), { 'aria-label': l, onclick: guard(() => set(k, !d.settings[k])) }, h('i'))))),
-        card('Preise und Belohnungen', 'Gezogene Sticker-Wahrscheinlichkeiten ändern sich dadurch nicht.', ...NUM.map(([k, l, tip]) => { const i = h('input.input', { value: d.settings[k], inputmode: 'decimal', 'aria-label': l }); return h('div.eco-row', {}, h('div', {}, h('b', {}, l), h('small.muted', {}, tip)), i, h('button.btn.small', { onclick: guard(() => set(k, i.value.trim().replace(',', '.'))) }, 'Speichern')); }))));
+        card('Preise und Belohnungen', 'Wirkt sofort für alle.', ...NUM.map(([k, l, tip]) => { const i = h('input.input', { value: d.settings[k], inputmode: 'decimal', 'aria-label': l }); return h('div.eco-row', {}, h('div', {}, h('b', {}, l), h('small.muted', {}, tip)), i, h('button.btn.small', { onclick: guard(() => set(k, i.value.trim().replace(',', '.'))) }, 'Speichern')); }))));
   }
   draw();
 }

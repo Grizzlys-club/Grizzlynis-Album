@@ -438,7 +438,7 @@ expect("Kind: Geschenk senden", False, f"select public.admin_gift('{carol}', 'go
 expect("Admin ohne 2FA: Geschenk", False, f"select public.admin_gift('{carol}', 'gold', 1, null, 'hi');", role="authenticated", sub=admin)
 expect("Admin: Geschenk an Wartende verboten", False, f"select public.admin_gift('{bob}', 'gold', 1, null, 'hi');", role="authenticated", sub=admin, aal="aal2")
 expect("Admin: zu viele Päckli verboten", False, f"select public.admin_gift('{carol}', 'packs', 99, null, '');", role="authenticated", sub=admin, aal="aal2")
-expect("Admin: entfernter Sticker verboten", False, f"select public.admin_gift('{carol}', 'stickers', 1, array[156], '');", role="authenticated", sub=admin, aal="aal2")
+expect("Admin: entfernter Sticker verboten", False, f"select public.admin_gift('{carol}', 'stickers', 1, array[160 + 162], '');", role="authenticated", sub=admin, aal="aal2")
 expect("Admin schenkt 2 Gold", True, f"select public.admin_gift('{carol}', 'gold', 2, null, 'Alles Gute zum Geburtstag!') ? 'id';", role="authenticated", sub=admin, aal="aal2")
 expect("Admin schenkt 3 Päckli", True, f"select public.admin_gift('{carol}', 'packs', 3, null, null) ? 'id';", role="authenticated", sub=admin, aal="aal2")
 expect("Admin schenkt Sticker 176", True, f"select public.admin_gift('{carol}', 'stickers', 1, array[176], 'Raphael für dich') ? 'id';", role="authenticated", sub=admin, aal="aal2")

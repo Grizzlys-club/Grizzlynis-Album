@@ -1,10 +1,10 @@
 // Admin: Geschenke schicken (z. B. zum Geburtstag), Inhalt des nächsten Päckli festlegen, Übersicht.
 // Alles läuft über Server-Funktionen, die bei jedem Aufruf Admin + Zwei-Faktor prüfen.
-import { h, clear, toast, confirmBox, sfx, guard } from './ui.js?v=1798025389';
-import { rpc } from './sb.js?v=1798025389';
-import { S, meta, errText } from './store.js?v=1798025389';
-import { stickerThumb } from './components.js?v=1798025389';
-import { isAlbum, isGoldV, GOLDV, dispNo, ONE_OF_ONE } from './data.js?v=1798025389';
+import { h, clear, toast, confirmBox, sfx, guard } from './ui.js?v=1798026897';
+import { rpc } from './sb.js?v=1798026897';
+import { S, meta, errText } from './store.js?v=1798026897';
+import { stickerThumb } from './components.js?v=1798026897';
+import { isAlbum, isGoldV, GOLDV, dispNo, ONE_OF_ONE } from './data.js?v=1798026897';
 
 const KINDS = [
   ['gold', '⭐', 'Gold-Sticker', 'zufällig, zuerst solche, die fehlen', 10],

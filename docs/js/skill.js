@@ -3,10 +3,10 @@
 //   1. Videolaenge  2. Tagescode (Finger am Anfang)  3. Du bist zu sehen  4. Bewegung  5. Ball bzw. Dauer
 // Das Video wird nirgends gespeichert und nie hochgeladen. Der Server vergibt Aufgabe, Code und
 // Einmal-Schluessel, zaehlt die Versuche (3 pro Tag) und prueft die Messwerte noch einmal selbst.
-import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1798025389';
-import { rpc } from './sb.js?v=1798025389';
-import { S, apply, errText } from './store.js?v=1798025389';
-import { header } from './components.js?v=1798025389';
+import { h, clear, toast, sfx, buzz, sparks, sleep } from './ui.js?v=1798026897';
+import { rpc } from './sb.js?v=1798026897';
+import { S, apply, errText } from './store.js?v=1798026897';
+import { header } from './components.js?v=1798026897';
 
 export const TASKS = [
   ['Ball hochhalten', 'Ball 10 Mal mit der Schaufel hochhalten, ohne dass er den Boden berührt.', 'Die KI zählt die Ballflüge: mindestens 10.', '⤴︎'],
@@ -156,7 +156,6 @@ export function skillScreen(nav) {
 
   async function intro() {
     clear(body).append(h('div.muted', { style: { padding: '30px' } }, 'Lade Aufgabe …'));
-    loadAI().catch(() => {});   // KI schon im Hintergrund laden, dann startet die Aufnahme sofort
     try { info = await rpc('skill_info'); } catch (e) { clear(body).append(h('div.error', {}, errText(e))); return; }
     const [title, text, tip, icon] = TASKS[info.task];
     const rule = info.rule;

@@ -1,37 +1,37 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1798025389';
-import { GOOGLE_LOGIN } from './config.js?v=1798025389';
-import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798025389';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798025389';
-import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798025389';
-import { spreadUrl, fill, clearImages } from './images.js?v=1798025389';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798025389';
-import { albumScreen, openAt } from './album.js?v=1798025389';
-import { packsScreen } from './packs.js?v=1798025389';
-import { playIntro } from './intro.js?v=1798025389';
-import * as screens from './screens.js?v=1798025389';
-import { adminScreen } from './admin.js?v=1798025389';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798025389';
-import { skillScreen } from './skill.js?v=1798025389';
-import { tradeScreen } from './trade.js?v=1798025389';
-import { passScreen, rewardDialog } from './pass.js?v=1798025389';
-import { gamesScreen, luckyDialog } from './games.js?v=1798025389';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798025389';
-import { eventCardsScreen } from './eventcards.js?v=1798025389';
-import * as social from './social.js?v=1798025389';
-import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798025389';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798025389';
-import { rewardCount } from './rewardq.js?v=1798025389';
-import { checkGifts } from './gifts.js?v=1798025389';
-import { shopScreen, coinChip } from './shop.js?v=1798025389';
-import { applyLook } from './looks.js?v=1798025389';
-import { marketScreen } from './market.js?v=1798025389';
-import { whatsNew } from './whatsnew.js?v=1798025389';
-import { fusionScreen } from './fusion.js?v=1798025389';
-import { PROTECTED } from './protect.js?v=1798025389';
+import * as sb from './sb.js?v=1798026897';
+import { GOOGLE_LOGIN } from './config.js?v=1798026897';
+import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798026897';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798026897';
+import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798026897';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798026897';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798026897';
+import { albumScreen, openAt } from './album.js?v=1798026897';
+import { packsScreen } from './packs.js?v=1798026897';
+import { playIntro } from './intro.js?v=1798026897';
+import * as screens from './screens.js?v=1798026897';
+import { adminScreen } from './admin.js?v=1798026897';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798026897';
+import { skillScreen } from './skill.js?v=1798026897';
+import { tradeScreen } from './trade.js?v=1798026897';
+import { passScreen, rewardDialog } from './pass.js?v=1798026897';
+import { gamesScreen, luckyDialog } from './games.js?v=1798026897';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798026897';
+import { eventCardsScreen } from './eventcards.js?v=1798026897';
+import * as social from './social.js?v=1798026897';
+import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798026897';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798026897';
+import { rewardCount } from './rewardq.js?v=1798026897';
+import { checkGifts } from './gifts.js?v=1798026897';
+import { shopScreen, coinChip } from './shop.js?v=1798026897';
+import { applyLook } from './looks.js?v=1798026897';
+import { marketScreen } from './market.js?v=1798026897';
+import { whatsNew } from './whatsnew.js?v=1798026897';
+import { fusionScreen } from './fusion.js?v=1798026897';
+import { PROTECTED } from './protect.js?v=1798026897';
 void PROTECTED;
-import { maintenanceOn, updateScreen } from './update.js?v=1798025389';
-import { ico } from './icons.js?v=1798025389';
+import { maintenanceOn, updateScreen } from './update.js?v=1798026897';
+import { ico } from './icons.js?v=1798026897';
 
 /** Kleiner Musik-Knopf oben (an/aus). */
 function musicChip() {
@@ -335,7 +335,7 @@ function nav(name, opts = {}) {
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
   current = (map[name] || homeScreen)(nav, opts);
-  if (!current.querySelector('.tvbg') && name !== 'album') current.prepend(tvBackground({ embers: name !== 'packs' }));
+  if (!current.querySelector('.tvbg') && name !== 'album') current.prepend(tvBackground({ embers: false }));
   clear(app).append(current);
   if (name === 'album' && opts.pasteAll && current.api) setTimeout(() => current.api.pasteAll(), 400);
 }
@@ -404,7 +404,7 @@ function homeScreen(nav, opts = {}) {
   const fan = h('div.fan', {}, h('div.bobber', {}, ...Array.from({ length: n }, (_, i) => {
     const k = i - (n - 1) / 2;
     const p = h('div.pk', { style: { transform: `translate(${k * 16}px, ${Math.abs(k) * 4}px) rotate(${k * 10}deg)`, opacity: S.state.packs ? 1 : 0.35 } });
-    p.append(packArt());
+    const wr = document.documentElement.dataset.wrap; p.append(h('img.pk3', { alt: '', src: `icons/packs/${wr ? 'wrap-' + wr : 'normal'}.webp` }));
     return p;
   })));
   const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs', { special: S.state.specialPacks > 0 && !S.state.packs && !rewardCount() }) },
@@ -428,10 +428,9 @@ function homeScreen(nav, opts = {}) {
   const tab = (title, icon, route, dot) => h('button.htab', { onclick: () => { sfx('tick', 0.2); nav(route); } },
     h('i.i', {}, icon), h('span', {}, title), dot ? h('i.tdot') : null);
   const calTab = S.state.event ? tab(EVENT_LOOK[S.state.event.id] ? (S.state.event.id === 'weihnachten' ? 'Advent' : 'Kalender') : 'Kalender', (EVENT_LOOK[S.state.event.id] || { icon: '🎁' }).icon, 'calendar') : null;
-  const tabs = h('div.hometabs', { style: { gridTemplateColumns: `repeat(${calTab ? 12 : 11}, 1fr)` } },
-    calTab,
-    tab('Shop', '🛍️', 'shop'), tab('Markt', '🪙', 'market'), tab('Pass', '🎖️', 'pass', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0), tab('Spiele', '🎮', 'games', !!S.state.games && Object.keys(S.state.games).length < 3), tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Rangliste', '≡', 'leader'),
-    tab('Traumteam', '★', 'dream'), tab('Abzeichen', '🏅', 'badges'), tab('Mein Team', '👥', 'myteam'), tab('Sticker', '▦', 'stickers'));
+  const list = [calTab, tab('Sticker', '▦', 'stickers'), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Marktplatz', '🪙', 'market'), tab('Shop', '🛍️', 'shop'),
+    tab('Spiele', '🎮', 'games', !!S.state.games && Object.keys(S.state.games).length < 3), tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Rangliste', '≡', 'leader'), tab('Mehr', '☰', 'more', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0)].filter(Boolean);
+  const tabs = h('div.hometabs', { style: { gridTemplateColumns: `repeat(${list.length}, 1fr)` } }, list);
 
   root.append(tvBackground({ photo: true, embers: true }), top, h('div.home-cols', {}, albumCard, packCard, tiles), tabs);
   // Punkt am Kalender, wenn ein Türchen wartet
@@ -465,7 +464,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1798025389').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798026897').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }

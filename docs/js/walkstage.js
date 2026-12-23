@@ -1,5 +1,5 @@
 // Bühne für seltene Sticker: Scheinwerfer schwenken, Rauch zieht auf, Glut steigt, beim Treffer Lichtstoss und Goldregen.
-import { lowPower } from './gl.js?v=1798025389';
+import { lowPower } from './gl.js?v=1798026897';
 export function walkStage(ov, color, kind) {
   if (lowPower()) return { hit() {}, stop() {} };
   const cv = document.createElement('canvas'); cv.className = 'wo-stage'; ov.prepend(cv); const x = cv.getContext('2d'), big = ['legend', 'oneofone'].includes(kind), q = 0.6; let W = 0, H = 0, raf = 0, t0 = 0, hit = 0;

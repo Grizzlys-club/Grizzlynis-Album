@@ -1,33 +1,35 @@
 // Grizzlys-Shop: über 60 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard } from './ui.js?v=1798025389';
-import { rpc } from './sb.js?v=1798025389';
-import { S, apply, errText } from './store.js?v=1798025389';
-import { header } from './components.js?v=1798025389';
-import { ico } from './icons.js?v=1798025389';
-import { packStill } from './pack3d.js?v=1798025389';
-import { playPackFx, packFxStill, effectStill, effectAt, setTrial, trialId } from './looks.js?v=1798025389';
-import { previewPack } from './audio.js?v=1798025389';
-import { avatar } from './social.js?v=1798025389';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798026897';
+import { rpc } from './sb.js?v=1798026897';
+import { S, apply, errText } from './store.js?v=1798026897';
+import { header } from './components.js?v=1798026897';
+import { ico } from './icons.js?v=1798026897';
+import { packStill } from './pack3d.js?v=1798026897';
+import { playPackFx, packFxStill, effectStill, effectAt, setTrial, trialId } from './looks.js?v=1798026897';
+import { previewPack } from './audio.js?v=1798026897';
+import { avatar } from './social.js?v=1798026897';
 
-const CATS = [['alle', 'Alle'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
+const CATS = [['alle', 'Entdecken'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = Object.fromEntries(CATS);
 const REASON = { start: 'Startguthaben', shop: 'Shop', xp: 'Gesammelte Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf am Markt', kauf: 'Kauf am Markt', gebot: 'Gebot (reserviert)', 'gebot-zurueck': 'Gebot zurück', admin: 'Vom Verein', geschenk: 'Geschenk', fusion: 'Fusion', 'eventkarten-umtausch': 'Alte Eventkarten umgetauscht', sonstiges: 'Gutschrift' };
 const GAME = { goalie: 'Goalie', slalom: 'Slalom', puzzle: 'Sticker-Puzzle', torwand: 'Torwand' };
 
 export const coinChip = (nav) => h('button.chip.coin-chip', { onclick: () => nav('shop'), 'aria-label': 'Grizzlys-Shop' }, ico('coin'), h('span.chip-t', {}, ' ' + ((S.state && S.state.coins) || 0)));
 
+const CAT_SUB = { theme: 'Farben der ganzen App', homebg: 'Hintergrund der Halle', cover: 'Tisch und Rahmen deines Albums', packfx: 'So knallt es beim Aufreissen', wrap: 'Deine Päckli in 3D-Folie', frame2: 'Sieht man in der Rangliste', sound: 'Andere Klänge beim Tippen', effect: 'Spur unter deinem Finger', item: 'Päckli, Rad und Spezial' };
+const COVER = { theme: 'theme:lava', homebg: 'homebg:aurora', cover: 'cover:gold', packfx: 'packfx:galaxie', wrap: 'wrap:diamant', frame2: 'frame2:feuer', sound: 'sound:stadion', effect: 'effect:spur', item: 'item:spezial' };
 /** Vorschau: zeigt, was man wirklich bekommt. Antippen spielt Effekte und Klänge ab. */
 function preview(it) {
   const [cat, n] = it.id.split(':'), pv = h('button.shop-pv', { 'aria-label': `Vorschau ${it.name}` });
   if (cat === 'theme') pv.append(h('div.pv-fill.pvt.pvt-' + n, {}, h('i.a'), h('i.m', {}, h('i', {}, h('b', {}, '62%')), h('i', {}, h('b', {}, '3'))), h('i.b')));
   else if (cat === 'homebg') pv.append(h('div.pv-fill.pvh-' + n));
   else if (cat === 'cover') pv.append(h('div.pv-fill.pvc-' + n, {}, h('div.minibook', {}, Array.from({ length: 12 }, () => h('i')))));
-  else if (cat === 'packfx') { pv.append(packFxStill(n), h('span.shop-play', {}, 'Abspielen')); pv.onclick = () => { pv.querySelectorAll('.pv-cv').forEach((c) => c.remove()); playPackFx(n, pv); sfx('crackle'); }; }
+  else if (cat === 'packfx') { later(pv, () => packFxStill(n)); pv.append(h('span.shop-play', {}, 'Abspielen')); pv.onclick = () => { pv.querySelectorAll('.pv-cv').forEach((c) => c.remove()); playPackFx(n, pv); sfx('crackle'); }; }
   else if (cat === 'wrap') { const im = h('img', { alt: '' }); pv.append(h('div.pv-fill.pv-room', {}, im)); packStill('normal', 5, n).then((u) => { if (u) im.src = u; else im.replaceWith(ico('pack')); }); }
   else if (cat === 'frame2') { const a = avatar(S.state.avatar, 74); a.classList.add('pf2', 'pf2-' + n); pv.append(h('div.pv-fill.pv-room', {}, a)); }
   else if (cat === 'sound') { pv.append(h('div.pv-fill.pv-eq', {}, Array.from({ length: 15 }, (_, i) => h('i', { style: { '--k': 18 + ((i * 37 + n.length * 13) % 60) } }))), h('span.shop-play', {}, 'Anhören')); pv.onclick = () => { previewPack(n); pv.classList.add('playing'); setTimeout(() => pv.classList.remove('playing'), 1800); }; }
-  else if (cat === 'effect') { pv.append(effectStill(n), h('span.shop-play', {}, 'Ausprobieren')); pv.onclick = (e) => { const r = pv.getBoundingClientRect(); effectAt(n, e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2); }; }
+  else if (cat === 'effect') { later(pv, () => effectStill(n)); pv.append(h('span.shop-play', {}, 'Ausprobieren')); pv.onclick = (e) => { const r = pv.getBoundingClientRect(); effectAt(n, e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2); }; }
   else { const im = h('img', { alt: '' }); pv.append(h('div.pv-fill.pv-room', {}, n === 'rad' ? ico('wheel') : im)); if (n !== 'rad') packStill(n === 'spezial' ? 'special' : 'normal', 5, '').then((u) => { if (u) im.src = u; else im.replaceWith(ico('pack')); }); }
   if (it.price < it.full) pv.append(h('span.shop-tag', {}, 'HEUTE GÜNSTIGER'));
   if (it.until || it.stock !== null) pv.append(h('span.shop-tag.lim', {}, it.stock !== null ? `NOCH ${it.stock}` : 'BIS ' + new Date(it.until).toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit' })));
@@ -36,6 +38,7 @@ function preview(it) {
 
 const ORD = CATS.map((c) => c[0]);
 const order = (d) => { d.items.sort((a, b) => ORD.indexOf(a.cat) - ORD.indexOf(b.cat)); return d; };
+const later = (el, make) => { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); requestAnimationFrame(() => el.prepend(make())); } }, { rootMargin: '200px' }); io.observe(el); };
 /** Ein Design 20 Sekunden lang in der echten App ausprobieren. */
 let trialTimer = 0;
 export function tryOut(it, nav) {
@@ -62,18 +65,24 @@ export function shopScreen(nav, opts = {}) {
     if (sort === 'auf') L.sort((a, b) => a.price - b.price); if (sort === 'ab') L.sort((a, b) => b.price - a.price); if (sort === 'leist') L = L.filter((i) => i.price <= (S.state.coins || 0) && !has(i.id)).sort((a, b) => b.price - a.price);
     return L.length ? h('div.shop-grid', {}, L.map(card)) : h('div.muted', { style: { padding: '20px' } }, cat === 'mein' ? 'Du hast noch nichts gekauft.' : 'Hier ist gerade nichts dabei.');
   }
+  const go = (k) => { cat = k; body.scrollTop = 0; if (k === 'verlauf') loadHist(); else render(); const on1 = body.querySelector('.shop-nav .on'); if (on1) on1.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+  /** Startseite des Shops: Angebot gross, Kategorien als Kacheln, etwas Passendes fürs Guthaben */
+  function discover() {
+    const deals = data.items.filter((i) => data.deals.includes(i.id)), top = deals[0], can = data.items.filter((i) => !has(i.id) && i.cat !== 'item' && i.price <= (S.state.coins || 0)).sort((a, b) => b.price - a.price).slice(0, 4), lim = data.items.filter((i) => (i.until || i.stock !== null) && !has(i.id));
+    const tileCat = (k) => { const L = data.items.filter((i) => i.cat === k), mine = L.filter((i) => has(i.id)).length, ex = L.find((i) => i.id === COVER[k]) || L[0]; if (!ex) return null; const pv = preview({ ...ex, price: ex.full, until: null, stock: null }); pv.replaceWith(); const im = h('div.sc-pic', {}, k === 'packfx' ? packFxStill('galaxie') : k === 'effect' ? effectStill('spur') : null, ...pv.childNodes); im.querySelectorAll('.shop-play').forEach((x) => x.remove()); return h('button.sc-tile', { onclick: () => go(k) }, im, h('div.sc-txt', {}, h('b', {}, CAT_NAME[k]), h('small', {}, CAT_SUB[k])), h('span.sc-n', {}, k === 'item' ? '' : `${mine}/${L.length}`)); };
+    return h('div.shop-disc', {},
+      deals.length ? h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Heute günstiger'), h('span', {}, 'wechselt in ', h('b.sd-t', {}, fmtCountdown(msToZurichMidnight())))), h('div.sd-deals', {}, deals.map((d) => { const c = card(d); if (d === top) c.classList.add('big'); return c; }))) : null,
+      h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Kategorien')), h('div.sc-grid', {}, ['theme', 'homebg', 'cover', 'packfx', 'wrap', 'frame2', 'sound', 'effect', 'item'].map(tileCat))),
+      lim.length ? h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Limitiert'), h('span', {}, 'Wenn weg, dann weg')), h('div.shop-grid', {}, lim.map(card))) : null,
+      can.length ? h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Das kannst du dir leisten')), h('div.shop-grid', {}, can.map(card))) : null);
+  }
   function render() {
-    if (!data) return; const y = body.scrollTop, deals = data.items.filter((i) => data.deals.includes(i.id));
+    if (!data) return; const y = body.scrollTop, nx = (body.querySelector('.shop-nav') || {}).scrollLeft || 0;
     clear(body).append(
-      h('div.panel.shop-hero', {}, h('div.grow', {}, h('div.label', {}, 'GRIZZLYS-SHOP'), h('div.display', { style: { fontSize: '30px' } }, 'Mach die App zu deiner'), h('div.small.muted', {}, 'Grizzlys-Coins sind Spielgeld. Du bekommst sie für Punkte, Mini-Spiele und Verkäufe am Marktplatz.')),
-        h('div.shop-act', { style: { flex: '0 0 auto' } }, h('button.btn.small', { onclick: () => nav('games') }, 'Coins verdienen'), h('button.btn.ghost.small', { onclick: () => nav('market') }, 'Marktplatz')),
-        h('div.shop-coins', {}, ico('coin'), h('b', {}, String(S.state.coins || 0)), h('small', {}, 'COINS'))),
+      h('div.shop-bar', {}, h('div.shop-nav', {}, CATS.map(([k, l]) => h('button' + (k === cat ? '.on' : ''), { onclick: () => go(k) }, l))), h('div.shop-purse', {}, ico('coin'), h('b', {}, String(S.state.coins || 0)), h('button', { onclick: () => nav('games') }, 'Verdienen'))),
       data.on ? null : h('div.panel', { style: { padding: '14px' } }, 'Der Shop ist gerade geschlossen. Deine gekauften Sachen kannst du weiter benutzen.'),
-      cat === 'alle' && deals.length ? h('div', {}, h('div.label', { style: { margin: '4px 2px 8px' } }, 'TAGESANGEBOTE · WECHSELN UM MITTERNACHT'), h('div.shop-deals', {}, deals.map(card))) : null,
-      h('div.shop-top', {}, h('div.seg', {}, CATS.map(([k, l]) => h('button' + (k === cat ? '.on' : ''), { onclick: () => { cat = k; body.scrollTop = 0; if (k === 'verlauf') loadHist(); else render(); } }, l))),
-        cat === 'verlauf' ? null : h('select.input', { 'aria-label': 'Sortieren', onchange: (e) => { sort = e.target.value; render(); } }, [['empf', 'Empfohlen'], ['auf', 'Preis: tief zuerst'], ['ab', 'Preis: hoch zuerst'], ['leist', 'Kann ich mir leisten']].map(([v, l]) => h('option', { value: v, selected: v === sort }, l)))),
-      cat === 'verlauf' ? history() : list());
-    body.scrollTop = y;
+      cat === 'alle' ? discover() : cat === 'verlauf' ? history() : h('div', {}, h('div.sd-h', {}, h('div', {}, h('div.display', {}, CAT_NAME[cat]), h('small.muted', {}, CAT_SUB[cat] || 'Alles, was du schon gekauft hast')), h('select.input', { 'aria-label': 'Sortieren', onchange: (e) => { sort = e.target.value; render(); } }, [['empf', 'Empfohlen'], ['auf', 'Preis: tief zuerst'], ['ab', 'Preis: hoch zuerst'], ['leist', 'Kann ich mir leisten']].map(([v, l]) => h('option', { value: v, selected: v === sort }, l)))), list()));
+    body.scrollTop = y; const nv = body.querySelector('.shop-nav'); if (nv) nv.scrollLeft = nx;
   }
   const nameOf = (id) => ((data.items.find((i) => i.id === id) || {}).name) || id;
   function history() {
@@ -91,6 +100,7 @@ export function shopScreen(nav, opts = {}) {
   }
   async function equip(slot, id) { try { apply(await rpc('shop_equip', { p_slot: slot, p_item: id })); sfx('pop'); render(); } catch (e) { toast(errText(e)); } }
   root.append(header('Shop'), body);
+  const tick = setInterval(() => { const t = body.querySelector('.sd-t'); if (t) t.textContent = fmtCountdown(msToZurichMidnight()); }, 1000); root.cleanup = () => clearInterval(tick);
   rpc('shop_list').then((d) => { data = order(d); render(); }).catch((e) => clear(body).append(h('div.error', {}, errText(e))));
   return root;
 }

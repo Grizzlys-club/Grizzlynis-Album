@@ -1,7 +1,7 @@
 // Das 3D-Päckli: Folienbeutel mit Knittern, Prägung und Spiegelung. Oben aufreissen (Finger/Maus wischen),
 // der Streifen rollt sich ab, Folienfetzen fliegen, Licht je nach Seltenheit, dann steigen die Karten heraus.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798025389';
-import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798025389';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798026897';
+import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798026897';
 
 const img = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 let art = null;
@@ -84,9 +84,13 @@ async function build(THREE, theme, count, wrap) {
   return { pack, body, strip, L };
 }
 
+/** Standbild des 3D-Päckli: liegt fertig gerendert in icons/packs (tools/packbilder.py macht sie neu). */
+export async function packStill(theme = 'normal', count = 5, wrap = document.documentElement.dataset.wrap || '') {
+  return `icons/packs/${theme === 'normal' && WRAP[wrap] ? 'wrap-' + wrap : LOOK[theme] ? theme : 'normal'}.webp`;
+}
 /** Standbild des 3D-Päckli (für Startseite, Shop und Päckli-Ansicht); wird pro Sorte zwischengespeichert. */
 const stills = new Map();
-export async function packStill(theme = 'normal', count = 5, wrap = document.documentElement.dataset.wrap || '') {
+export async function renderStill(theme = 'normal', count = 5, wrap = document.documentElement.dataset.wrap || '') {
   if (!canGL()) return null;
   const key = theme + '|' + count + '|' + (theme === 'normal' ? wrap : '');
   if (!stills.has(key)) {
