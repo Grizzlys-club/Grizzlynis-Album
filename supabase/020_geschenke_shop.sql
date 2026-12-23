@@ -223,6 +223,7 @@ create or replace function public.fuse(p_ids int[]) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare uid uuid := private.require_approved(); x int; n int; sid int; gold boolean := random() < 0.12;
 begin
+  perform 1 from public.user_state where user_id = uid for update;
   if p_ids is null or cardinality(p_ids) <> 5 then raise exception 'genau_5'; end if;
   for x in select distinct unnest(p_ids) loop
     n := (select count(*) from unnest(p_ids) y where y = x);

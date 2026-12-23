@@ -1,10 +1,10 @@
 // Grizzly-Shop: mit Spielgeld (Grizzly-Coins, kein echtes Geld) App-Designs, Startseiten-Hintergründe,
 // Album-Designs, Päckli-Effekte und Extras kaufen. Preise und Besitz prüft der Server.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard } from './ui.js?v=1798015543';
-import { rpc } from './sb.js?v=1798015543';
-import { S, apply, errText } from './store.js?v=1798015543';
-import { header } from './components.js?v=1798015543';
-import { ico } from './icons.js?v=1798015543';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard } from './ui.js?v=1798016527';
+import { rpc } from './sb.js?v=1798016527';
+import { S, apply, errText } from './store.js?v=1798016527';
+import { header } from './components.js?v=1798016527';
+import { ico } from './icons.js?v=1798016527';
 
 export const SHOP = {
   theme: { title: 'App-Design', sub: 'Farben der ganzen App', items: [

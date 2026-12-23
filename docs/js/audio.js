@@ -114,6 +114,17 @@ const N = (semi) => 440 * Math.pow(2, (semi - 9) / 12);   // Halbtoene ab C4
 
 // ---------------- Die Geraeusche
 const SOUNDS = {
+  // Unihockey: Schlag auf den Lochball, Pfosten, Jubel der Halle, Münze
+  schuss(t, v) { noise(t, { type: 'bandpass', f: 1500, f2: 700, q: 1.6, a: 0.001, d: 0.05, vol: 0.9 * v }); tone(t, { f: 420, f2: 190, type: 'triangle', a: 0.001, d: 0.07, vol: 0.4 * v }); noise(t + 0.02, { type: 'bandpass', f: 700, f2: 2600, q: 1.2, a: 0.05, d: 0.25, vol: 0.12 * v }); },
+  pfosten(t, v) { for (const [f, d, k] of [[1180, 0.7, 0.3], [2130, 0.45, 0.16], [3260, 0.3, 0.09]]) tone(t, { f, type: 'sine', a: 0.001, d, vol: k * v, wet: 0.5 }); noise(t, { type: 'bandpass', f: 2400, q: 2, a: 0.001, d: 0.04, vol: 0.5 * v }); },
+  jubel(t, v) { for (let i = 0; i < 5; i++) noise(t + i * 0.05, { type: 'bandpass', f: 700 + i * 260, f2: 1000 + i * 300, q: 0.7, a: 0.22, d: 1.5 - i * 0.12, vol: 0.13 * v, wet: 0.7, rate: 0.7 + i * 0.12 }); for (let i = 0; i < 16; i++) noise(t + 0.25 + Math.random() * 1.1, { type: 'bandpass', f: 1500 + Math.random() * 1500, q: 2, a: 0.001, d: 0.03, vol: 0.12 * v, wet: 0.4 }); tone(t + 0.1, { f: 311, type: 'sawtooth', a: 0.05, d: 0.55, vol: 0.05 * v, wet: 0.5 }); tone(t + 0.1, { f: 415, type: 'sawtooth', a: 0.05, d: 0.55, vol: 0.05 * v, wet: 0.5 }); },
+  muenze(t, v) { bell(t, 1568, 0.14 * v, 0.18, 0.2); bell(t + 0.07, 2093, 0.14 * v, 0.45, 0.35); },
+  papier(t, v) { noise(t, { type: 'bandpass', f: 1400, f2: 2600, q: 0.9, a: 0.02, d: 0.16, vol: 0.22 * v }); },
+  // Folie knistert unter dem Finger
+  crackle(t, v) {
+    for (let i = 0; i < 4; i++) noise(t + i * 0.014 + Math.random() * 0.008, { type: 'bandpass', f: 2200 + Math.random() * 4200, q: 4, a: 0.001, d: 0.022, vol: (0.2 + Math.random() * 0.2) * v });
+    noise(t, { type: 'highpass', f: 5200, a: 0.004, d: 0.06, vol: 0.1 * v });
+  },
   // Seite umblaettern: Papierrascheln, das hoeher wird, plus leiser Luftzug
   flip(t, v) {
     noise(t, { type: 'bandpass', f: 900, f2: 3800, q: 0.8, a: 0.03, d: 0.22, vol: 0.48 * v });
