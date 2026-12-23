@@ -1397,3 +1397,5 @@ html.lowfx .tvbg .ln, html.lowfx .goal.ready::after, html.lowfx .wl { animation:
 @media (max-width: 900px) { .game-card .display { font-size: 19px !important; } }
 
 .goal.ready { animation: none; } .goal.ready .claim-btn::before { animation: none; } .goal.ready:first-child .claim-btn::before { animation: gloss 3s ease-in-out infinite; }
+@media (max-height: 400px) and (orientation: landscape) { .packs2 .side { gap: 5px; max-height: 100%; overflow-y: auto; scrollbar-width: none; padding: 4px 6px 8px; } .packs2 .side > .btn { padding: 9px 26px !important; font-size: 15px !important; flex: none; } .packs2 .side > div { flex: none; } .packs2 .cnt .display { line-height: .95; } }
+@media (max-height: 360px) and (orientation: landscape) { .packs2 .cnt + div { display: none; } }

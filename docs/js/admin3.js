@@ -1,9 +1,9 @@
 // Admin 2.0, Teil 3: Matches eintragen, Resultate, Boss-Bär und Sticker der Woche.
-import { h, clear, toast, confirmBox, guard, sfx } from './ui.js?v=1798044513';
-import { rpc } from './sb.js?v=1798044513';
-import { errText, meta, S } from './store.js?v=1798044513';
-import { stickerThumb } from './components.js?v=1798044513';
-import { TEAMS, ALBUM_IDS, dispNo } from './data.js?v=1798044513';
+import { h, clear, toast, confirmBox, guard, sfx } from './ui.js?v=1798046026';
+import { rpc } from './sb.js?v=1798046026';
+import { errText, meta, S } from './store.js?v=1798046026';
+import { stickerThumb } from './components.js?v=1798046026';
+import { TEAMS, ALBUM_IDS, dispNo } from './data.js?v=1798046026';
 
 const local = (d) => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 const fmt = (d) => new Date(d).toLocaleString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
