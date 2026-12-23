@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798046026';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds, isWeek } from './data.js?v=1798046026';
+import { rpc, select } from './sb.js?v=1798053086';
+import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798053086';
 
 export const S = {
   profile: null,
@@ -20,10 +20,9 @@ export function apply(st) {
   if (s.stickers) {
     S.counts = new Map(s.stickers.map(([id, c, p, g, t]) => [id, { c, p, g: !!g, t: t || 0 }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins', 'week', 'showcase', 'up', 'tipsOpen', 'invites', 'boss']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins', 'tasks', 'quickLeft', 'showcase', 'up', 'tipsOpen', 'invites', 'boss']) {
     if (k in s) S.state[k] = s[k];
   }
-  if (s.week) S.meta.set(s.week.id, { id: s.week.id, kind: 'woche', caption: s.week.caption, landscape: false, has_image: true, base_id: s.week.base });
   emit();
 }
 
@@ -70,7 +69,7 @@ export function progress() { return pastedCount() / TOTAL; }
 export function ownedIn(section) { let n = 0; for (const i of secIds(section)) if (slotPasted(i)) n++; return n; }
 
 export function xp() {
-  let specials = BONUS_IDS.filter(isPasted).length; for (const [id, v] of S.counts) if (isWeek(id) && v.c > 0 && v.p) specials++;
+  const specials = BONUS_IDS.filter(isPasted).length;
   return pastedCount() * 10 + specials * 100 + S.state.opened * 5 + S.state.claimed.length * 25 + S.state.streak * 10 + S.state.bonusXP;
 }
 export const level = () => Math.min(50, 1 + Math.floor(Math.sqrt(xp() / 40)));
@@ -115,7 +114,7 @@ export async function paste(ids) {
 // Fehlermeldungen der Datenbank verstaendlich machen
 const MSG = {
   zu_geschlossen: 'Das ist gerade geschlossen.', schon_diamant: 'Dieser Sticker ist schon Diamant – mehr geht nicht.', zu_wenig_doppelte: 'Dafür brauchst du mehr Doppelte von diesem Sticker.', ungueltige_vitrine: 'In die Vitrine passen höchstens 6 verschiedene Sticker.',
-  schon_im_spiel: 'Du bist noch in einem Duell.', gegner_spielt: 'Dein Gegner spielt gerade ein anderes Duell.', boss_besiegt: 'Der Boss ist schon besiegt. Am Montag kommt ein neuer!', tipp_ungueltig: 'Dieses Resultat geht nicht.', tipp_zu_spaet: 'Zu spät – der Match hat schon begonnen.', match_ungueltig: 'Bitte Team, Gegner und Zeit angeben.', match_nicht_gespielt: 'Der Match hat noch nicht begonnen.', kein_event: 'Gerade läuft kein Event. Event-Päckli gibt es nur während eines Events.',
+  schon_im_spiel: 'Du bist noch in einem Duell.', gegner_spielt: 'Dein Gegner spielt gerade ein anderes Duell.', boss_besiegt: 'Der Boss ist schon besiegt. Bald kommt ein neuer!', boss_morgen: 'Du hast heute schon gekämpft. Morgen geht es weiter!', genug_heute: 'Für heute ist genug gespielt. Morgen geht es weiter!', bot_genug: 'Heute hast du schon 3× gegen den Bot gespielt. Spiel gegen andere!', joker_weg: 'Dein Joker ist diese Woche schon gesetzt.', verkauf_limit: 'Heute hast du dem Verein schon genug verkauft. Morgen geht es weiter.', tipp_ungueltig: 'Dieses Resultat geht nicht.', tipp_zu_spaet: 'Zu spät – der Match hat schon begonnen.', match_ungueltig: 'Bitte Team, Gegner und Zeit angeben.', match_nicht_gespielt: 'Der Match hat noch nicht begonnen.', kein_event: 'Gerade läuft kein Event. Event-Päckli gibt es nur während eines Events.',
   tuer_verpasst: 'Dieses Türchen war nur an seinem Tag offen.', team_fehlt: 'Bitte wähle deine Mannschaft.', schon_vollstaendig: 'Deine Angaben sind schon vollständig.',
   fusion_zu: 'Die Fusion ist gerade geschlossen.', shop_zu: 'Der Shop ist gerade geschlossen.', markt_zu: 'Der Marktplatz ist gerade geschlossen.', preis_ungueltig: 'Dieser Preis ist nicht erlaubt.', nicht_handelbar: 'Diesen Sticker kann man nicht verkaufen.',
   angebot_weg: 'Dieses Angebot gibt es nicht mehr.', eigenes_angebot: 'Das ist dein eigenes Angebot.', zu_oft_gleiche_person: 'Heute schon 5 Geschäfte mit dieser Person. Morgen geht es wieder.', schon_vorne: 'Du bist schon Höchstbietender.', gebot_zu_tief: 'Dein Gebot ist zu tief.', gebot_vorhanden: 'Es gibt schon ein Gebot – jetzt kann man nicht mehr zurückziehen.', kein_spiel: 'Dieses Spiel ist schon abgerechnet.',

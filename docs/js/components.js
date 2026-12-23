@@ -1,15 +1,15 @@
-import { h, modal, toast } from './ui.js?v=1798046026';
-import { S, meta, count, isPasted, onGoldPage, apply, errText, tierOf } from './store.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { stickerUrl, fill, pad3 } from './images.js?v=1798046026';
-import { holoCard } from './holo.js?v=1798046026';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo, isWeek, weekNo } from './data.js?v=1798046026';
+import { h, modal, toast } from './ui.js?v=1798053086';
+import { S, meta, count, isPasted, onGoldPage, apply, errText, tierOf } from './store.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { stickerUrl, fill, pad3 } from './images.js?v=1798053086';
+import { holoCard } from './holo.js?v=1798053086';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo, eventNo } from './data.js?v=1798053086';
 
 /** Rahmen für aufgewertete Sticker (1 Silber, 2 Diamant) */
 export const TIERS = ['', 'Silber', 'Diamant'];
 export const tierMark = (t) => (t ? h('i.tr.t' + t, { title: TIERS[t] }, h('b')) : null);
 /** Kurzbezeichnung unter oder auf dem Sticker */
-const noOf = (id) => isGoldV(id) ? 'G' + dispNo(id - GOLDV) : isWeek(id) ? 'KW ' + weekNo(id) : eventNo(id) || (!isAlbum(id) ? 'S' + (id - 151) : String(dispNo(id)));
+const noOf = (id) => isGoldV(id) ? 'G' + dispNo(id - GOLDV) : eventNo(id) || (!isAlbum(id) ? 'S' + (id - 151) : String(dispNo(id)));
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -53,9 +53,9 @@ export function showSticker(id) {
       h('div', { style: { display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' } },
         big,
         h('div', { style: { flex: '1', minWidth: '180px' } },
-          h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + dispNo(id - GOLDV) : isWeek(id) ? 'Sticker der Woche · KW ' + weekNo(id) : eventNo(id) ? 'Event-Sticker ' + eventNo(id) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + dispNo(id)),
+          h('div.label', {}, isGoldV(id) ? 'Gold-Variante von Nr. ' + dispNo(id - GOLDV) : eventNo(id) ? 'Event-Sticker ' + eventNo(id) : !isAlbum(id) ? 'Spezial-Sticker' : 'Sticker ' + dispNo(id)),
           h('div.display', { style: { fontSize: '34px', margin: '6px 0' } }, count(id) > 0 ? m.caption : '???'),
-          h('div.muted', {}, sec >= 0 ? SECTIONS[sec].title : isWeek(id) ? 'Eigene Wand unter «Wochen-Sticker»' : 'Spezialseite'),
+          h('div.muted', {}, sec >= 0 ? SECTIONS[sec].title : 'Spezialseite'),
           h('div', { style: { marginTop: '14px' } }, count(id) === 0 ? 'Fehlt dir noch.' : count(id) === 1 ? 'Du hast ihn 1×.' : `Du hast ihn ${count(id)}× (${count(id) - 1} zum Tauschen).`),
           isGoldV(id) && isPasted(id) ? h('button.btn.gold.small', { style: { marginTop: '14px', display: 'block' }, onclick: async () => {
             const toPage = !onGoldPage(id);
@@ -71,7 +71,7 @@ export function showSticker(id) {
 /** Aufwerten und Vitrine im Sticker-Fenster */
 function upBox(id, close) {
   if (['oneofone', 'retired'].includes(meta(id).kind)) return null;
-  const t = tierOf(id), need = (S.state.up || [3, 6])[t], extra = count(id) - 1, L = () => import('./collect.js?v=1798046026');
+  const t = tierOf(id), need = (S.state.up || [3, 6])[t], extra = count(id) - 1, L = () => import('./collect.js?v=1798053086');
   return h('div.upbox', {}, h('div.up-steps', {}, ['Normal', 'Silber', 'Diamant'].map((n, i) => h('span' + (i <= t ? '.on' : '') + '.u' + i, {}, n))),
     t < 2 ? h('div', {}, h('div.up-bar', {}, h('i', { style: { width: Math.min(100, (extra / need) * 100) + '%' } })), h('small.muted', {}, extra >= need ? `${need} Doppelte ergeben ${TIERS[t + 1]}.` : `${extra} von ${need} Doppelten für ${TIERS[t + 1]}`)) : h('small.muted', {}, 'Höchste Stufe erreicht.'),
     h('div.up-act', {}, t < 2 ? h('button.btn.small', { disabled: extra < need, onclick: async () => { close(); (await L()).upgrade(id); } }, `Zu ${TIERS[t + 1]} aufwerten`) : null,
@@ -96,7 +96,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798046026';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798053086';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

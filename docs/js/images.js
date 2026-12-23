@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1798046026';
-import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo, isWeek, weekNo } from './data.js?v=1798046026';
-import { drawCard, drawCamp } from './cards.js?v=1798046026';
+import { downloadImage } from './sb.js?v=1798053086';
+import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798053086';
+import { drawCard, drawCamp } from './cards.js?v=1798053086';
 
 const cache = new Map();   // Pfad -> Promise<objectURL|null>
 let active = 0;
@@ -37,7 +37,7 @@ export function clearImages() {
 export const pad3 = (n) => String(n).padStart(3, '0');
 
 export function stickerUrl(id, meta) {
-  if (BONUS_IDS.includes(id) || isWeek(id)) return specialUrl(id, meta);
+  if (BONUS_IDS.includes(id)) return specialUrl(id, meta);
   if (id >= 301 && id <= 399) return teamUrl(id, meta);
   if (meta && meta.has_image === false) return Promise.resolve(null);
   return imageUrl(`stickers/${pad3(id)}.jpg`);
@@ -145,10 +145,10 @@ async function loadPath(path) {
 }
 
 function specialUrl(id, meta) {
-  const key = 'special:' + id + (isWeek(id) ? ':' + (meta && meta.base_id) : '');
+  const key = 'special:' + id;
   if (!cache.has(key)) {
     cache.set(key, (async () => {
-      const def = isWeek(id) ? { ...(SPECIAL_SRC[((meta && meta.base_id) || 0) + GOLDV] || {}), kind: 'woche' } : SPECIAL_SRC[id];
+      const def = SPECIAL_SRC[id];
       if (!def) return null;
       const name = ((meta && (meta.full_name || meta.caption)) || '').toUpperCase();
       let c;
@@ -170,9 +170,6 @@ function specialUrl(id, meta) {
         const base = await loadPath(def.src);
         if (!base) return null;
         return canvasUrl(drawRaphael(base));
-      }
-      if (def.kind === 'woche') {
-        await fontsReady; const base = def.src && await loadPath(def.src); return base ? canvasUrl(drawWeek(base, def, name, weekNo(id))) : null;
       }
       if (def.kind === 'goldv' && def.pair) {
         const [a, b] = await Promise.all(def.pair.map(loadPath));
@@ -289,22 +286,6 @@ function metal(ctx, x0, y0, x1, y1) {
   [['#6e440a', 0], ['#f6dc84', 0.12], ['#b98516', 0.26], ['#fff3c0', 0.4], ['#a46c0e', 0.55], ['#f3cf68', 0.7], ['#fff8d8', 0.82], ['#7a4c0c', 1]]
     .forEach(([c, t]) => g.addColorStop(t, c));
   return g;
-}
-
-/** Sticker der Woche: echtes Foto unverändert, schwarz-oranges Titelband, schillernder Rahmen */
-function drawWeek(base, def, name, kw) {
-  const [c, ctx] = canvas(W, H), [cx, cy, cw, ch] = def.crop || PLAYER_CROP, bw = base.naturalWidth || base.width, bh = base.naturalHeight || base.height;
-  ctx.fillStyle = '#0b0a0c'; ctx.fillRect(0, 0, W, H); cover(ctx, base, 0, 0, W, 402, cx * bw, cy * bh, cw * bw, ch * bh);
-  let g = ctx.createLinearGradient(0, 260, 0, 402); g.addColorStop(0, 'rgba(8,5,6,0)'); g.addColorStop(1, 'rgba(8,5,6,.92)'); ctx.fillStyle = g; ctx.fillRect(0, 260, W, 150);
-  ctx.save(); ctx.beginPath(); ctx.moveTo(0, 382); ctx.lineTo(W, 352); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.clip(); ctx.fillStyle = '#0b0a0c'; ctx.fillRect(0, 340, W, H);
-  g = ctx.createLinearGradient(0, 352, W, H); g.addColorStop(0, '#ff7a1e'); g.addColorStop(1, '#c23a08'); ctx.fillStyle = g; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(232 + i * 34, H); ctx.lineTo(270 + i * 34, 340); ctx.lineTo(286 + i * 34, 340); ctx.lineTo(248 + i * 34, H); ctx.fill(); } ctx.restore();
-  ctx.strokeStyle = '#ff7a1e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 382); ctx.lineTo(W, 352); ctx.stroke();
-  const F = (px, w) => { ctx.font = `${w || 800} ${px}px GrzCond, ${SYS}`; }; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffb27a'; F(17, 700); if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px'; ctx.fillText('STICKER DER WOCHE', 24, 409); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  let px = 37; F(px); while (px > 17 && ctx.measureText(name).width > W - 60) { px--; F(px); } ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 8; ctx.fillText(name, 24, 446); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#fff'; rr(ctx, W - 74, 20, 54, 50, 6); ctx.fill(); ctx.fillStyle = '#0b0a0c'; ctx.textAlign = 'center'; F(13, 700); ctx.fillText('KW', W - 47, 35); F(32); ctx.fillText(String(kw), W - 47, 63);
-  g = ctx.createLinearGradient(0, 0, W, H); [['#ff7a1e', 0], ['#ffe08a', 0.16], ['#8cf0c8', 0.34], ['#7fc6ff', 0.52], ['#c79bff', 0.7], ['#ff9fce', 0.84], ['#ff7a1e', 1]].forEach(([k, t]) => g.addColorStop(t, k));
-  ctx.strokeStyle = g; ctx.lineWidth = 11; ctx.strokeRect(5.5, 5.5, W - 11, H - 11); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.4; ctx.strokeRect(11.5, 11.5, W - 23, H - 23);
-  return c;
 }
 
 function drawGold(base, def, name) {

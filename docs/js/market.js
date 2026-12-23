@@ -1,25 +1,28 @@
 // Marktplatz: Doppelte für Grizzlys-Coins verkaufen, kaufen und ersteigern.
 // Reservieren, Bezahlen und Übergeben passiert nur auf dem Server – jeder Sticker wechselt genau einmal den Besitzer.
-import { h, clear, toast, sfx, buzz, confirmBox, guard, modal } from './ui.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { S, apply, meta, count, errText } from './store.js?v=1798046026';
-import { stickerThumb, header, firstTip } from './components.js?v=1798046026';
-import { SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE, isWeek, weekNo } from './data.js?v=1798046026';
-import { ico } from './icons.js?v=1798046026';
+import { h, clear, toast, sfx, buzz, confirmBox, guard, modal, sparks } from './ui.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { S, apply, meta, count, errText } from './store.js?v=1798053086';
+import { stickerThumb, header, firstTip } from './components.js?v=1798053086';
+import { holoCard } from './holo.js?v=1798053086';
+import { quickPrice, quickList } from './earn.js?v=1798053086';
+import { fxOf, SECTIONS, SPREADS, isAlbum, isGoldV, GOLDV, dispNo, eventNo, ONE_OF_ONE } from './data.js?v=1798053086';
+import { ico } from './icons.js?v=1798053086';
 
-export const label = (id) => isGoldV(id) ? `Gold ${dispNo(id - GOLDV)}` : isWeek(id) ? `KW ${weekNo(id)}` : eventNo(id) ? eventNo(id) : isAlbum(id) ? `Nr. ${dispNo(id)}` : 'Spezial';
+export const label = (id) => isGoldV(id) ? `Gold ${dispNo(id - GOLDV)}` : eventNo(id) ? eventNo(id) : isAlbum(id) ? `Nr. ${dispNo(id)}` : 'Spezial';
 const nm = (id) => meta(id).caption || (isGoldV(id) ? meta(id - GOLDV).caption : '') || 'Sticker';
 const RAR = [['', 'Alle Arten'], ['normal', 'Normale'], ['gold', 'Gold'], ['holo', 'Holo'], ['legend', 'Legenden'], ['camp', 'Trainingscamp'], ['event', 'Event-Sticker']];
-const rar = (id) => { const k = meta(id).kind; return k === 'goldv' || k === 'gold' ? 'gold' : k === 'woche' ? 'legend' : ['holo', 'legend', 'camp', 'event'].includes(k) ? k : 'normal'; };
+const rar = (id) => { const k = meta(id).kind; return k === 'goldv' || k === 'gold' ? 'gold' : ['holo', 'legend', 'camp', 'event'].includes(k) ? k : 'normal'; };
 const PAGE = new Map(); for (const sp of SPREADS) for (const s of sp.slots || []) if (sp.section >= 0 && !PAGE.has(s[0])) PAGE.set(s[0], sp.section);
 const teamOf = (id) => PAGE.get(isGoldV(id) ? id - GOLDV : id);
 const left = (iso) => { const s = Math.max(0, (new Date(iso) - Date.now()) / 1000); return s <= 0 ? 'läuft ab' : s < 90 ? `${Math.ceil(s)} s` : s < 5400 ? `${Math.round(s / 60)} Min.` : s < 172800 ? `${Math.round(s / 3600)} Std.` : `${Math.round(s / 86400)} Tage`; };
 const big = (id, hh) => Math.min(meta(id).landscape ? 190 : hh, innerHeight * 0.62);
+const HOLO = (el, id) => { holoCard(el, fxOf(id)); return el; };
 const C = (n) => [ico('coin'), ` ${n}`];
 
 export function marketScreen(nav) {
   const root = h('div.screen.with-tabs'), body = h('div.page.scroll.market', {}, h('div.muted', {}, 'Lade …'));
-  let d = null, tab = 'kaufen', f = { q: '', rar: '', team: '', miss: false, mode: '', sort: 'ende' }, busy = false;
+  const purse = h('span.purse'); let d = null, tab = 'kaufen', f = { q: '', rar: '', team: '', miss: false, mode: '', sort: 'ende' }, busy = false;
   const take = (r) => { d = r; if (r.state) apply(r.state); };
   async function load() { try { take(await rpc('market_state')); render(); } catch (e) { clear(body).append(h('div.error', {}, errText(e))); } }
   const act = async (fn, args, ok, snd = 'pop') => { if (busy) return false; busy = true; try { take(await rpc(fn, args)); sfx(snd); if (ok) toast(ok); render(); return true; } catch (e) { toast(errText(e)); load(); return false; } finally { busy = false; } };
@@ -67,20 +70,45 @@ export function marketScreen(nav) {
   }
   // ---------------------------------------------------------------- Verkaufen
   function sellView() {
-    const dbl = [...S.counts].filter(([id, v]) => v.c > 1 && id !== ONE_OF_ONE && meta(id).kind !== 'retired').map(([id]) => id).sort((a, b) => a - b), mine = d.open.filter((l) => l.mine);
-    return h('div', {}, h('div.label', { style: { margin: '8px 2px' } }, `DEINE ANGEBOTE · ${mine.length} VON ${d.limit}`), mine.length ? h('div.mk-grid', {}, mine.map(card)) : h('div.muted.small', {}, 'Noch keine offenen Angebote.'),
-      h('div.label', { style: { margin: '18px 2px 8px' } }, `DEINE DOPPELTEN · ${dbl.length}`), dbl.length ? h('div.mk-dbl', {}, dbl.map((id) => h('button', { onclick: () => sell(id), 'aria-label': `${nm(id)} verkaufen` }, stickerThumb(id, { forceShow: true, height: 110 }), h('small', {}, `${count(id) - 1}× übrig`)))) : h('div.muted.small', {}, 'Du hast gerade keine Doppelten. Einen Sticker behältst du immer selbst.'));
+    const dbl = [...S.counts].filter(([id, v]) => v.c > 1 && id !== ONE_OF_ONE && meta(id).kind !== 'retired').map(([id]) => id).sort((a, b) => quickPrice(b) - quickPrice(a) || a - b), mine = d.open.filter((l) => l.mine), tot = quickList().reduce((a, [id, n]) => a + quickPrice(id) * n, 0);
+    return h('div.mk-sell', {}, dbl.length ? h('button.mk-quick', { onclick: () => nav('quick') }, ico('recycle'), h('div.grow', {}, h('b', {}, 'Viele auf einmal verkaufen'), h('small', {}, `Der Verein nimmt sie sofort. Alle zusammen: ${tot} Coins`)), h('span', { 'aria-hidden': 'true' }, '›')) : null,
+      mine.length ? [h('div.sd-h', {}, h('div.display', {}, 'Deine Angebote'), h('span', {}, `${mine.length} von ${d.limit}`)), h('div.mk-grid', {}, mine.map(card))] : null,
+      h('div.sd-h', {}, h('div.display', {}, 'Was willst du verkaufen?'), h('span', {}, `${dbl.length} Doppelte`)), dbl.length ? h('div.mk-dbl', {}, dbl.map((id) => h('button', { onclick: () => sell(id, dbl), 'aria-label': `${nm(id)} verkaufen` }, stickerThumb(id, { forceShow: true, height: 128, lazy: true }), h('small', {}, `${count(id) - 1}× übrig`)))) : h('div.panel.pl-info', {}, 'Du hast gerade keine Doppelten. Einen Sticker behältst du immer selbst.'));
   }
-  async function sell(id) {
+  /** Verkaufstheke: Sticker im Rampenlicht, drei Wege, Preis mit Vorschlägen, dann knallt das Preisschild drauf */
+  async function sell(id, all = [id]) {
     let prices = []; try { prices = await rpc('market_prices', { p_sticker: id }); } catch { /* */ }
-    const avg = prices.length ? Math.round(prices.slice(-8).reduce((a, x) => a + x.price, 0) / Math.min(8, prices.length)) : null, tip = Math.max(d.min, Math.min(d.max, avg || { gold: 300, holo: 250, legend: 500, event: 150, camp: 120 }[rar(id)] || 40));
-    modal((box, close) => {
-      let mode = 'fix', hours = 24; const price = h('input.input', { type: 'number', min: d.min, max: d.max, value: tip, inputmode: 'numeric' }), net = h('div.small.muted'), sw = h('div.seg'), hs = h('div.seg'), lab = h('span');
-      const draw = () => { clear(sw).append(...[['fix', 'Festpreis'], ['auktion', 'Auktion']].map(([k, l]) => h('button' + (k === mode ? '.on' : ''), { onclick: () => { mode = k; draw(); } }, l))); clear(hs).append(...[[6, '6 Std.'], [24, '1 Tag'], [72, '3 Tage']].map(([k, l]) => h('button' + (k === hours ? '.on' : ''), { onclick: () => { hours = k; draw(); } }, l))); lab.textContent = mode === 'fix' ? 'Preis' : 'Startpreis'; const p = Math.floor(+price.value || 0); net.textContent = `Gebühr ${d.fee} %. Du bekommst ${mode === 'fix' ? '' : 'mindestens '}${Math.max(0, p - Math.ceil(p * d.fee / 100))} Coins.`; };
-      price.addEventListener('input', draw); draw(); box.classList.add('mk-detail');
-      box.append(h('div', {}, stickerThumb(id, { forceShow: true, height: big(id, 280) })), h('div', {}, h('div.label', {}, label(id)), h('h2.display.title', {}, nm(id)), sw, h('label.field', { style: { marginTop: '10px' } }, lab, price), net, h('div.label', { style: { margin: '10px 0 6px' } }, 'DAUER'), hs, h('div.label', { style: { margin: '12px 0 4px' } }, 'PREISVERLAUF'), chart(prices),
-        h('div.mk-foot', {}, h('button.btn.ghost', { onclick: close }, 'Abbrechen'), h('button.btn.gold', { onclick: guard(async () => { const p = Math.floor(+price.value); if (!(p >= d.min && p <= d.max)) return toast(`Preis zwischen ${d.min} und ${d.max} Coins`); if (await act('market_sell', { p_sticker: id, p_mode: mode, p_price: p, p_hours: hours }, 'Dein Angebot ist online.', 'muenze')) close(); }) }, 'Anbieten'))));
-    });
+    const clampP = (n) => Math.max(d.min, Math.min(d.max, Math.round(n))), avg = prices.length ? prices.slice(-8).reduce((a, x) => a + x.price, 0) / Math.min(8, prices.length) : null, fair = clampP(avg || { gold: 300, holo: 250, legend: 500, event: 150, camp: 120 }[rar(id)] || 40), qp = quickPrice(id), full = d.open.filter((l) => l.mine).length >= d.limit || !d.on, can = qp > 0 && (S.state.quickLeft ?? 1) > 0;
+    let mode = full ? 'sofort' : 'fix', hours = 24, price = fair, done = false;
+    const ov = h('div.ms', { role: 'dialog', 'aria-label': `${nm(id)} verkaufen` }), close = () => { ov.remove(); document.removeEventListener('keydown', esc); }, esc = (e) => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', esc);
+    const thumb = HOLO(stickerThumb(id, { forceShow: true, height: big(id, 330) }), id), tag = h('div.ms-tag', {}, h('b'), h('small', {}, 'COINS')), stage = h('div.ms-stage', {}, h('div.ms-light'), h('div.ms-card' + (meta(id).landscape ? '.land' : ''), {}, thumb, tag), h('div.ms-name', {}, h('b', {}, nm(id)), h('span', {}, `${label(id)} · ${count(id) - 1}× übrig`)));
+    const modes = h('div.ms-modes'), opt = h('div.ms-opt'), get = h('b.display'), hint = h('small'), ok = h('button.btn.gold.ms-ok', { onclick: guard(() => go()) });
+    const step = (n) => (n < 50 ? 5 : n < 200 ? 10 : n < 1000 ? 25 : 100), inp = h('input.input', { type: 'number', inputmode: 'numeric', min: d.min, max: d.max, 'aria-label': 'Preis', oninput: () => { price = Math.floor(+inp.value || 0); live(); } });
+    const setP = (n) => { price = clampP(n); inp.value = price; sfx('tick', 0.4); live(); };
+    function live() {
+      const v = mode === 'sofort' ? qp : Math.max(0, price - Math.ceil(price * d.fee / 100)); get.textContent = `${mode === 'auktion' ? 'ab ' : ''}${v}`; tag.firstChild.textContent = String(mode === 'sofort' ? qp : price); tag.classList.remove('bump'); void tag.offsetWidth; tag.classList.add('bump');
+      hint.textContent = mode === 'sofort' ? 'Sofort, ohne Warten' : `Nach ${d.fee} % Gebühr`; ok.textContent = mode === 'sofort' ? 'Jetzt verkaufen' : mode === 'fix' ? 'Ins Schaufenster' : 'Auktion starten'; ok.disabled = mode === 'sofort' ? !can : full || !(price >= d.min && price <= d.max);
+      opt.querySelectorAll('.ms-sug button').forEach((b) => b.classList.toggle('on', +b.dataset.p === price));
+    }
+    function draw() {
+      const M = [['sofort', 'bolt', 'Sofort', `${qp} Coins vom Verein`, can], ['fix', 'coin', 'Festpreis', 'Du bestimmst den Preis', !full], ['auktion', 'flame', 'Auktion', 'Wer bietet am meisten?', !full]];
+      clear(modes).append(...M.map(([k, i, t, s, on]) => h('button' + (k === mode ? '.on' : ''), { disabled: !on, 'aria-pressed': String(k === mode), onclick: () => { mode = k; sfx('pop', 0.5); draw(); } }, ico(i), h('b', {}, t), h('small', {}, on ? s : k === 'sofort' ? 'Heute nicht mehr' : !d.on ? 'Markt geschlossen' : 'Alle Plätze belegt'))));
+      if (mode === 'sofort') clear(opt).append(h('p.ms-note', {}, 'Der Verein nimmt deinen Doppelten zurück und bezahlt sofort. Auf dem Markt bekommst du oft mehr, musst aber warten.'));
+      else {
+        inp.value = price; const sug = [['Schnell weg', clampP(fair * 0.7)], ['Fair', fair], ['Mutig', clampP(fair * 1.5)]];
+        clear(opt).append(h('div.ms-price', {}, h('button', { 'aria-label': 'Weniger', onclick: () => setP(price - step(price - 1)) }, '−'), h('label', {}, h('small', {}, mode === 'fix' ? 'Preis' : 'Startpreis'), inp), h('button', { 'aria-label': 'Mehr', onclick: () => setP(price + step(price)) }, '+')),
+          h('div.ms-sug', {}, sug.map(([t, p]) => h('button', { 'data-p': p, onclick: () => setP(p) }, h('b', {}, String(p)), h('small', {}, t)))), h('div.seg.ms-dur', {}, [[6, '6 Std.'], [24, '1 Tag'], [72, '3 Tage']].map(([k, l]) => h('button' + (k === hours ? '.on' : ''), { onclick: () => { hours = k; draw(); } }, l))), prices.length ? chart(prices) : h('small.muted', {}, 'Noch nie verkauft. Du bestimmst den ersten Preis.'));
+      }
+      live();
+    }
+    async function go() {
+      if (done || busy) return; busy = done = true; let r; const sofort = mode === 'sofort';
+      try { r = sofort ? await rpc('quick_sell', { p_ids: [id] }) : await rpc('market_sell', { p_sticker: id, p_mode: mode, p_price: price, p_hours: hours }); } catch (e) { busy = done = false; toast(errText(e)); return; }
+      if (sofort) apply(r); else take(r); busy = false; ov.classList.add('sold'); sfx('pfosten', 0.7); buzz([40, 30, 80]); await new Promise((q) => setTimeout(q, 420));
+      sfx(sofort ? 'muenze' : 'win'); const b = stage.getBoundingClientRect(); sparks(b.left + b.width / 2, b.top + b.height / 2, { count: sofort ? 90 : 60 }); const rest = all.filter((x) => count(x) > 1), nx = rest[(rest.indexOf(id) + 1) % Math.max(1, rest.length)] || rest[0];
+      ov.querySelector('.ms-panel').replaceChildren(h('div.ms-end', {}, h('div.display', {}, sofort ? 'Verkauft' : mode === 'fix' ? 'Im Schaufenster' : 'Auktion läuft'), h('div.ms-get', {}, sofort ? [ico('coin'), h('b.display', {}, `+${qp}`)] : h('span', {}, mode === 'fix' ? `Sobald jemand kauft, bekommst du ${Math.max(0, price - Math.ceil(price * d.fee / 100))} Coins.` : 'Wir melden dir, wenn sie vorbei ist.')), nx !== undefined && nx !== id ? h('button.btn.gold', { onclick: () => { close(); sell(nx, all); } }, 'Nächsten verkaufen') : null, h('button.btn.ghost', { onclick: close }, 'Fertig'))); render();
+    }
+    ov.append(h('button.ms-x', { 'aria-label': 'Schliessen', onclick: close }, ico('cross')), stage, h('div.ms-panel', {}, h('div.ms-scroll', {}, modes, opt), h('div.ms-foot', {}, h('div.ms-get', {}, h('span', {}, 'Du bekommst'), h('div', {}, ico('coin'), get), hint), ok))); draw(); document.body.append(ov); sfx('shine', 0.4);
   }
   function histView() {
     const st = (l) => l.status === 'verkauft' ? (l.bought ? 'Gekauft' : 'Verkauft') : l.status === 'zurueck' ? 'Zurückgezogen' : 'Nicht verkauft';
@@ -88,16 +116,16 @@ export function marketScreen(nav) {
   }
   function render() {
     if (!d) return; const y = body.scrollTop, others = d.open.filter((l) => !l.mine), watch = d.open.filter((l) => l.watch || l.leading), T = [['kaufen', `Kaufen (${others.length})`], ['verkaufen', 'Verkaufen'], ['merk', `Beobachtet (${watch.length})`], ['verlauf', 'Verlauf']];
-    clear(body).append(h('div.panel.shop-hero', {}, h('div.grow', {}, h('div.label', {}, 'MARKTPLATZ'), h('div.display', { style: { fontSize: '30px' } }, 'Kaufen, bieten, verkaufen'), h('div.small.muted', {}, 'Doppelte gegen Grizzlys-Coins. Direkt tauschen kannst du weiterhin unter «Tauschen».')), h('div.shop-coins', {}, ico('coin'), h('b', {}, String(S.state.coins || 0)), h('small', {}, 'COINS'))),
-      d.on ? null : h('div.panel', { style: { padding: '14px' } }, 'Der Marktplatz ist gerade geschlossen. Laufende Auktionen werden noch fertig abgewickelt.'),
+    purse.replaceChildren(ico('coin'), h('b', {}, String(S.state.coins || 0)));
+    clear(body).append(d.on ? null : h('div.panel', { style: { padding: '14px' } }, 'Der Marktplatz ist gerade geschlossen. Laufende Auktionen werden noch fertig abgewickelt.'),
       h('div.seg', {}, T.map(([k, l]) => h('button' + (k === tab ? '.on' : ''), { onclick: () => { tab = k; body.scrollTop = 0; render(); } }, l))));
     if (tab === 'kaufen' || tab === 'merk') { const src = tab === 'merk' ? watch : others, e = tab === 'merk' ? 'Tippe bei einem Angebot auf den Stern, dann findest du es hier.' : others.length ? 'Nichts passt zu deiner Suche.' : 'Gerade bietet niemand etwas an. Stell doch selbst einen Doppelten ein.'; body.append(filterBar(src, e), grid); drawGrid(src, e); }
     else body.append(tab === 'verkaufen' ? sellView() : histView());
     body.scrollTop = y;
   }
-  root.append(header('Marktplatz'), body); load();
+  root.append(header('Marktplatz', { right: purse }), body); load();
   firstTip('market', '🪙', 'Marktplatz', ['Verkaufe Doppelte zum Festpreis oder als Auktion.', 'Den letzten Sticker behältst du immer – verkaufen geht nur, was du doppelt hast.', 'Bei Auktionen wird dein Gebot reserviert und kommt zurück, wenn dich jemand überbietet.']);
-  const t = setInterval(() => { if (!document.hidden && !document.querySelector('.modal') && !busy && !body.contains(document.activeElement)) load(); }, 20000); root.cleanup = () => clearInterval(t);
+  const t = setInterval(() => { if (!document.hidden && !document.querySelector('.modal, .ms') && !busy && !body.contains(document.activeElement)) load(); }, 20000); root.cleanup = () => clearInterval(t);
   return root;
 }
 /** Kleine Preiskurve der letzten Verkäufe. */

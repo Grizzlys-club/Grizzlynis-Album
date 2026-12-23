@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798046026';
-import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798046026';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798046026';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798046026';
-import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798046026';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798053086';
+import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798053086';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798053086';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798053086';
+import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798053086';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -160,9 +160,14 @@ export function albumScreen(nav) {
     book.style.height = H + 'px';
   }
 
+  // Aktuelle Seite und Nachbarn bleiben fertig aufgebaut im Buch: beim Blättern wird nur umgeschaltet, nichts neu geladen
+  const ready = new Map(), stamp = (i) => SPREADS[i].slots.map(([id]) => `${isPasted(id) ? 2 : count(id) > 0 ? 1 : 0}${tierOf(id) || ''}${isGoldV(id) && onGoldPage(id) ? 'g' : ''}`).join() + (i === SPECIAL_SPREAD ? goldPageIds().map((x) => x + (isPasted(x) ? 'p' : '')).join() : '');
+  function page(i) { const k = stamp(i), o = ready.get(i); if (o && o.k === k) return o.el; const el = buildSpread(i); if (o) o.el.replaceWith(el); else base.append(el); ready.set(i, { k, el }); return el; }
+  const keep = (i) => { const o = ready.get(i); if (o) o.k = stamp(i); };
+  function show(map) { for (const [i, o] of ready) { const c = map.get(i); o.el.classList.toggle('off', c === undefined); o.el.classList.toggle('clip-left', c === 'clip-left'); o.el.classList.toggle('clip-right', c === 'clip-right'); } }
   function renderBase() {
-    clear(base);
-    base.append(buildSpread(cur));
+    page(cur); show(new Map([[cur, '']]));
+    for (const [i, o] of ready) if (Math.abs(i - cur) > 2) { o.el.remove(); ready.delete(i); }
   }
 
   function renderSides() {
@@ -177,14 +182,14 @@ export function albumScreen(nav) {
       h('div', {}, h('div.tname', { style: { fontSize: sp.title.length > 16 ? '10px' : sp.title.length > 9 ? '12px' : '' } }, sp.title.toUpperCase()), h('div.pg', {}, `${cur + 1} / ${SPREADS.length}`)),
       h('button.circle-btn', { onclick: () => flip(-1), disabled: cur === 0, 'aria-label': 'Zurückblättern' }, '‹'));
     clear(right).append(
-      h('button.chip', { onclick: chooseSection, style: { fontSize: '11px' } }, '☰ INHALT'),
+      h('button.chip.al-toc', { onclick: chooseSection }, '☰ Inhalt'),
       tray.length ? h('button.stack', { onclick: toggleTray }, h('b', {}, String(tray.length)), 'ZUM', h('br'), 'EINKLEBEN') : h('div'),
       tray.length ? h('button.btn.small', { onclick: pasteAll }, 'Alle') : h('div'),
       h('button.circle-btn', { onclick: () => flip(1), disabled: cur === SPREADS.length - 1, 'aria-label': 'Weiterblättern' }, '›'));
   }
 
   function chooseSection() {
-    import('./ui.js?v=1798046026').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1798053086').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];
@@ -202,12 +207,7 @@ export function albumScreen(nav) {
 
   // ---------------------------------------------------------- Umblaettern (Papier biegt sich)
   function prepareBase(dir, target) {
-    clear(base);
-    const a = buildSpread(dir > 0 ? cur : target);
-    const b = buildSpread(dir > 0 ? target : cur);
-    a.classList.add('clip-left');
-    b.classList.add('clip-right');
-    base.append(a, b);
+    const a = dir > 0 ? cur : target, b = dir > 0 ? target : cur; page(a); page(b); show(new Map([[a, 'clip-left'], [b, 'clip-right']]));
   }
 
   async function makeLeaf(dir, target) {
@@ -226,22 +226,25 @@ export function albumScreen(nav) {
       const t0 = performance.now();
       (function step(now) {
         const k = Math.min(1, (now - t0) / ms);
-        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const e = from > 0 ? 1 - Math.pow(1 - k, 3) : k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         leaf.set(from + (to - from) * e);
         if (k < 1) requestAnimationFrame(step); else resolve();
       })(t0);
     });
   }
 
+  let idle = 0, dirL = 1;
   function prefetch() {
-    const bw = bmpWidth(W);
-    preload(cur, bw); preload(cur + 1, bw); preload(cur - 1, bw);
+    clearTimeout(idle); idle = setTimeout(async () => {
+      if (busy || !root.isConnected) return; const my = cur, bw = bmpWidth(W); await preload([cur, cur + dirL, cur - dirL, cur + 2 * dirL], bw);
+      if (busy || cur !== my || !root.isConnected) return; for (const i of [cur + 1, cur - 1]) if (SPREADS[i]) { page(i); ready.get(i).el.classList.toggle('off', i !== cur); await sleep(40); if (busy || cur !== my) return; }
+    }, 90);
   }
 
   async function flip(dir, ms = 820) {
     const target = cur + dir;
     if (busy || target < 0 || target >= SPREADS.length) return;
-    busy = true;
+    busy = true; dirL = dir;
     hideTray();
     const leaf = await makeLeaf(dir, target);
     attach(leaf, dir, target);
@@ -347,13 +350,13 @@ export function albumScreen(nav) {
       book.setPointerCapture(e.pointerId);
       busy = true;
       hideTray();
-      drag.started = true; drag.dir = dir; drag.target = target;
+      dirL = dir; drag.started = true; drag.dir = dir; drag.target = target;
       const d = drag;
       d.leafP = makeLeaf(dir, target).then((leaf) => { d.leaf = leaf; attach(leaf, dir, target); leaf.set(d.p); return leaf; });
       sfx('flip', 0.4);
     }
     drag.p = Math.max(0, Math.min(1, (-dx * drag.dir) / (W * 0.75)));
-    if (drag.leaf) drag.leaf.set(drag.p);
+    if (drag.leaf && !drag.raf) { const d = drag; d.raf = requestAnimationFrame(() => { d.raf = 0; if (drag === d) d.leaf.set(d.p); }); }
   });
   const end = async () => {
     if (!drag) return;
@@ -417,24 +420,25 @@ export function albumScreen(nav) {
     const target = targetSpread(id);
     if (target < 0) return null;
     if (target !== cur) await jump(target);
-    return book.querySelector(`.slot[data-id="${id}"]`);
+    return ready.get(cur).el.querySelector(`.slot[data-id="${id}"]`);
   }
 
   async function fly(id, fromEl, slot, ms = 640) {
     const r0 = fromEl.getBoundingClientRect();
     const r1 = slot.getBoundingClientRect();
     const url = await stickerUrl(id, meta(id));
-    const img = h('img.flyer', { src: url || '', style: { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' } });
-    document.body.append(img);
-    const dx = r1.left - r0.left, dy = r1.top - r0.top, sx = r1.width / r0.width, sy = r1.height / r0.height;
+    const img = h('img', { src: url || '', alt: '' }), sh = h('i'), el = h('div.flyer', { style: { left: r1.left + 'px', top: r1.top + 'px', width: r1.width + 'px', height: r1.height + 'px' } }, sh, img);
+    if (url) await img.decode().catch(() => 0); document.body.append(el);
+    // Nur Verschieben, Drehen und Durchsichtigkeit: das macht die Grafikkarte allein, darum ruckelt nichts
+    const dx = r0.left + r0.width / 2 - r1.left - r1.width / 2, dy = r0.top + r0.height / 2 - r1.top - r1.height / 2, s0 = Math.min(3, r0.height / Math.max(1, r1.height)), up = Math.max(1.12, (1 + s0) / 2 * 1.15), o = { duration: ms, easing: 'cubic-bezier(.4,0,.25,1)', fill: 'both' };
     sfx('papier', 0.5);
+    sh.animate([{ opacity: 0.4, transform: 'translate(0, 6px)' }, { opacity: 0.55, transform: 'translate(10px, 34px) scale(1.06)', offset: 0.5 }, { opacity: 0.7, transform: 'translate(2px, 8px)', offset: 0.85 }, { opacity: 0, transform: 'none' }], o);
     await img.animate([
-      { transform: 'perspective(900px) translate(0,0) rotate(-8deg) scale(1)', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.4))' },
-      { transform: `perspective(900px) translate(${dx * 0.55}px, ${dy * 0.55 - 70}px) rotate(5deg) rotateX(18deg) scale(${(1 + sx) / 2 * 1.25})`, filter: 'drop-shadow(0 34px 26px rgba(0,0,0,.45))', offset: 0.5 },
-      { transform: `perspective(900px) translate(${dx}px, ${dy - 8}px) rotateX(-34deg) scale(${sx * 1.06}, ${sy * 1.06})`, filter: 'drop-shadow(0 14px 12px rgba(0,0,0,.5))', offset: 0.82 },
-      { transform: `perspective(900px) translate(${dx}px, ${dy}px) rotateX(0) scale(${sx}, ${sy})`, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.4))' },
-    ], { duration: ms, easing: 'cubic-bezier(.35,.05,.35,1)' }).finished;
-    img.remove();
+      { transform: `translate(${dx}px, ${dy}px) rotate(-7deg) scale(${s0})` },
+      { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - 54}px) rotate(4deg) scale(${up})`, offset: 0.5 },
+      { transform: 'translate(0, -5px) rotate(-1.5deg) scale(1.09)', offset: 0.84 },
+      { transform: 'none' }], o).finished;
+    return () => el.remove();
   }
 
   function landInSlot(id, slot, sound = true) {
@@ -444,6 +448,7 @@ export function albumScreen(nav) {
     else slot.append(fill(h('img.stk-img', { alt: '' }), stickerUrl(id, m)));
     if (isShiny(m.kind)) slot.classList.add('shiny');
     if (fxOf(id)) slot.dataset.fx = fxOf(id);
+    slot.style.pointerEvents = 'auto'; slot.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() - lastDrag > 350) showSticker(id); });
     slot.classList.add('hit');
     slot.append(h('i.press')); setTimeout(() => { const p = slot.querySelector('.press'); if (p) p.remove(); }, 900);
     if (sound) { sfx('paste', 0.7); buzz(15); }
@@ -466,11 +471,12 @@ export function albumScreen(nav) {
     Object.assign(ghost.style, { position: 'fixed', left: fromRect.left + 'px', top: fromRect.top + 'px', width: fromRect.width + 'px', height: fromRect.height + 'px', opacity: 0 });
     document.body.append(ghost);
     busy = true;
-    await fly(id, ghost, slot);
+    const off = await fly(id, ghost, slot);
     ghost.remove();
-    landInSlot(id, slot);
+    landInSlot(id, slot); setTimeout(off, 90);
     busy = false;
-    try { await paste([id]); } catch (e) { toast(errText(e)); }
+    try { await paste([id]); keep(cur); } catch (e) { toast(errText(e)); renderBase(); }
+    prefetch();
     renderSides();
   }
 
@@ -497,16 +503,17 @@ export function albumScreen(nav) {
       const list = groups.get(sp);
       await Promise.all(list.map(async (id, k) => {
         await sleep(k * (many ? 25 : 70));
-        const slot = book.querySelector(`.slot[data-id="${id}"]`);
+        const slot = ready.get(cur).el.querySelector(`.slot[data-id="${id}"]`);
         if (!slot) return;
-        if (!many) await fly(id, stackEl, slot, 340);
-        landInSlot(id, slot, k % 3 === 0);
+        const off = many ? null : await fly(id, stackEl, slot, 420);
+        landInSlot(id, slot, k % 3 === 0); if (off) setTimeout(off, 90);
       }));
+      const nx = order[order.indexOf(sp) + 1]; if (nx !== undefined) { page(nx); show(new Map([[cur, '']])); }     // nächste Seite schon im Hintergrund aufbauen
       busy = false;
       await sleep(many ? 120 : 260);
     }
-    try { await save.commit(); } catch (e) { toast(errText(e)); }
-    renderSides();
+    try { await save.commit(); order.forEach(keep); } catch (e) { toast(errText(e)); renderBase(); }
+    renderSides(); prefetch();
     sfx('win', 0.6);
     toast(`${ids.length} Sticker eingeklebt!`);
   }
@@ -517,7 +524,7 @@ export function albumScreen(nav) {
     if (!slot || busy) return;
     const id = +slot.dataset.id;
     landInSlot(id, slot);
-    try { await paste([id]); } catch (err) { toast(errText(err)); }
+    try { await paste([id]); keep(cur); } catch (err) { toast(errText(err)); renderBase(); }
     renderSides();
   });
 

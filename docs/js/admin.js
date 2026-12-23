@@ -1,31 +1,35 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798046026';
-import { rpc, uploadImage, listImages } from './sb.js?v=1798046026';
-import { errText } from './store.js?v=1798046026';
-import { header } from './components.js?v=1798046026';
-import { clearImages } from './images.js?v=1798046026';
-import { statsPanel, eventsPanel } from './social.js?v=1798046026';
-import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798046026';
-import { giftsPanel, overviewPanel } from './admingifts.js?v=1798046026';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798053086';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798053086';
+import { errText } from './store.js?v=1798053086';
+import { header } from './components.js?v=1798053086';
+import { clearImages } from './images.js?v=1798053086';
+import { statsPanel, eventsPanel } from './social.js?v=1798053086';
+import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798053086';
+import { ico } from './icons.js?v=1798053086';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798053086';
 
-const P2 = { play: (b) => import('./admin3.js?v=1798046026').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
+const P2 = { play: (b) => import('./admin3.js?v=1798053086').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
 
 export function adminScreen(nav) {
   const root = h('div.screen');
   let tab = 'requests';
-  const seg = h('div.segmented');
+  const seg = h('nav.adm-nav', { 'aria-label': 'Admin-Bereiche' });
   const body = h('div.page.scroll');
-  seg.classList.add('admin-tabs');
-  root.append(header('Admin', { back: () => nav('more') }), seg, body);
+  root.append(header('Admin', { back: () => nav('more') }), h('div.adm', {}, seg, body));
   body.classList.add('admin-body');
   let users = [], changes = [];
 
-  const tabs = [['requests', 'Anfragen'], ['economy', 'Steuerung'], ['gifts', 'Geschenke'], ['shop', 'Shop'], ['coins', 'Coins'], ['market', 'Marktplatz'], ['play', 'Matches & Boss'], ['overview', 'Übersicht'], ['stats', 'Statistik'], ['members', 'Mitglieder'], ['events', 'Events'], ['codes', 'Codes'], ['images', 'Bilder'], ['audit', 'Sicherheit'], ['log', 'Protokoll']];
+  const tabs = [['Mitglieder', [['requests', 'inbox', 'Anfragen'], ['members', 'team', 'Mitglieder'], ['gifts', 'gift', 'Geschenke'], ['codes', 'ticket', 'Codes']]],
+    ['Spiel', [['economy', 'gear', 'Steuerung'], ['events', 'calendar', 'Events'], ['play', 'scoreboard', 'Matches & Boss'], ['images', 'image', 'Bilder']]],
+    ['Coins', [['shop', 'shop', 'Shop'], ['coins', 'coin', 'Coins'], ['market', 'scale', 'Marktplatz']]],
+    ['Einblick', [['overview', 'eye', 'Übersicht'], ['stats', 'trophy', 'Statistik'], ['audit', 'shield', 'Sicherheit'], ['log', 'scroll', 'Protokoll']]]];
   function renderTabs() {
-    const pending = users.filter((u) => u.status === 'pending').length + changes.length;
-    clear(seg).append(...tabs.map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; render(); } }, l + (k === 'requests' && pending ? ` (${pending})` : ''))));
+    const pending = users.filter((u) => u.status === 'pending').length + changes.length, x = seg.scrollLeft, y = seg.scrollTop;
+    clear(seg).append(...tabs.map(([g, L]) => h('div.adm-g', {}, h('small', {}, g), L.map(([k, i, l]) => h('button' + (tab === k ? '.on' : ''), { 'data-tab': k, 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; body.scrollTop = 0; render(); } }, ico(i), h('span', {}, l), k === 'requests' && pending ? h('b.adm-n', {}, String(pending)) : null)))));
+    seg.scrollLeft = x; seg.scrollTop = y; const on = seg.querySelector('.on'); if (on && seg.isConnected) { const a = on.getBoundingClientRect(), b = seg.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) seg.scrollLeft += a.left - b.left - 20; if (a.top < b.top || a.bottom > b.bottom) seg.scrollTop += a.top - b.top - 20; }
   }
 
   let seq = 0;

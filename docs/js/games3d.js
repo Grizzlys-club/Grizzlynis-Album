@@ -1,23 +1,31 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798046026';
-import { stage3d, canvasTex } from './gl.js?v=1798046026';
-import { duck } from './music.js?v=1798046026';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798053086';
+import { stage3d, canvasTex } from './gl.js?v=1798053086';
+import { stickColors } from './sticks.js?v=1798053086';
+import { duck } from './music.js?v=1798053086';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
 const file = (n) => { if (!files.has(n)) files.set(n, fetch(`models/${n}.bin`).then((r) => { if (!r.ok) throw new Error('modell'); return r.arrayBuffer(); }).catch((e) => { files.delete(n); throw e; })); return files.get(n); };
 export async function model(THREE, name, recolor) {
+  if (name === 'stock' && !recolor) { const C = stickColors(); recolor = (c, m) => { const [r, g, b] = m.c, i = r > 0.85 && g < 0.2 ? 0 : g > 0.85 && r < 0.2 ? 1 : b > 0.85 && r < 0.2 ? 2 : r > 0.85 && g > 0.85 && b < 0.2 ? 3 : -1; if (i >= 0) c.set(C[i]); }; }
   const buf = await file(name), dv = new DataView(buf), hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), o = 8 + hl;
-  const root = new THREE.Group(); root.parts = {};
+  const root = new THREE.Group(), sets = new Map(); root.parts = {};
+  // Teile mit gleichem Material werden zusammengefasst: viel weniger Zeichenaufrufe, läuft auch auf dem Handy ruhig
   for (const m of head) {
-    const g = new THREE.BufferGeometry(), n = m.p[1];
-    g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(buf, o + m.p[0], n * 3), 3, true)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, o + m.n, n * 3), 3, true));
-    g.setIndex(new THREE.BufferAttribute(m.i[2] ? new Uint32Array(buf, o + m.i[0], m.i[1]) : new Uint16Array(buf, o + m.i[0], m.i[1]), 1));
-    const c = new THREE.Color().setRGB(...m.c); if (recolor) recolor(c, m);
-    const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: m.r, metalness: m.m, envMapIntensity: name === 'stock' ? 1 : 0.55, side: name === 'stock' ? THREE.DoubleSide : THREE.FrontSide })); me.scale.setScalar(m.s); me.castShadow = true;
-    let p = root.parts[m.g]; if (!p) { p = root.parts[m.g] = new THREE.Group(); p.position.set(...m.piv); root.add(p); }
-    p.add(me);
+    const c = new THREE.Color().setRGB(...m.c); if (recolor) recolor(c, m); const key = [m.g, c.getHexString(), m.r, m.m].join();
+    if (!root.parts[m.g]) { const p = root.parts[m.g] = new THREE.Group(); p.position.set(...m.piv); root.add(p); }
+    if (!sets.has(key)) sets.set(key, { c, m, L: [] }); sets.get(key).L.push(m);
+  }
+  for (const { c, m, L } of sets.values()) {
+    const N = L.reduce((x, q) => x + q.p[1], 0), I = L.reduce((x, q) => x + q.i[1], 0), P = new Float32Array(N * 3), R = new Int8Array(N * 3), X = N > 65535 ? new Uint32Array(I) : new Uint16Array(I); let v = 0, i = 0;
+    for (const q of L) {
+      const src = new Int16Array(buf, o + q.p[0], q.p[1] * 3), k = q.s / 32767, ix = q.i[2] ? new Uint32Array(buf, o + q.i[0], q.i[1]) : new Uint16Array(buf, o + q.i[0], q.i[1]);
+      for (let j = 0; j < src.length; j++) P[v * 3 + j] = src[j] * k; R.set(new Int8Array(buf, o + q.n, q.p[1] * 3), v * 3); for (let j = 0; j < ix.length; j++) X[i + j] = ix[j] + v; v += q.p[1]; i += ix.length;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(R, 3, true)); g.setIndex(new THREE.BufferAttribute(X, 1));
+    const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: m.r, metalness: m.m, envMapIntensity: name === 'stock' ? 1 : 0.55, side: name === 'stock' ? THREE.DoubleSide : THREE.FrontSide })); me.castShadow = true; root.parts[m.g].add(me);
   }
   return root;
 }
@@ -34,7 +42,7 @@ function boardCanvas() {
   x.font = '800 74px GrzCond, sans-serif'; x.textBaseline = 'middle'; for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#111' : '#eb511d'; x.fillText(i % 2 ? 'UNIHOCKEY AM GREIFENSEE' : 'GRIZZLYS', 40 + i * 512 + (i % 2 ? -80 : 60), 74, 440); } return c;
 }
 export async function hall(host, { fov = 48 } = {}) {
-  const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b' }); const { THREE, scene } = st;
+  const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b', max: 1.6 }); const { THREE, scene } = st;
   await document.fonts.load('800 20px GrzCond').catch(() => 0);
   scene.fog = new THREE.Fog(0x0d0a0b, 20, 48); scene.environmentIntensity = 0.5; st.renderer.toneMappingExposure = 1;
   const tl = new THREE.TextureLoader(), wood = (n, srgb) => tl.loadAsync(`models/holz_${n}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 10); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
@@ -45,9 +53,13 @@ export async function hall(host, { fov = 48 } = {}) {
   const wall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.75, 0.08), bm); m.position.set(x, 0.375, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); };
   wall(17, 0, -3.6, 0); wall(38, -8.6, 15.2, Math.PI / 2); wall(38, 8.6, 15.2, -Math.PI / 2);
   // Zuschauer: viele kleine Figuren auf Tribünen
-  const N = 260, body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.34, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.9 }), N), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.8 }), N), D = new THREE.Object3D(), pp = [];
+  const N = 260, body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.34, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.9 }), N), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.8 }), N), D = new THREE.Object3D(), pp = [], U = { uT: { value: 0 }, uC: { value: 0 } };
   const C = ['#eb511d', '#17171a', '#eb511d', '#e9e9e6', '#2b2b30', '#f3a12a'], K = ['#e6b999', '#c98f68', '#8a5a3c', '#f0cbb0'];
   for (let i = 0; i < N; i++) { const row = i % 5, k = Math.floor(i / 5), side = k < 30 ? 0 : k % 2 ? 1 : 2, q = (k < 30 ? k - 14.5 : (k - 30) / 2) * 0.58 + (row % 2) * 0.25, d = row * 0.75; const p = side === 0 ? [q, 0.95 + row * 0.48, -4.6 - d] : [side === 1 ? -9.7 - d : 9.7 + d, 0.95 + row * 0.48, -2 + q * 1.4]; pp.push([...p, Math.random() * 6, 1.5 + Math.random() * 2]); body.setColorAt(i, new THREE.Color(C[(i * 7) % 6])); heads.setColorAt(i, new THREE.Color(K[(i * 5) % 4])); }
+  { // Das Hüpfen rechnet die Grafikkarte, nicht das Handy
+    const ph = new Float32Array(N * 2); pp.forEach((p, i) => { ph[i * 2] = p[3]; ph[i * 2 + 1] = p[4]; D.position.set(p[0], p[1], p[2]); D.updateMatrix(); body.setMatrixAt(i, D.matrix); D.position.y += 0.48; D.updateMatrix(); heads.setMatrixAt(i, D.matrix); });
+    for (const m of [body, heads]) { m.geometry.setAttribute('ph', new THREE.InstancedBufferAttribute(ph, 2)); m.frustumCulled = false; m.material.onBeforeCompile = (q) => { Object.assign(q.uniforms, U); q.vertexShader = 'attribute vec2 ph; uniform float uT; uniform float uC;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += abs(sin(uT * ph.y + ph.x)) * (0.03 + uC * 0.34);'); }; }
+  }
   scene.add(body, heads);
   for (let r = 0; r < 5; r++) { const m = new THREE.Mesh(new THREE.BoxGeometry(20 + r * 2, 0.48, 0.76), new THREE.MeshStandardMaterial({ color: 0x1c1a1c, roughness: 0.9 })); m.position.set(0, 0.42 + r * 0.48, -4.6 - r * 0.75); scene.add(m); }
   scene.add(new THREE.HemisphereLight(0xfff1e0, 0x40210f, 0.7));
@@ -55,11 +67,11 @@ export async function hall(host, { fov = 48 } = {}) {
   const lamp = new THREE.MeshBasicMaterial({ color: 0xfff6e2 }); for (let i = 0; i < 3; i++) for (const x of [-5, 0, 5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.5), lamp); m.position.set(x, 8.2, -2 + i * 8); scene.add(m); }
   let cheer = 0;
   st.cheer = (v) => { cheer = Math.max(cheer, v); };
-  st.crowd = (t, dt) => { cheer = Math.max(0, cheer - dt * 0.45); for (let i = 0; i < N; i++) { const p = pp[i], y = p[1] + Math.abs(Math.sin(t * p[4] * (1 + cheer * 2) + p[3])) * (0.03 + cheer * 0.34); D.position.set(p[0], y, p[2]); D.updateMatrix(); body.setMatrixAt(i, D.matrix); D.position.y = y + 0.48; D.updateMatrix(); heads.setMatrixAt(i, D.matrix); } body.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; };
+  st.crowd = (t, dt) => { cheer = Math.max(0, cheer - dt * 0.45); U.uC.value = cheer; U.uT.value += dt * (1 + cheer * 2); };
   // Netz-/Funkenpartikel
   const pn = 70, parts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), pn), P = Array.from({ length: pn }, () => ({ l: 0, p: new THREE.Vector3(), v: new THREE.Vector3() })); parts.frustumCulled = false; scene.add(parts); let pi = 0;
-  st.pop = (pos, n, col = '#ffcc4d', pow = 4) => { for (let i = 0; i < n; i++) { const q = P[pi]; parts.setColorAt(pi, new THREE.Color(i % 3 ? col : '#ffffff')); pi = (pi + 1) % pn; q.l = 0.6 + Math.random() * 0.5; q.p.copy(pos); q.v.set((Math.random() - 0.5) * pow, Math.random() * pow, (Math.random() - 0.2) * pow); } if (parts.instanceColor) parts.instanceColor.needsUpdate = true; };
-  st.fx = (dt) => { for (let i = 0; i < pn; i++) { const q = P[i]; if (q.l > 0) { q.l -= dt; q.v.y -= 7 * dt; q.p.addScaledVector(q.v, dt); } D.position.copy(q.p); D.scale.setScalar(q.l > 0 ? q.l * 1.6 : 0); D.updateMatrix(); parts.setMatrixAt(i, D.matrix); } D.scale.setScalar(1); parts.instanceMatrix.needsUpdate = true; };
+  st.pop = (pos, n, col = '#ffcc4d', pow = 4) => { live = true; for (let i = 0; i < n; i++) { const q = P[pi]; parts.setColorAt(pi, new THREE.Color(i % 3 ? col : '#ffffff')); pi = (pi + 1) % pn; q.l = 0.6 + Math.random() * 0.5; q.p.copy(pos); q.v.set((Math.random() - 0.5) * pow, Math.random() * pow, (Math.random() - 0.2) * pow); } if (parts.instanceColor) parts.instanceColor.needsUpdate = true; };
+  let live = true; st.fx = (dt) => { if (!live) return; live = false; for (let i = 0; i < pn; i++) { const q = P[i]; if (q.l > 0) { live = true; q.l -= dt; q.v.y -= 7 * dt; q.p.addScaledVector(q.v, dt); } D.position.copy(q.p); D.scale.setScalar(q.l > 0 ? q.l * 1.6 : 0); D.updateMatrix(); parts.setMatrixAt(i, D.matrix); } D.scale.setScalar(1); parts.instanceMatrix.needsUpdate = true; };
   return st;
 }
 /** Goalie-Haltung: x seitlich, lean/dive -1..1, reach wie weit die Arme gehen */
@@ -87,7 +99,7 @@ export async function begin(title, text) {
   let quit = null; const gone = new Promise((ok) => { quit = ok; });
   const f = frame(title, () => quit('ende'));
   let st; try { st = await hall(f.host); } catch (e) { f.close(); toast('3D geht auf diesem Gerät leider nicht.'); throw e; }
-  return { f, st, gone, quit, start: async () => { f.ready(); const r = await Promise.race([tapWait(f.ov, text), gone]); if (r === 'ende') throw new Error('ende'); }, end: async () => { await sleep(150); f.close(); setTimeout(() => st.dispose(), 280); } };
+  return { f, st, gone, quit, start: async () => { await st.warm(); f.ready(); const r = await Promise.race([tapWait(f.ov, text), gone]); if (r === 'ende') throw new Error('ende'); }, end: async () => { await sleep(150); f.close(); setTimeout(() => st.dispose(), 280); } };
 }
 
 // ================================================================ Penalty: wischen = schiessen
@@ -190,7 +202,7 @@ export async function slalom3d() {
 // ================================================================ Torwand: bewegte Löcher treffen
 export async function torwand3d() {
   const G = await begin('Torwand', [h('div.display', {}, 'Torwand'), h('p', {}, 'Sechs Bälle, eine Torwand. Wisch den Ball ins leuchtende Loch – es wandert! Volltreffer = 5 Punkte.')]);
-  const { f, st } = G, { THREE, scene, camera } = st; const ball = await model(THREE, 'ball'); ball.scale.setScalar(0.17); scene.add(ball);
+  const { f, st } = G, { THREE, scene, camera } = st; const [ball, stick] = await Promise.all([model(THREE, 'ball'), model(THREE, 'stock')]); ball.scale.setScalar(0.17); stick.scale.setScalar(0.4); scene.add(ball, stick);
   const holes = [[-1.35, 1.6], [1.35, 1.6], [-1.35, 0.55], [1.35, 0.55], [0, 1.1]], R = 0.37; const c = document.createElement('canvas'); c.width = 1024; c.height = 576; { const x = c.getContext('2d'), k = 1024 / 4; x.fillStyle = '#eb511d'; x.fillRect(0, 0, 1024, 576); x.fillStyle = '#141113'; for (let i = -3; i < 8; i++) { x.beginPath(); x.moveTo(i * 180, 576); x.lineTo(i * 180 + 330, 0); x.lineTo(i * 180 + 390, 0); x.lineTo(i * 180 + 60, 576); x.fill(); } x.fillStyle = '#fff'; x.font = '800 66px GrzCond, sans-serif'; x.textAlign = 'center'; x.fillText('GRIZZLYS TORWAND', 512, 70); for (const [hx, hy] of holes) { x.beginPath(); x.arc((hx + 2) * k, 576 - hy * k, (R + 0.07) * k, 0, 7); x.fillStyle = '#fff'; x.fill(); } }
   const sh = new THREE.Shape(); sh.moveTo(-2, 0); sh.lineTo(2, 0); sh.lineTo(2, 2.25); sh.lineTo(-2, 2.25); for (const [hx, hy] of holes) { const p = new THREE.Path(); p.absarc(hx, hy, R, 0, Math.PI * 2, true); sh.holes.push(p); }
   const wg = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 32 }), uv = wg.attributes.uv, ps = wg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + 2) / 4, ps.getY(i) / 2.25); const wallM = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: canvasTex(THREE, c), roughness: 0.5 })); wallM.castShadow = wallM.receiveShadow = true; scene.add(wallM);
@@ -201,29 +213,8 @@ export async function torwand3d() {
   f.host.addEventListener('pointerdown', (e) => { if (phase === 'ziel') sw = { x: e.clientX, y: e.clientY, t: performance.now() }; }); const V = new THREE.Vector3();
   const upE = (e) => { if (!sw || phase !== 'ziel') return; const dy = sw.y - e.clientY; if (dy < 25) { sw = null; return; } V.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position); const k = (0.1 - camera.position.z) / V.z, dt = performance.now() - sw.t; sw = null; to.set(camera.position.x + V.x * k + rnd(-0.09, 0.09), Math.max(0.2, camera.position.y + V.y * k + rnd(-0.09, 0.09)), 0.05); dur = Math.max(0.42, Math.min(0.95, dt / 420)); phase = 'flug'; t0 = 0; sfx('schuss'); buzz(20); }; addEventListener('pointerup', upE);
   const judge = async () => { phase = 'ende'; t0 = 0; const i = holes.findIndex(([x, y]) => Math.hypot(to.x - x, to.y - y) < R - 0.06); res = i === tgt ? 2 : i >= 0 ? 1 : 0; pts += [0, 2, 5][res]; shot++; show(); f.word(['DANEBEN', 'DRIN +2', 'VOLLTREFFER +5'][res], res > 0); if (res) { sfx('jubel', res === 2 ? 0.9 : 0.5); st.cheer(res / 2); st.pop(to, res * 18, '#c7f254'); buzz([30, 30, 60]); } else sfx('pfosten', 0.7); await sleep(1250); tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; if (shot >= 6) over(pts); else reset(); };
-  st.run((dt, t) => { st.crowd(t, dt); st.fx(dt); hop += dt; if (phase === 'ziel' && hop > Math.max(0.75, 1.7 - shot * 0.18)) { hop = 0; tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; } glow.position.set(holes[tgt][0], holes[tgt][1], 0.13); glow.scale.setScalar(1 + Math.sin(t * 9) * 0.05);
+  st.run((dt, t) => { st.crowd(t, dt); st.fx(dt); hop += dt; if (phase === 'ziel' && hop > Math.max(0.75, 1.7 - shot * 0.18)) { hop = 0; tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; } glow.position.set(holes[tgt][0], holes[tgt][1], 0.13); glow.scale.setScalar(1 + Math.sin(t * 9) * 0.05); { const w = phase === 'flug' ? Math.min(1, t0 * 7) : phase === 'ende' ? 1 : 0; stick.position.set(0.36 - w * 0.2, 0.25, 5.0); stick.rotation.set(0.5, 0.2, -0.75 + w * 1.05 + Math.sin(t * 3) * 0.04); }
     if (phase === 'flug') { t0 += dt; const k = Math.min(1, t0 / dur); ball.position.lerpVectors(B0, to, k); ball.position.y += Math.sin(k * Math.PI) * 0.5; ball.rotation.x -= dt * 20; if (k >= 1) judge(); } if (phase === 'ende') { t0 += dt; if (res) ball.position.z -= dt * 6 * Math.exp(-t0 * 2); else ball.position.z += dt * 4 * Math.exp(-t0); ball.position.y = Math.max(0.17, ball.position.y - dt * t0 * 7); } });
   try { await G.start(); reset(); const r = await Promise.race([fin, G.gone]); return r === 'ende' ? null : r; } catch { return null; } finally { removeEventListener('pointerup', upE); G.end(); }
 }
 
-// ================================================================ Intro: Licht an, Schuss, Tor
-export async function introShot(host, stopped) {
-  const st = await hall(host, { fov: 40 }), { THREE, scene, camera, renderer } = st;
-  const [ball, goal, stick] = await Promise.all([model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'stock')]);
-  if (stopped()) { st.dispose(); return; }
-  goal.scale.setScalar(1.25); goal.position.z = -0.6; ball.scale.setScalar(0.17); stick.scale.setScalar(0.4); scene.add(goal, ball, stick); const B = new THREE.Vector3(0, 0.17, 5.6), V = new THREE.Vector3();
-  renderer.toneMappingExposure = 0.02; let t = 0, hit = false, net = false, step = 0;
-  await new Promise((ok) => {
-    st.run((dt) => {
-      if (stopped()) return ok(); t += dt;
-      for (const [k, at] of [[1, 0.25], [2, 0.6], [3, 0.95]]) if (step < k && t > at) { step = k; sfx('tick', 1); renderer.toneMappingExposure = [0, 0.22, 0.55, 1][k]; }
-      const sw = Math.max(0, Math.min(1, (t - 1.45) / 0.42)), hitT = 1.45 + 0.42 * 0.62, f = Math.max(0, Math.min(1, (t - hitT) / 0.62));
-      stick.position.set(0.95 - sw * 1.15, 0.05 + Math.pow(Math.abs(sw - 0.62), 1.4) * 1.5, 5.75 - sw * 0.7); stick.rotation.set(-0.35 + sw * 0.5, 0.2, -0.9 + sw * 1.5);
-      if (t < hitT) ball.position.copy(B); else { if (!hit) { hit = true; sfx('schuss', 1); buzz(30); st.pop(B, 14, '#ffcc4d', 2.4); } ball.position.set(-0.95 * f, 0.17 + Math.sin(f * Math.PI * 0.62) * 1.5, 5.6 - f * 6.3); ball.rotation.set(-t * 16, t * 7, 0); }
-      const k = 1 - Math.pow(1 - Math.min(1, t / 1.6), 3), c = f * f * (3 - 2 * f); camera.position.set(-1.9 + k * 1.2 - c * 0.35, 0.42 + k * 0.25 + c * 0.6, 9.6 - k * 1.4 - c * 5.2); V.copy(ball.position).lerp(new THREE.Vector3(0, 0.75, 1), 0.35 * (1 - f)); camera.lookAt(V); camera.rotation.z += (1 - k) * 0.08;
-      if (f >= 1 && !net) { net = true; sfx('jubel', 0.9); st.cheer(1); st.pop(new THREE.Vector3(-0.95, 1.5, -0.4), 50, '#ff6b00', 6); buzz([40, 20, 80]); }
-      st.crowd(t, dt); st.fx(dt); if (t > hitT + 0.62 + 0.38) ok();
-    });
-  });
-  return () => st.dispose();
-}

@@ -45,11 +45,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1800); closeall()
         pg.evaluate("window.__nav('admin')"); pg.wait_for_timeout(1200); closeall()
         shot("19_admin"); print("ADMIN", pg.locator(".segmented").count(), pg.evaluate("document.querySelector(\".screen\") && document.querySelector(\".screen\").innerText.slice(0,200)"))
-        pg.locator(".segmented button", has_text="Geschenke").click(); pg.wait_for_timeout(1500); shot("20_admin_geschenke")
+        pg.locator(".adm-nav button", has_text="Geschenke").click(); pg.wait_for_timeout(1500); shot("20_admin_geschenke")
         if not pg.locator(".ag-kind").count(): bad.append("Geschenk-Formular fehlt")
         pg.locator(".ag-picker input").filter(visible=True).first.fill("173"); pg.wait_for_timeout(500); shot("21_admin_suche")
         if not pg.locator(".ag-res").count(): bad.append("Sticker-Suche findet Nr. 173 nicht")
-        pg.locator(".segmented button", has_text="Übersicht").click(); pg.wait_for_timeout(1500); shot("22_admin_uebersicht")
+        pg.locator(".adm-nav button", has_text="Übersicht").click(); pg.wait_for_timeout(1500); shot("22_admin_uebersicht")
         if not pg.locator(".ag-tr").count(): bad.append("Übersicht leer")
         # Geschenk an sich selbst + nächstes Päckli
         pg.evaluate(f"""(async () => {{ const sb = await import('/js/sb.js?v=' + {V});

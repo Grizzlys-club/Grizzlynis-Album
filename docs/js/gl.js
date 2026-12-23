@@ -28,13 +28,13 @@ export function canGL() {
 }
 
 /** Bühne: Renderer + Szene + Kamera mit Studio-Spiegelung; räumt alles wieder auf (wichtig auf dem iPhone). */
-export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg = null } = {}) {
+export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg = null, max = 2 } = {}) {
   const THREE = await three();
   const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  let ratio = Math.min(devicePixelRatio || 1, 2);
+  let ratio = Math.min(devicePixelRatio || 1, max);
   const scene = new THREE.Scene(); if (bg) scene.background = new THREE.Color(bg);
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 120);
   scene.environment = studio(THREE, renderer);
@@ -58,6 +58,8 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
       raf = requestAnimationFrame(loop);
     },
     size,
+    /** Shader und Texturen vor dem ersten Bild laden, damit mitten im Spiel nichts hängen bleibt */
+    async warm() { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); try { await renderer.compileAsync(scene, camera); if (alive) renderer.render(scene, camera); } catch { /* dann eben beim ersten Bild */ } for (const o of hid) o.visible = false; },
     dispose() {
       if (!alive) return; alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size);
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } });

@@ -1,13 +1,13 @@
 // Admin 2.0: Wirtschaft, Shop-Artikel, Coins, Marktplatz, Buchungen, Sicherheits-Protokoll und Update-Modus.
 // Jede Aktion prüft der Server (Admin + Zwei-Faktor); heikle Aktionen fragen hier zusätzlich nach.
-import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { errText, meta } from './store.js?v=1798046026';
-import { memberNo } from './components.js?v=1798046026';
-import { label } from './market.js?v=1798046026';
+import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { errText, meta } from './store.js?v=1798053086';
+import { memberNo } from './components.js?v=1798053086';
+import { label } from './market.js?v=1798053086';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–');
-const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['dup_chance', 'Mehr Doppelte gegen Ende (%)', '0 bis 80; 0 = aus. Gilt voll erst bei fast vollem Album'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000'], ['up_silver', 'Doppelte für Silber', '1 bis 20'], ['up_diamond', 'Doppelte für Diamant', '1 bis 40'], ['week_chance', 'Wochen-Sticker im Päckli (%)', '0 bis 100'], ['week_price', 'Preis des Wochen-Stickers', 'in Coins'], ['shoot_win', 'Penaltyduell: Coins für den Sieg', '0 bis 500'], ['shoot_lose', 'Penaltyduell: Coins für die Niederlage', '0 bis 500'], ['shoot_max', 'Penaltyduell: bezahlte Duelle pro Tag', '0 bis 50'], ['tip_exact', 'Tipp: genaues Resultat', 'Coins'], ['tip_diff', 'Tipp: richtige Tordifferenz', 'Coins'], ['tip_trend', 'Tipp: richtiger Sieger', 'Coins'], ['boss_hp', 'Boss-Stärke (%)', '100 = normal, gilt ab nächster Woche']];
+const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['dup_chance', 'Mehr Doppelte gegen Ende (%)', '0 bis 80; 0 = aus. Gilt voll erst bei fast vollem Album'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000'], ['up_silver', 'Doppelte für Silber', '1 bis 20'], ['up_diamond', 'Doppelte für Diamant', '1 bis 40'], ['task_coins', 'Tagesaufgabe: Coins', '0 bis 500'], ['task_bonus', 'Tagesaufgaben: Bonus für alle drei', '0 bis 1000'], ['quick_max', 'Schnellverkauf: Sticker pro Tag', '0 bis 200'], ['penalty_max', 'Penalty: Runden pro Tag', '1 bis 50'], ['play_max', 'Andere Spiele: Runden pro Tag', '1 bis 50'], ['duel_max', 'Penaltyduelle pro Tag', '1 bis 100'], ['bot_max', 'Duelle gegen den Bot pro Tag', '0 bis 50'], ['shoot_win', 'Penaltyduell: Coins für den Sieg', '0 bis 500'], ['shoot_lose', 'Penaltyduell: Coins für die Niederlage', '0 bis 500'], ['shoot_max', 'Penaltyduell: bezahlte Duelle pro Tag', '0 bis 50'], ['tip_exact', 'Tipp: genaues Resultat', 'Coins'], ['tip_diff', 'Tipp: richtige Tordifferenz', 'Coins'], ['tip_trend', 'Tipp: richtiger Sieger', 'Coins'], ['tip_besj', 'Tipp Nachwuchs: richtiger Sieger', 'Coins'], ['tip_besj_cap', 'Tipp Nachwuchs: höchstens pro Spieltag', 'Coins'], ['boss_hp', 'Boss-Stärke (%)', '100 = normal, gilt ab dem nächsten Boss']];
 const FLAGS = [['shop_on', 'Shop offen'], ['market_on', 'Marktplatz offen'], ['fusion_on', 'Sticker-Fusion offen'], ['upgrade_on', 'Sticker aufwerten'], ['shoot_on', 'Penaltyduell'], ['tips_on', 'Matchtag-Tipps'], ['boss_on', 'Boss-Bär']];
 const CAT = { theme: 'App-Design', homebg: 'Startseite', cover: 'Album', packfx: 'Aufreiss-Effekt', wrap: 'Folie', frame2: 'Rahmen', sound: 'Klang', effect: 'Fingereffekt', item: 'Extra' };
 /** Heikle Aktion: Wort eintippen. */
@@ -38,7 +38,7 @@ export async function shopPanel(box) {
   }
   draw();
 }
-const WHY = { shop: 'Shop', xp: 'Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf', kauf: 'Kauf', gebot: 'Gebot', 'gebot-zurueck': 'Gebot zurück', admin: 'Admin', geschenk: 'Geschenk', fusion: 'Fusion', start: 'Start', duell: 'Penaltyduell', boss: 'Boss-Bär', tipp: 'Tipp', woche: 'Wochen-Sticker' };
+const WHY = { shop: 'Shop', xp: 'Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf', kauf: 'Kauf', gebot: 'Gebot', 'gebot-zurueck': 'Gebot zurück', admin: 'Admin', geschenk: 'Geschenk', fusion: 'Fusion', start: 'Start', duell: 'Penaltyduell', boss: 'Boss-Bär', tipp: 'Tipp', woche: 'Rückerstattung', aufgabe: 'Tagesaufgabe', schnellverkauf: 'Schnellverkauf' };
 export async function coinsPanel(box) {
   const [a, ov] = await Promise.all([rpc('admin_v2'), rpc('admin_overview')]); let d = a, q = '';
   const who = h('select.input', {}, h('option', { value: '' }, '– Mitglied wählen –'), (ov.members || []).map((m) => h('option', { value: m.id }, `${m.name || 'Ohne Name'} · ${m.coins || 0} Coins`))), n = h('input.input', { type: 'number', placeholder: 'z. B. 200 oder -50' }), note = h('input.input', { maxlength: 80, placeholder: 'Grund (steht im Protokoll)' }), list = h('div.hist');

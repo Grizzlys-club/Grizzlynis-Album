@@ -1,20 +1,20 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798046026';
-import { meta, isPasted, count } from './store.js?v=1798046026';
-import { lowPower } from './gl.js?v=1798046026';
-import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798046026';
+import { SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798053086';
+import { meta, isPasted, count } from './store.js?v=1798053086';
+import { lowPower } from './gl.js?v=1798053086';
+import { spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798053086';
 
-const cache = new Map();   // Schluessel -> Promise<objectURL>
+const cache = new Map();   // Schluessel -> Promise<{ bmp, url }>; bmp = fertig dekodiertes Bild für die Grafikkarte
+const KEEP = 7;
 const STRIPS = 12;
 
 function loadImg(url) {
   return new Promise((res) => {
     if (!url) return res(null);
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = () => res(null);
-    i.src = url;
+    const i = new Image(); i.src = url;
+    // decode() rechnet neben der Anzeige her: beim Zeichnen ruckelt nichts
+    i.decode().then(() => res(i), () => { if (i.complete && i.naturalWidth) res(i); else { i.onload = () => res(i); i.onerror = () => res(null); } });
   });
 }
 
@@ -40,7 +40,7 @@ function coverDraw(ctx, img, x, y, w, h) {
 /** Zeichnet eine Doppelseite mit eingeklebten Stickern als Bild. */
 export function spreadBitmap(i, width) {
   const key = keyOf(i) + '@' + width;
-  if (cache.has(key)) return cache.get(key);
+  if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
   const p = (async () => {
     const sp = SPREADS[i];
     const W = Math.round(width), H = Math.round(width / SPREAD_ASPECT);
@@ -61,10 +61,12 @@ export function spreadBitmap(i, width) {
         else ctx.drawImage(bg, 0, 0, W, H);
       }
     }
+    const pics = new Map(await Promise.all(sp.slots.filter(([id]) => isPasted(id)).map(async ([id]) => [id, await loadImg(await stickerUrl(id, meta(id)))]))); let n = 0;
     for (const [id, x, y, w, h] of sp.slots) {
+      if (++n % 9 === 0) await new Promise((r) => setTimeout(r));          // in Häppchen zeichnen
       const X = x * W, Y = y * H, SW = w * W, SH = h * H;
       if (isPasted(id)) {
-        const img = await loadImg(await stickerUrl(id, meta(id)));
+        const img = pics.get(id);
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
         ctx.fillStyle = '#111'; ctx.fillRect(X, Y, SW, SH);
@@ -86,16 +88,18 @@ export function spreadBitmap(i, width) {
     const g = ctx.createLinearGradient(W * 0.475, 0, W * 0.525, 0);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     if (sp.kind === 'spread' || isDrawnPage(sp.kind)) { ctx.fillStyle = g; ctx.fillRect(W * 0.475, 0, W * 0.05, H); }
-    return new Promise((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), 'image/jpeg', 0.86));
+    return { bmp: self.createImageBitmap ? await createImageBitmap(c).catch(() => c) : c };
   })();
   cache.set(key, p);
-  // alten Stand derselben Seite vergessen
-  for (const k of [...cache.keys()]) if (k !== key && k.startsWith(i + ':') && k.endsWith('@' + width)) { cache.get(k).then((u) => u && URL.revokeObjectURL(u)); cache.delete(k); }
+  for (const k of [...cache.keys()]) if (k !== key && ((k.startsWith(i + ':') && k.endsWith('@' + width)) || cache.size > KEEP)) { const o = cache.get(k); cache.delete(k); o.then((b) => { if (gl && gl.tex) { const t = gl.tex.get(b.bmp); if (t) { gl.g.deleteTexture(t); gl.tex.delete(b.bmp); } } if (b.bmp.close) b.bmp.close(); if (b.url) b.url.then((u) => URL.revokeObjectURL(u)); }).catch(() => 0); }
   return p;
 }
+/** Bild-Adresse (nur für die einfache Variante ohne WebGL) */
+const urlOf = (b) => { if (!b.url) b.url = new Promise((ok) => { const c = document.createElement('canvas'); c.width = b.bmp.width; c.height = b.bmp.height; c.getContext('2d').drawImage(b.bmp, 0, 0); c.toBlob((x) => ok(x ? URL.createObjectURL(x) : null), 'image/jpeg', 0.86); }); return b.url; };
 
-export function preload(i, width) {
-  if (i >= 0 && i < SPREADS.length) spreadBitmap(i, width);
+/** Nachbarseiten in Ruhe vorbereiten: zeichnen und gleich auf die Grafikkarte laden */
+export async function preload(list, width) {
+  for (const i of list) { if (i < 0 || i >= SPREADS.length) continue; const b = await spreadBitmap(i, width); if (!lowPower() && glInit()) { await new Promise((r) => setTimeout(r, 30)); texture(b.bmp); } }
 }
 
 /** Blatt als echtes 3D-Papier (WebGL): gebogen, leicht schräg wie von Hand geführt, mit Licht, Glanz und Rückseite. */
@@ -110,13 +114,17 @@ function glInit() {
   const vb = g.createBuffer(), ib = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), g.STATIC_DRAW); g.bindBuffer(g.ARRAY_BUFFER, vb);
   [['p', 3, 0], ['n', 3, 12], ['u', 2, 24]].forEach(([k, s, o]) => { const l = g.getAttribLocation(P, k); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, s, g.FLOAT, false, 32, o); });
   g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.disable(g.CULL_FACE); const U = (n) => g.getUniformLocation(P, n);
-  gl = { c, g, NX, NY, cnt: idx.length, buf: new Float32Array((NX + 1) * (NY + 1) * 8), v: U('v'), d: U('d'), dir: U('dir'), tex: [g.createTexture(), g.createTexture()], url: [null, null], lost: false }; g.uniform1i(U('a'), 0); g.uniform1i(U('b'), 1);
+  gl = { c, g, NX, NY, cnt: idx.length, buf: new Float32Array((NX + 1) * (NY + 1) * 8), v: U('v'), d: U('d'), dir: U('dir'), tex: new Map(), lost: false }; g.uniform1i(U('a'), 0); g.uniform1i(U('b'), 1);
   c.addEventListener('webglcontextlost', () => { gl.lost = true; }); return gl;
 }
-async function glLeaf(W, H, dir, fUrl, bUrl) {
-  const G = glInit(); if (!G || !fUrl || !bUrl) return null; const { g, c, NX, NY, buf } = G, imgs = await Promise.all([loadImg(fUrl), loadImg(bUrl)]); if (!imgs[0] || !imgs[1]) return null;
-  imgs.forEach((im, k) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, G.tex[k]); if (G.url[k] !== im.src) { g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, im); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); G.url[k] = im.src; } });
-  const half = W / 2, mx = W * 0.06, my = H * 0.16, cw = W + 2 * mx, ch = H + 2 * my, r = Math.min(2, devicePixelRatio || 1); c.width = cw * r; c.height = ch * r; g.viewport(0, 0, c.width, c.height);
+function texture(bmp) {
+  const G = gl, { g } = G; let t = G.tex.get(bmp); if (t) return t; t = g.createTexture(); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
+  try { g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, bmp); } catch { g.deleteTexture(t); return null; }
+  for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); G.tex.set(bmp, t); return t;
+}
+async function glLeaf(W, H, dir, fBmp, bBmp) {
+  const G = glInit(); if (!G) return null; const { g, c, NX, NY, buf } = G, T = [texture(fBmp), texture(bBmp)]; if (!T[0] || !T[1]) return null; T.forEach((t, k) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, t); });
+  const half = W / 2, mx = W * 0.06, my = H * 0.16, cw = W + 2 * mx, ch = H + 2 * my, r = Math.min(1.75, devicePixelRatio || 1), pw = Math.round(cw * r), ph = Math.round(ch * r); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; } g.viewport(0, 0, pw, ph);
   Object.assign(c.style, { position: 'absolute', left: -mx + 'px', top: -my + 'px', width: cw + 'px', height: ch + 'px', zIndex: 20, pointerEvents: 'none' }); g.uniform4f(G.v, 0, 0, 2 / cw, 2 / ch); g.uniform1f(G.d, W * 1.9); g.uniform1f(G.dir, dir);
   const cast = document.createElement('div'); cast.className = 'cast'; Object.assign(cast.style, { height: H + 'px', background: `linear-gradient(${dir > 0 ? 90 : 270}deg, rgba(0,0,0,.62), rgba(0,0,0,.25) 40%, rgba(0,0,0,0))` });
   const S = NX + 1, px = new Float32Array(S * (NY + 1)), pz = new Float32Array(S * (NY + 1));
@@ -138,8 +146,9 @@ async function glLeaf(W, H, dir, fUrl, bUrl) {
  * Liefert { el, set(progress 0..1) }.
  */
 export async function buildLeaf(W, H, dir, fromIdx, toIdx) {
-  const [frontUrl, backUrl] = await Promise.all([spreadBitmap(fromIdx, bmpWidth(W)), spreadBitmap(toIdx, bmpWidth(W))]);
-  if (!lowPower()) { const leaf = await glLeaf(W, H, dir, frontUrl, backUrl).catch(() => null); if (leaf) return leaf; }
+  const [A, B] = await Promise.all([spreadBitmap(fromIdx, bmpWidth(W)), spreadBitmap(toIdx, bmpWidth(W))]);
+  if (!lowPower()) { const leaf = await glLeaf(W, H, dir, A.bmp, B.bmp).catch(() => null); if (leaf) return leaf; }
+  const [frontUrl, backUrl] = await Promise.all([urlOf(A), urlOf(B)]);
   const half = W / 2, sw = half / STRIPS;
   const el = document.createElement('div');
   el.className = 'curl';
@@ -204,5 +213,5 @@ export async function buildLeaf(W, H, dir, fromIdx, toIdx) {
 }
 
 export function bmpWidth(W) {
-  return Math.min(2200, Math.round(W * Math.min(2, window.devicePixelRatio || 1)));
+  return Math.min(1800, Math.round(W * Math.min(1.75, window.devicePixelRatio || 1)));
 }

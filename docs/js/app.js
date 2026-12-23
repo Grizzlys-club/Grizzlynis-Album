@@ -1,39 +1,40 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1798046026';
-import { GOOGLE_LOGIN } from './config.js?v=1798046026';
-import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798046026';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798046026';
-import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798046026';
-import { spreadUrl, fill, clearImages } from './images.js?v=1798046026';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798046026';
-import { albumScreen, openAt } from './album.js?v=1798046026';
-import { packsScreen } from './packs.js?v=1798046026';
-import { playIntro } from './intro.js?v=1798046026';
-import * as screens from './screens.js?v=1798046026';
-import { adminScreen } from './admin.js?v=1798046026';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798046026';
-import { skillScreen } from './skill.js?v=1798046026';
-import { tradeScreen } from './trade.js?v=1798046026';
-import { passScreen, rewardDialog } from './pass.js?v=1798046026';
-import { gamesScreen, luckyDialog } from './games.js?v=1798046026';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798046026';
-import { eventCardsScreen } from './eventcards.js?v=1798046026';
-import * as social from './social.js?v=1798046026';
-import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798046026';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798046026';
-import { rewardCount } from './rewardq.js?v=1798046026';
-import { checkGifts } from './gifts.js?v=1798046026';
-import { shopScreen, coinChip } from './shop.js?v=1798046026';
-import { applyLook } from './looks.js?v=1798046026';
-import { marketScreen } from './market.js?v=1798046026';
-import { whatsNew } from './whatsnew.js?v=1798046026';
-import { showcaseScreen, weekScreen } from './collect.js?v=1798046026';
-import { shootScreen, tipsScreen, bossScreen } from './play.js?v=1798046026';
-import { fusionScreen } from './fusion.js?v=1798046026';
-import { PROTECTED } from './protect.js?v=1798046026';
+import * as sb from './sb.js?v=1798053086';
+import { GOOGLE_LOGIN } from './config.js?v=1798053086';
+import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798053086';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798053086';
+import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798053086';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798053086';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798053086';
+import { albumScreen, openAt } from './album.js?v=1798053086';
+import { packsScreen } from './packs.js?v=1798053086';
+import { playIntro } from './intro.js?v=1798053086';
+import * as screens from './screens.js?v=1798053086';
+import { adminScreen } from './admin.js?v=1798053086';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798053086';
+import { skillScreen } from './skill.js?v=1798053086';
+import { tradeScreen } from './trade.js?v=1798053086';
+import { passScreen, rewardDialog } from './pass.js?v=1798053086';
+import { gamesScreen, luckyDialog } from './games.js?v=1798053086';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798053086';
+import { eventCardsScreen } from './eventcards.js?v=1798053086';
+import * as social from './social.js?v=1798053086';
+import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798053086';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798053086';
+import { rewardCount } from './rewardq.js?v=1798053086';
+import { checkGifts } from './gifts.js?v=1798053086';
+import { shopScreen, coinChip } from './shop.js?v=1798053086';
+import { applyLook } from './looks.js?v=1798053086';
+import { marketScreen } from './market.js?v=1798053086';
+import { whatsNew } from './whatsnew.js?v=1798053086';
+import { earnScreen, quickScreen } from './earn.js?v=1798053086';
+import { showcaseScreen } from './collect.js?v=1798053086';
+import { shootScreen, tipsScreen, bossScreen } from './play.js?v=1798053086';
+import { fusionScreen } from './fusion.js?v=1798053086';
+import { PROTECTED } from './protect.js?v=1798053086';
 void PROTECTED;
-import { maintenanceOn, updateScreen } from './update.js?v=1798046026';
-import { ico } from './icons.js?v=1798046026';
+import { maintenanceOn, updateScreen } from './update.js?v=1798053086';
+import { ico } from './icons.js?v=1798053086';
 
 /** Kleiner Musik-Knopf oben (an/aus). */
 function musicChip() {
@@ -334,7 +335,7 @@ function nav(name, opts = {}) {
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
     leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
     admin: adminScreen, eventcards: eventCardsScreen, shop: shopScreen, market: marketScreen, fusion: fusionScreen,
-    showcase: showcaseScreen, week: weekScreen, shootout: shootScreen, tips: tipsScreen, boss: bossScreen,
+    showcase: showcaseScreen, earn: earnScreen, quick: quickScreen, shootout: shootScreen, tips: tipsScreen, boss: bossScreen,
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
   current = (map[name] || homeScreen)(nav, opts);
@@ -373,7 +374,7 @@ function homeScreen(nav, opts = {}) {
     S.state.event ? `${(EVENT_LOOK[S.state.event.id] || { name: 'Event-Kalender' }).name}: jeden Tag ein Türchen!` : null,
     oo && oo.mine ? 'DU hast den ultra-seltenen Raphael Moor!' : 'Raphael Moor: nur in etwa 1 von 2000 Päckli',
     S.state.lucky ? (S.state.luckyGot ? '🍀 Glückssticker heute schon gezogen – +150 XP!' : `🍀 Glückssticker heute: Nr. ${dispNo(S.state.lucky)} – wer ihn zieht, bekommt +150 XP`) : null,
-    S.state.week ? `Sticker der Woche: ${S.state.week.caption} – nur bis Sonntag` : null, S.state.tipsOpen ? `${S.state.tipsOpen} ${S.state.tipsOpen === 1 ? 'Match wartet' : 'Matches warten'} auf deinen Tipp` : null, S.state.boss && S.state.boss.hp ? `${S.state.boss.name} greift an – hilf mit!` : null,
+    S.state.tipsOpen ? `${S.state.tipsOpen} ${S.state.tipsOpen === 1 ? 'Match wartet' : 'Matches warten'} auf deinen Tipp` : null, S.state.boss && S.state.boss.hp ? `${S.state.boss.name} greift an – hilf mit!` : null,
     `${badgeCount()}/${BADGES.length} Abzeichen`, 'Marktplatz: Verkaufe deine Doppelten für Coins', 'Grizzly-Pass: jede Stufe bringt eine Belohnung', 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli', 'Shop: jeden Tag drei Angebote', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
     .filter(Boolean).join('     ●     ');
 
@@ -382,9 +383,9 @@ function homeScreen(nav, opts = {}) {
       h('div', {}, h('div.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, 'STICKERALBUM'), h('div.label', { style: { fontSize: '11px' } }, 'SAISON 26/27'))),
     tvTicker(ticker),
     S.state.streak > 1 ? h('span.chip.hot', {}, '🔥 ', String(S.state.streak)) : null,
-    S.state.event ? h('button.chip.event', { onclick: () => nav('calendar'), 'aria-label': 'Event-Kalender' }, (EVENT_LOOK[S.state.event.id] || { icon: '🏆' }).icon, h('span.chip-t', {}, ' ' + S.state.event.title.toUpperCase())) : null,
+    S.state.event ? h('button.chip.event.top-x', { onclick: () => nav('calendar'), 'aria-label': 'Event-Kalender' }, (EVENT_LOOK[S.state.event.id] || { icon: '🏆' }).icon, h('span.chip-t', {}, ' ' + S.state.event.title.toUpperCase())) : null,
     S.state.lucky ? h('button.chip.lucky' + (S.state.luckyGot ? '.got' : ''), { onclick: luckyDialog, title: 'Glückssticker des Tages' }, '🍀', h('span.chip-t', {}, ' ' + (S.state.luckyGot ? '✓' : '#' + dispNo(S.state.lucky)))) : null,
-    h('button.chip.lime', { onclick: screens.redeemDialog }, '🎟 CODE'),
+    h('button.chip.lime.top-x', { onclick: screens.redeemDialog }, '🎟 CODE'),
     coinChip(nav),
     musicChip(),
     bell(),
@@ -394,15 +395,12 @@ function homeScreen(nav, opts = {}) {
   const albumCard = h('button.card.panel.albumcard', { onclick: () => nav('album') },
     cover,
     h('div.info', {},
-      h('div.label', { style: { fontSize: '11px' } }, 'MEIN ALBUM'),
+      h('div.ac-top', {}, h('div.label', {}, 'MEIN ALBUM'), tray ? liveDot('NEU') : null),
       h('div.pct', {}, h('div.display.num', {}, String(pct)), h('div.display', {}, '%')),
-      h('div', { style: { font: '600 12px system-ui', color: 'var(--text2)' } }, `${fieldCount()} von ${FIELD_TOTAL} Feldern gefüllt`),
-      h('div.bar', { style: { margin: '4px 0' } }, h('i', { style: { width: pct + '%' } })),
-      h('div.stats', {}, h('div.stat', {}, h('small', {}, 'FEHLEN'), h('b', {}, String(missingN))), h('div.stat', {}, h('small', {}, 'DOPPELT'), h('b', {}, String(duplicateTotal())))),
-      h('div', { style: { flex: '1' } }),
-      h('span.btn.small', { style: { alignSelf: 'flex-start' } }, tray ? 'Einkleben' : 'Zum Album',
-        tray ? h('b', { style: { background: '#000', color: 'var(--orange-hot)', borderRadius: '9px', padding: '1px 6px', fontStyle: 'normal' } }, String(tray)) : null, '→')),
-    tray ? h('div', { style: { position: 'absolute', top: '12px', right: '12px' } }, liveDot('NEU')) : null);
+      h('div.bar', {}, h('i', { style: { width: pct + '%' } })),
+      h('small.ac-sub', {}, `${fieldCount()} von ${FIELD_TOTAL} Feldern`),
+      h('div.ac-st', {}, h('span', {}, h('b', {}, String(missingN)), ' fehlen'), h('span', {}, h('b', {}, String(duplicateTotal())), ' doppelt')),
+      h('span.btn.ac-go', {}, tray ? `${tray} einkleben` : 'Zum Album')));
 
   const n = Math.min(3, Math.max(S.state.packs, 1));
   const fan = h('div.fan', {}, h('div.bobber', {}, ...Array.from({ length: n }, (_, i) => {
@@ -412,15 +410,13 @@ function homeScreen(nav, opts = {}) {
     return p;
   })));
   const packCard = h('button.card.panel.lime.packcard', { onclick: () => nav('packs', { special: S.state.specialPacks > 0 && !S.state.packs && !rewardCount() }) },
-    h('div.hd', {}, h('div.label', { style: { fontSize: '11px' } }, 'PÄCKLI'), S.state.packs ? liveDot('LIVE') : null),
-    S.state.specialPacks > 0 ? h('div.sp-badge', {}, '★ ', String(S.state.specialPacks), ' SPEZIAL') : null,
+    h('div.ac-top', {}, h('div.label', {}, 'PÄCKLI'), S.state.specialPacks > 0 ? h('span.pc-sp', {}, ico('star'), String(S.state.specialPacks)) : null),
     fan,
-    h('div.display.num', { style: { fontSize: '40px' } }, String(S.state.packs)),
-    S.state.packs ? h('span.btn.small', {}, 'Öffnen ⚡')
-      : h('div', {}, h('div.label', { style: { fontSize: '8px', color: 'var(--text2)' } }, 'NEUE IN'), h('div', { style: { font: '900 16px system-ui', color: 'var(--orange-hot)', fontVariantNumeric: 'tabular-nums' } }, countdown)));
+    S.state.packs ? h('span.btn.ac-go', {}, S.state.packs === 1 ? '1 öffnen' : `${S.state.packs} öffnen`)
+      : h('div.pc-wait', {}, h('small', {}, 'Neue in'), h('b', {}, countdown)));
 
   const tile = (title, sub, done, accent, icon, onclick) => h('button.panel.small-cut.tile2' + (done ? '.done' : ''), { onclick, style: { '--accent': accent } },
-    h('div.top', {}, h('div.ic', {}, icon), done ? h('span.ok', {}, '✔︎') : h('span.dot')),
+    h('div.top', {}, h('div.ic', {}, icon), done ? h('span.ok', {}, ico('check')) : h('span.dot')),
     h('div.t', {}, title), h('div.s', {}, sub));
   const tiles = h('div.tiles', {},
     tile('Glücksrad', S.state.wheelDone ? 'Morgen wieder' : '1× gratis drehen', S.state.wheelDone, 'var(--gold)', '🎡', () => nav('wheel')),
@@ -428,14 +424,14 @@ function homeScreen(nav, opts = {}) {
     tile('Skill', S.state.skillDone ? 'Morgen wieder' : '+1 Päckli', S.state.skillDone, 'var(--lime)', '🏑', () => nav('skill')),
     S.state.invites ? tile('Penaltyduell', 'Jemand wartet auf dich!', false, 'var(--orange)', '🥅', () => nav('shootout'))
       : S.state.duelTurn ? tile('Quiz-Duell', `${S.state.duelTurn} wartet auf dich`, false, 'var(--orange)', '⚔️', () => nav('duel'))
-        : S.state.boss ? tile('Boss-Bär', S.state.boss.hp ? `Noch ${Math.max(1, Math.round((S.state.boss.hp / S.state.boss.max) * 100))} % Leben` : 'Besiegt!', !S.state.boss.hp, 'var(--orange)', '👹', () => nav('boss')) : tile('Quiz-Duell', 'Fordere jemanden heraus', false, 'var(--orange)', '⚔️', () => nav('duel')));
+        : S.state.boss ? tile('Boss-Bär', S.state.boss.claim ? 'Belohnung abholen' : !S.state.boss.hp ? 'Besiegt!' : S.state.boss.left ? 'Jetzt kämpfen' : 'Morgen wieder', !S.state.boss.claim && (!S.state.boss.hp || !S.state.boss.left), 'var(--orange)', '👹', () => nav('boss')) : tile('Quiz-Duell', 'Fordere jemanden heraus', false, 'var(--orange)', '⚔️', () => nav('duel')));
 
   const claimable = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id) && screens.challengeReady(c)).length;
   const tab = (title, icon, route, dot) => h('button.htab', { onclick: () => { sfx('tick', 0.2); nav(route); } },
     h('i.i', {}, icon), h('span', {}, title), dot ? h('i.tdot') : null);
   const calTab = S.state.event ? tab(EVENT_LOOK[S.state.event.id] ? (S.state.event.id === 'weihnachten' ? 'Advent' : 'Kalender') : 'Kalender', (EVENT_LOOK[S.state.event.id] || { icon: '🎁' }).icon, 'calendar') : null;
-  const list = [calTab, tab('Sticker', '▦', 'stickers'), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Marktplatz', '🪙', 'market'), tab('Shop', '🛍️', 'shop'),
-    tab('Spiele', '🎮', 'games', !!S.state.games && Object.keys(S.state.games).length < 3 || (S.state.tipsOpen || 0) + (S.state.invites || 0) > 0), tab('Challenges', '🏆', 'challenges', claimable > 0), tab('Rangliste', '≡', 'leader'), tab('Mehr', '☰', 'more', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0)].filter(Boolean);
+  const list = [calTab, tab('Sticker', '▦', 'stickers'), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Markt', '🪙', 'market'), tab('Shop', '🛍️', 'shop'),
+    tab('Spiele', '🎮', 'games', !!S.state.games && Object.keys(S.state.games).length < 3 || (S.state.tipsOpen || 0) + (S.state.invites || 0) > 0), tab('Aufgaben', '🏆', 'challenges', claimable > 0), tab('Rang', '≡', 'leader'), tab('Mehr', '☰', 'more', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0)].filter(Boolean);
   const tabs = h('div.hometabs', { style: { gridTemplateColumns: `repeat(${list.length}, 1fr)` } }, list);
 
   root.append(tvBackground({ photo: true, embers: true }), top, h('div.home-cols', {}, albumCard, packCard, tiles), tabs);
@@ -470,7 +466,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1798046026').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798053086').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }

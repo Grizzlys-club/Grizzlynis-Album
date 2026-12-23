@@ -1,13 +1,14 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798046026';
-import { stickerUrl } from './images.js?v=1798046026';
-import { header, stickerThumb, firstTip } from './components.js?v=1798046026';
-import { canGL, lowPower } from './gl.js?v=1798046026';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { S, apply, meta, count, isPasted, errText, level, xp, xpNeeded } from './store.js?v=1798053086';
+import { stickerUrl } from './images.js?v=1798053086';
+import { header, stickerThumb, firstTip } from './components.js?v=1798053086';
+import { stickPicker } from './sticks.js?v=1798053086';
+import { canGL, lowPower } from './gl.js?v=1798053086';
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798046026';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798053086';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -34,27 +35,28 @@ export function gamesScreen(nav) {
   const body = h('div.page.games-page');
   root.append(header('Mini-Spiele'), body);
   firstTip('games', '🎮', 'Mini-Spiele', [
-    'Jedes Spiel bringt einmal pro Tag XP – bis zu +100 XP.',
-    'Danach kannst du so oft du willst zum Spass weiterspielen.',
+    'Penalty kannst du 3× pro Tag spielen, die anderen Coin-Spiele je 5×.',
+    'Coins gibt es für Penalty, Goalie, Slalom, Torwand und Puzzle.',
     'Die XP helfen dir im Grizzly-Pass weiter.']);
   let arc = null;
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798046026');
+    const m = await import('./games3d.js?v=1798053086');
     return m[name]();
   }
   async function penaltyStart() {
-    if (!three) return penalty(render);
-    let goals; try { goals = await play3d('penalty3d'); } catch { return penalty(render); }
-    if (goals === null) return;
-    const r = await finish('penalty', goals); render();
-    resultBox('Penalty', `${goals} von 5 Toren`, r && r.xp ? `+${r.xp} XP` : 'XP heute schon abgeholt', () => penaltyStart(), goals >= 4);
+    let id; try { id = (await rpc('arcade_start', { p_game: 'penalty' })).id; } catch (e) { toast(errText(e)); return; }
+    if (!three) return penalty(() => { render(); loadArc(); }, id, penaltyStart);
+    let goals; try { goals = await play3d('penalty3d'); } catch { loadArc(); return; }
+    if (goals === null) { loadArc(); return; }
+    const r = await finish('penalty', goals); let z = null; try { z = await rpc('arcade_finish', { p_run: id, p_score: goals }); apply(z); } catch (e) { toast(errText(e)); } loadArc();
+    resultBox('Penalty', `${goals} von 5 Toren`, [r && r.xp ? `+${r.xp} XP` : '', z && z.coinsWon ? `+${z.coinsWon} Coins` : ''].filter(Boolean).join(' und ') || 'Heute schon alles abgeholt', () => penaltyStart(), goals >= 4);
   }
   async function arcade(game, title, run, unit) {
     let id; try { id = (await rpc('arcade_start', { p_game: game })).id; } catch (e) { toast(errText(e)); return; }
-    let sc; try { sc = await run(); } catch (e) { return; }
-    if (sc === null || sc === undefined) return;
+    let sc; try { sc = await run(); } catch { loadArc(); return; }
+    if (sc === null || sc === undefined) { loadArc(); return; }
     try {
       const r = await rpc('arcade_finish', { p_run: id, p_score: sc }); apply(r); loadArc();
       resultBox(title, `${r.score} ${unit}`, r.coinsWon ? `+${r.coinsWon} Grizzlys-Coins` : 'Heute gibt es dafür keine Coins mehr', () => arcade(game, title, run, unit), r.coinsWon > 0, r.best > r.score ? `Dein Rekord: ${r.best}` : 'Neuer Rekord!');
@@ -68,28 +70,29 @@ export function gamesScreen(nav) {
     const g = S.state.games || {};
     const card = (key, icon, title, text, state, done, start) => h('button.panel.game-card.g-' + key + (done ? '.done' : ''), { onclick: start },
       h('div.game-ic', {}, icon), h('div', {}, h('div.display', { style: { fontSize: '22px' } }, title), h('small.muted', {}, text), h('div.game-state', {}, state)));
-    const coin = (k) => { const x = arc && arc.games[k], left = arc ? Math.max(0, arc.rounds - ((x && x.today) || 0)) : null; return [left === null ? 'Lade …' : left ? `Noch ${left}× Coins heute${x && x.best ? ' · Rekord ' + x.best : ''}` : `Coins für heute abgeholt${x && x.best ? ' · Rekord ' + x.best : ''}`, left === 0]; };
+    const cap = { penalty: 3 }, coin = (k) => { const x = arc && arc.games[k], left = arc ? arc.left[k] : null, max = Math.max(cap[k] || 5, left || 0); return [left === null ? 'Lade …' : [h('span.g-pips', { 'aria-label': `Noch ${left} Runden heute` }, Array.from({ length: Math.min(max, 8) }, (_, n) => h('i' + (n < left ? '.on' : '')))), left ? `Noch ${left}×${x && x.best ? ` · Rekord ${x.best}` : ''}` : 'Morgen wieder'], left === 0]; };
     const xpS = (k, t) => (g[k] != null ? `Heute abgeholt · ${t}` : 'Heute noch XP holen'), lv = level(), max = arc ? arc.max : 40;
-    const C = (key, ic, t, txt, run, unit) => { const [s2, d] = coin(key); return card(key, ic, t, `${txt} Bis ${max} Coins.`, s2, d, () => arcade(key, t, run, unit)); };
+    const C = (key, ic, t, txt, run, unit) => { const [s2, d] = coin(key); return card(key, ic, t, `${txt} Bis ${max} Coins.`, s2, d, () => (d ? toast('Für heute ist genug gespielt. Morgen geht es weiter!') : run === penaltyStart ? run() : arcade(key, t, run, unit))); };
     clear(body).append(
       h('div.panel.xp-info', {}, h('b', {}, `Stufe ${lv}`), h('small.muted', {}, lv < 50 ? ` · noch ${xpNeeded(lv + 1) - xp()} XP bis zur nächsten Pass-Belohnung` : ' · Höchste Stufe!'),
-        h('button.btn.ghost.small', { onclick: () => nav('shop'), style: { marginLeft: 'auto' } }, `🪙 ${S.state.coins || 0}`), h('button.btn.ghost.small', { onclick: () => nav('pass') }, 'Zum Pass ›')),
+        h('button.btn.ghost.small', { onclick: () => nav('earn'), style: { marginLeft: 'auto' } }, `🪙 ${S.state.coins || 0}`), h('button.btn.ghost.small', { onclick: () => nav('pass') }, 'Zum Pass ›')),
       h('div.label.g-sec', {}, 'GEMEINSAM · MIT DEM GANZEN VEREIN'),
       h('div.games-grid', {},
         card('shoot', '🥅', 'Penaltyduell', 'Live gegen andere Mitglieder: schiessen und halten.', S.state.invites ? 'Jemand wartet auf dich!' : 'Schneller Gegner oder einladen', false, () => nav('shootout')),
-        card('boss', '👹', 'Boss-Bär', S.state.boss ? `${S.state.boss.name}: Besiegt ihn zusammen!` : 'Jede Woche ein neuer Boss.', S.state.boss ? (S.state.boss.hp ? `Noch ${Math.max(1, Math.round((S.state.boss.hp / S.state.boss.max) * 100))} % Leben` : 'Besiegt! Am Montag kommt der nächste') : '', !!S.state.boss && !S.state.boss.hp, () => nav('boss')),
+        card('boss', '👹', 'Boss-Bär', S.state.boss ? `${S.state.boss.name}: Besiegt ihn zusammen!` : 'Alle zwei Wochen ein neuer Boss.', S.state.boss ? (S.state.boss.hp ? (S.state.boss.claim ? 'Belohnung abholen!' : S.state.boss.left ? 'Dein Kampf heute wartet' : `Noch ${Math.max(1, Math.round((S.state.boss.hp / S.state.boss.max) * 100))} % Leben`) : 'Besiegt!') : '', !!S.state.boss && !S.state.boss.hp, () => nav('boss')),
         card('tips', '📊', 'Matchtag-Tipps', 'Tippe die Resultate der Grizzlys-Matches.', S.state.tipsOpen ? `${S.state.tipsOpen} offen zum Tippen` : 'Alles getippt', false, () => nav('tips'))),
-      h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
+      h('div.label.g-sec', {}, 'FÜR COINS'),
       h('div.games-grid', {},
-        card('penalty', '🥅', 'Penalty', '5 Schüsse gegen den Grizzly-Goalie. Bis +100 XP.', xpS('penalty', `${g.penalty} Tore`), g.penalty != null, penaltyStart),
-        card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),
-        card('guess', '🕵️', 'Wer ist das?', 'Das Bild wird langsam scharf. Früh raten! Bis +100 XP.', xpS('guess', `${g.guess} von 5`), g.guess != null, () => guess(render))),
-      h('div.label.g-sec', {}, 'FÜR COINS · FÜR DEN SHOP'),
-      h('div.games-grid', {},
+        C('penalty', '🎯', 'Penalty', '5 Schüsse gegen den Grizzly-Goalie.', penaltyStart),
         three ? C('goalie', '🧤', 'Goalie-Training', 'Halte 20 Schüsse, die immer schneller kommen.', () => play3d('goalie3d'), 'Punkte') : null,
         three ? C('slalom', '🏃', 'Slalom-Lauf', 'Mit dem Ball durch die Hütchen, Münzen sammeln.', () => play3d('slalom3d'), 'Punkte') : null,
-        three ? C('torwand', '🎯', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
+        three ? C('torwand', '🥅', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
         C('puzzle', '🧩', 'Sticker-Puzzle', 'Setz deinen Sticker wieder zusammen.', () => puzzle(), 'Punkte')),
+      h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
+      h('div.games-grid', {},
+        card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),
+        card('guess', '🕵️', 'Wer ist das?', 'Das Bild wird langsam scharf. Früh raten! Bis +100 XP.', xpS('guess', `${g.guess} von 5`), g.guess != null, () => guess(render))),
+      three ? [h('div.label.g-sec', {}, 'MEIN STOCK'), stickPicker()] : null,
       three ? null : h('div.small.muted', {}, 'Die 3D-Spiele sind im Energiesparmodus ausgeblendet (umstellbar unter «Mehr»).'));
   }
   render(); loadArc();
@@ -122,7 +125,7 @@ async function finish(game, score) {
 }
 
 // ------------------------------------------------------------------ Penalty
-function penalty(back) {
+function penalty(back, id, again) {
   // Schwieriger und spannender: Der Goalie pendelt hin und her und liest den Schuss, die grüne Zone wird mit
   // jedem Schuss kleiner, der Balken schneller, und pro Schuss läuft eine Schussuhr. Nur ein perfekter Schuss
   // in eine Ecke weit weg vom Goalie geht sicher rein.
@@ -253,12 +256,12 @@ function penalty(back) {
     async function end() {
       stopAll();
       clock.firstChild.style.transform = 'scaleX(0)';
-      const r = await finish('penalty', goals);
+      const r = await finish('penalty', goals); if (id) try { const z = await rpc('arcade_finish', { p_run: id, p_score: goals }); apply(z); if (z.coinsWon) toast(`+${z.coinsWon} Coins`); } catch (e) { toast(errText(e)); }
       const rank = goals === 5 ? 'LEGENDE!' : goals >= 4 ? 'Weltklasse!' : goals >= 3 ? 'Stark!' : goals >= 1 ? 'Da geht noch mehr.' : 'Der Goalie war heute eine Wand.';
       msg.textContent = `${goals} von ${SHOTS} Toren – ${rank}` + (r ? (r.xp ? ` +${r.xp} XP` : ' (XP heute schon abgeholt)') : '');
       if (r && r.xp) { sfx('win'); sparks(innerWidth / 2, innerHeight / 2, { count: 80 }); }
       shootBtn.textContent = 'Nochmals'; shootBtn.disabled = false;
-      shootBtn.onclick = () => { close(); back(); penalty(back); };
+      shootBtn.onclick = () => { close(); back(); again(); };
     }
     startShot();
   }, { closable: false });

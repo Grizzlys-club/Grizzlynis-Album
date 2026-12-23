@@ -101,8 +101,6 @@ export const SPREADS = [
 ];
 // Event-Seiten: links die 3 Event-Sticker, rechts die Spieler-Edition
 export const EVENT_TITLES = { weihnachten: 'Weihnachten', fasnacht: 'Fasnacht', turnier: 'Grizzlys-Turnier', ostern: 'Ostern', sommer: 'Sommer', silvester: 'Silvester', sechselaeuten: 'Sechseläuten', auffahrt: 'Auffahrt', august: '1. August', raebeliechtli: 'Räbeliechtli' };
-/** Sticker der Woche (500–999): jede Woche ein neuer, eigene Wand statt Albumseite. */
-export const isWeek = (id) => id >= 500 && id <= 999;
 function eventSlots(ev) {
   // Links sechs Motive, rechts oben gross das Vereinsfoto, darunter sechs weitere – gleiche Feldgrösse wie im ganzen Album
   const L = [0.0418, 0.188, 0.3342], R = [0.5419, 0.6881, 0.8343], ids = EVENT_BASE[ev], rest = ids.filter((_, i) => i !== 6), FW = 0.1239, FH = 0.2418;
@@ -193,7 +191,7 @@ export const DREAM_POSITIONS = ['Torhüter', 'Verteidiger', 'Verteidiger', 'Stü
 
 export function isShiny(kind) {
   return kind === 'goldv' || kind === 'logo' || kind === 'teamLogo' || kind === 'club' || kind === 'gold' || kind === 'fizzy'
-    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event' || kind === 'camp' || kind === 'woche';
+    || kind === 'holo' || kind === 'legend' || kind === 'oneofone' || kind === 'event' || kind === 'camp';
 }
 
 // Holo-Felder liegen genau ueber dem echten Teamfoto (gleiche Position, danach gezeichnet -> obendrauf)
@@ -202,8 +200,6 @@ for (const [holo, base] of Object.entries(HOLO_BASE)) {
   if (sp) { const b = sp.slots.find((t) => t[0] === base); sp.slots.push([+holo, b[1], b[2], b[3], b[4]]); }
 }
 export const isHolo = (id) => id in HOLO_BASE;
-/** Kalenderwoche zum Sticker der Woche */
-export const weekNo = (id) => { const d = new Date(Date.UTC(2026, 11, 24) + (id - 500) * 6048e5), y = Date.UTC(d.getUTCFullYear(), 0, 1); return Math.ceil(((d - y) / 864e5 + 1) / 7); };
 /** Welcher bewegte Effekt gehört zu diesem Sticker? (CSS: [data-fx]) */
 export function fxOf(id) {
   if (GOLD_IDS.includes(id) || isGoldV(id)) return 'gold';
@@ -211,7 +207,6 @@ export function fxOf(id) {
   if (LEGEND_IDS.includes(id)) return 'legend';
   if (id in HOLO_BASE) return 'holo';
   if (CAMP_IDS.includes(id)) return 'camp';
-  if (isWeek(id)) return 'woche';
   for (const [ev, ids] of Object.entries(EVENT_IDS)) if (ids.includes(id)) return ev;
   return '';
 }

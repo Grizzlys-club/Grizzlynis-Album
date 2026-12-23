@@ -20,7 +20,7 @@ CHECK = """() => {
   const W = innerWidth, H = innerHeight, out = [];
   const vis = (e) => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05; };
   for (const e of document.querySelectorAll('button, .btn, .panel, .display, .label, .htab, .tile2, .chip, h2, input, .stk, .circle-btn')) {
-    if (!vis(e) || e.closest('.tvbg, .ticker, .tvticker, .intro, .scroll, .page, .grid, .tray, .fan, .reveal, .pile')) continue;
+    if (!vis(e) || e.closest('.adm-nav, .stk-row, .tvbg, .ticker, .tvticker, .intro, .scroll, .page, .grid, .tray, .fan, .reveal, .pile')) continue;
     const r = e.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     if (r.right > W + 2 || r.bottom > H + 2 || r.left < -2 || r.top < -2) out.push(['raus', e.className || e.tagName, (e.innerText || '').slice(0, 30), Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]);

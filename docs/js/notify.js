@@ -1,9 +1,9 @@
 // Mitteilungen: In-App-Meldungen + System-Mitteilungen (wenn erlaubt), mit Einstellungen pro Art.
 // Prueft regelmaessig: neue Tausch-Angebote, angenommene Tausche, neue Paeckli, Club-News, Events.
-import { h, clear, toast, sfx, modal } from './ui.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { S, apply, meta } from './store.js?v=1798046026';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798046026';
+import { h, clear, toast, sfx, modal } from './ui.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { S, apply, meta } from './store.js?v=1798053086';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798053086';
 
 const KEY = 'grz.notify';
 export const TYPES = [

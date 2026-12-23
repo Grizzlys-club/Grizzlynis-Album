@@ -1,20 +1,20 @@
 // Grizzlys-Shop: über 60 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798046026';
-import { rpc } from './sb.js?v=1798046026';
-import { S, apply, errText } from './store.js?v=1798046026';
-import { header, stickerThumb } from './components.js?v=1798046026';
-import { EVENT_IDS } from './data.js?v=1798046026';
-import { ico } from './icons.js?v=1798046026';
-import { packStill } from './pack3d.js?v=1798046026';
-import { playPackFx, packFxStill, effectStill, effectAt, setTrial, trialId } from './looks.js?v=1798046026';
-import { previewPack } from './audio.js?v=1798046026';
-import { avatar } from './social.js?v=1798046026';
-import { rewardDialog } from './pass.js?v=1798046026';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798053086';
+import { rpc } from './sb.js?v=1798053086';
+import { S, apply, errText } from './store.js?v=1798053086';
+import { header } from './components.js?v=1798053086';
+import { EVENT_IDS } from './data.js?v=1798053086';
+import { ico } from './icons.js?v=1798053086';
+import { packStill } from './pack3d.js?v=1798053086';
+import { playPackFx, packFxStill, effectStill, effectAt, setTrial, trialId } from './looks.js?v=1798053086';
+import { previewPack } from './audio.js?v=1798053086';
+import { avatar } from './social.js?v=1798053086';
+import { rewardDialog } from './pass.js?v=1798053086';
 
 const CATS = [['alle', 'Entdecken'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = Object.fromEntries(CATS);
-const REASON = { start: 'Startguthaben', shop: 'Shop', xp: 'Gesammelte Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf am Markt', kauf: 'Kauf am Markt', gebot: 'Gebot (reserviert)', 'gebot-zurueck': 'Gebot zurück', admin: 'Vom Verein', geschenk: 'Geschenk', fusion: 'Fusion', duell: 'Penaltyduell', boss: 'Boss-Bär', tipp: 'Matchtag-Tipp', woche: 'Sticker der Woche', 'eventkarten-umtausch': 'Alte Eventkarten umgetauscht', sonstiges: 'Gutschrift' };
+const REASON = { start: 'Startguthaben', shop: 'Shop', xp: 'Gesammelte Punkte', spiel: 'Mini-Spiel', verkauf: 'Verkauf am Markt', kauf: 'Kauf am Markt', gebot: 'Gebot (reserviert)', 'gebot-zurueck': 'Gebot zurück', admin: 'Vom Verein', geschenk: 'Geschenk', fusion: 'Fusion', duell: 'Penaltyduell', boss: 'Boss-Bär', tipp: 'Matchtag-Tipp', woche: 'Rückerstattung', aufgabe: 'Tagesaufgabe', schnellverkauf: 'Verkauf an den Verein', 'eventkarten-umtausch': 'Alte Eventkarten umgetauscht', sonstiges: 'Gutschrift' };
 const GAME = { goalie: 'Goalie', slalom: 'Slalom', puzzle: 'Sticker-Puzzle', torwand: 'Torwand' };
 
 export const coinChip = (nav) => h('button.chip.coin-chip', { onclick: () => nav('shop'), 'aria-label': 'Grizzlys-Shop' }, ico('coin'), h('span.chip-t', {}, ' ' + ((S.state && S.state.coins) || 0)));
@@ -72,9 +72,7 @@ export function shopScreen(nav, opts = {}) {
   function discover() {
     const deals = data.items.filter((i) => data.deals.includes(i.id)), top = deals[0], can = data.items.filter((i) => !has(i.id) && i.cat !== 'item' && i.price <= (S.state.coins || 0)).sort((a, b) => b.price - a.price).slice(0, 4), lim = data.items.filter((i) => (i.until || i.stock !== null) && !has(i.id));
     const tileCat = (k) => { const L = data.items.filter((i) => i.cat === k), mine = L.filter((i) => has(i.id)).length, ex = L.find((i) => i.id === COVER[k]) || L[0]; if (!ex) return null; const pv = preview({ ...ex, price: ex.full, until: null, stock: null }); pv.replaceWith(); const im = h('div.sc-pic', {}, k === 'packfx' ? packFxStill('galaxie') : k === 'effect' ? effectStill('spur') : null, ...pv.childNodes); im.querySelectorAll('.shop-play').forEach((x) => x.remove()); return h('button.sc-tile', { onclick: () => go(k) }, im, h('div.sc-txt', {}, h('b', {}, CAT_NAME[k]), h('small', {}, CAT_SUB[k])), h('span.sc-n', {}, k === 'item' ? '' : `${mine}/${L.length}`)); };
-    const wk = S.state.week;
     return h('div.shop-disc', {},
-      wk ? h('button.shop-week', { onclick: () => nav('week') }, stickerThumb(wk.id, { forceShow: true, number: false, height: 116 }), h('div', {}, h('div.label', {}, 'NUR DIESE WOCHE'), h('div.display', {}, 'Sticker der Woche'), h('b', {}, wk.caption || '')), h('span.btn.small', {}, wk.bought ? 'Ansehen' : [`${wk.price} `, ico('coin')])) : null,
       deals.length ? h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Heute günstiger'), h('span', {}, 'wechselt in ', h('b.sd-t', {}, fmtCountdown(msToZurichMidnight())))), h('div.sd-deals', {}, deals.map((d) => { const c = card(d); if (d === top) c.classList.add('big'); return c; }))) : null,
       h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Kategorien')), h('div.sc-grid', {}, ['theme', 'homebg', 'cover', 'packfx', 'wrap', 'frame2', 'sound', 'effect', 'item'].map(tileCat))),
       lim.length ? h('section', {}, h('div.sd-h', {}, h('div.display', {}, 'Limitiert'), h('span', {}, 'Wenn weg, dann weg')), h('div.shop-grid', {}, lim.map(card))) : null,
@@ -83,7 +81,7 @@ export function shopScreen(nav, opts = {}) {
   function render() {
     if (!data) return; const y = body.scrollTop, nx = (body.querySelector('.shop-nav') || {}).scrollLeft || 0;
     clear(body).append(
-      h('div.shop-bar', {}, h('div.shop-nav', {}, CATS.map(([k, l]) => h('button' + (k === cat ? '.on' : ''), { onclick: () => go(k) }, l))), h('div.shop-purse', {}, ico('coin'), h('b', {}, String(S.state.coins || 0)), h('button', { onclick: () => nav('games') }, 'Verdienen'))),
+      h('div.shop-bar', {}, h('div.shop-nav', {}, CATS.map(([k, l]) => h('button' + (k === cat ? '.on' : ''), { onclick: () => go(k) }, l))), h('div.shop-purse', {}, ico('coin'), h('b', {}, String(S.state.coins || 0)), h('button', { onclick: () => nav('earn') }, 'Verdienen'))),
       data.on ? null : h('div.panel', { style: { padding: '14px' } }, 'Der Shop ist gerade geschlossen. Deine gekauften Sachen kannst du weiter benutzen.'),
       cat === 'alle' ? discover() : cat === 'verlauf' ? history() : h('div', {}, h('div.sd-h', {}, h('div', {}, h('div.display', {}, CAT_NAME[cat]), h('small.muted', {}, CAT_SUB[cat] || 'Alles, was du schon gekauft hast')), h('select.input', { 'aria-label': 'Sortieren', onchange: (e) => { sort = e.target.value; render(); } }, [['empf', 'Empfohlen'], ['auf', 'Preis: tief zuerst'], ['ab', 'Preis: hoch zuerst'], ['leist', 'Kann ich mir leisten']].map(([v, l]) => h('option', { value: v, selected: v === sort }, l)))), list()));
     body.scrollTop = y; const nv = body.querySelector('.shop-nav'); if (nv) nv.scrollLeft = nx;
