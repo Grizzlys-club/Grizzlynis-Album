@@ -1,12 +1,12 @@
 // Gemeinsam spielen: Live-Penaltyduell, Matchtag-Tipps und Boss-Bär. Alles Wichtige rechnet der Server.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox } from './ui.js?v=1798039208';
-import { rpc } from './sb.js?v=1798039208';
-import { S, apply, errText } from './store.js?v=1798039208';
-import { header, firstTip } from './components.js?v=1798039208';
-import { avatar } from './social.js?v=1798039208';
-import { ico } from './icons.js?v=1798039208';
-import { canGL, lowPower } from './gl.js?v=1798039208';
-import { duck } from './music.js?v=1798039208';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox } from './ui.js?v=1798044513';
+import { rpc } from './sb.js?v=1798044513';
+import { S, apply, errText } from './store.js?v=1798044513';
+import { header, firstTip } from './components.js?v=1798044513';
+import { avatar } from './social.js?v=1798044513';
+import { ico } from './icons.js?v=1798044513';
+import { canGL, lowPower } from './gl.js?v=1798044513';
+import { duck } from './music.js?v=1798044513';
 
 const nf = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
 const board = (rows, val, empty) => (rows.length ? h('div.pl-rank', {}, rows.map((r, i) => h('div' + (r.me ? '.me' : ''), {}, h('b.pl-pos', {}, String(i + 1)), avatar(r.avatar, 32), h('span.ellip', {}, r.name || 'Mitglied'), h('b', {}, val(r))))) : h('div.muted.small', { style: { padding: '8px 2px' } }, empty));
@@ -46,7 +46,7 @@ async function duel(id) {
   const quit = h('button.btn.ghost.small', { onclick: async () => { if (over || (await confirmBox('Duell aufgeben?', 'Dann gewinnt dein Gegner.', 'Aufgeben', true))) { over = true; rpc('shoot_leave', { p_id: id }).catch(() => 0); } } }, 'Aufgeben');
   const ov = h('div.g3.sd', {}, host, h('div.sd-top', {}, h('div.sd-side', {}, avatar(S.state.avatar, 38), h('div', {}, h('span', {}, 'Du'), dm)), h('div.sd-score.display', {}, me, h('span', {}, ':'), op), h('div.sd-side.r', {}, h('div', {}, h('span.ellip', {}, st.op.name || 'Gegner'), dop), avatar(st.op.avatar, 38))), big, h('div.sd-say', {}, msg, sub), h('div.sd-foot', {}, clock, quit), h('div.g3-load', {}, h('div.display', {}, 'Halle wird vorbereitet'))); document.body.append(ov); const unduck = duck();
   const word = (w, good) => { big.textContent = w; big.className = 'pen-big ' + (good ? 'good' : 'bad'); void big.offsetWidth; big.classList.add('on'); };
-  const m3 = await import('./play3d.js?v=1798039208'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
+  const m3 = await import('./play3d.js?v=1798044513'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
   const btn = Array.from({ length: 6 }, (_, i) => h('button', { 'aria-label': ['links oben', 'Mitte oben', 'rechts oben', 'links unten', 'Mitte unten', 'rechts unten'][i], onclick: () => pick(i) })); stage.zones.append(...btn);
   const dots = (el, mine) => { const L = st.log.slice(0, shown).filter((x) => x.me === mine).slice(-5); clear(el).append(...Array.from({ length: 5 }, (_, i) => h('i' + (L[i] ? (L[i].r === 'tor' ? '.ok' : '.no2') : '')))); };
   const score = () => { const L = st.log.slice(0, shown); me.textContent = String(L.filter((x) => x.me && x.r === 'tor').length); op.textContent = String(L.filter((x) => !x.me && x.r === 'tor').length); dots(dm, true); dots(dop, false); };
@@ -90,7 +90,7 @@ export function bossScreen(nav) {
   firstTip('boss', '👹', 'Der Boss-Bär', ['Jede Woche fordert ein anderer Boss den ganzen Verein heraus.', 'Alle Treffer zählen zusammen. Jedes Mitglied hat 3 Versuche pro Tag.', 'Besiegt ihr ihn bis Sonntag, gibt es für alle, die geholfen haben, ein Spezial-Päckli und Coins.']);
   const fight = guard(async () => {
     if (!canGL()) return toast('Dein Gerät kann diese 3D-Szene leider nicht zeigen.'); let r; try { r = await rpc('boss_start'); } catch (e) { toast(errText(e)); return load(); }
-    let dmg; try { const m = await import('./play3d.js?v=1798039208'); dmg = await m.boss3d(d); } catch { return; } if (dmg === null || dmg === undefined) return toast('Abgebrochen – der Versuch zählt nicht.');
+    let dmg; try { const m = await import('./play3d.js?v=1798044513'); dmg = await m.boss3d(d); } catch { return; } if (dmg === null || dmg === undefined) return toast('Abgebrochen – der Versuch zählt nicht.');
     try { const z = await rpc('boss_finish', { p_run: r.run, p_dmg: dmg }); apply(z); d = z.boss; render(true); if (d.defeated) { sfx('legend'); sparks(innerWidth / 2, innerHeight / 3, { count: 180, power: 16 }); } toast(`${z.dmg} Schaden für den Verein!`, 3500); } catch (e) { toast(errText(e)); load(); }
   });
   function render(hit) {

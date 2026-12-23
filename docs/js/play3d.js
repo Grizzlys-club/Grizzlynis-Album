@@ -1,6 +1,6 @@
 // 3D-Bühnen für das Penaltyduell (zwei Bären, ein Tor) und den Boss-Bär. Baut auf der Halle aus games3d.js auf.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798039208';
-import { hall, model, pose, begin, rnd } from './games3d.js?v=1798039208';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798044513';
+import { hall, model, pose, begin, rnd } from './games3d.js?v=1798044513';
 
 const jersey = (hex) => (c, m) => { if (m.c[0] > 0.6 && m.c[1] < 0.3) c.set(hex); };
 /** Bühne für das Duell. show() spielt eine Runde ab und löst auf, wenn sie fertig ist. */
@@ -50,7 +50,7 @@ export async function boss3d(boss) {
   const show = () => { f.score.textContent = String(dmg); f.sub.textContent = combo > 1 ? `Serie ×${combo}` : 'Schaden'; const l = Math.max(0, boss.hp - dmg); HP.firstChild.style.width = (l / boss.max) * 100 + '%'; HP.lastChild.textContent = `${l} / ${boss.max}`; }; show();
   const newSpot = () => { spotT = Math.max(1.05, 1.9 - time * 0.015); const k = Math.random(); spot = k < 0.45 ? { on: 'body', x: rnd(-0.5, 0.5), y: rnd(0.75, 2.2) } : { on: 'goal', x: rnd(-1.95, 1.95), y: rnd(0.35, 2.3) }; };
   const pop = (n, x, y, crit) => { const e = h('b.boss-n' + (crit ? '.crit' : ''), { style: { left: x + 'px', top: y + 'px' } }, String(n)); f.ov.append(e); setTimeout(() => e.remove(), 800); };
-  const add = (n, sx, sy, crit) => { combo++; best = Math.max(best, combo); const d = Math.round(n * (1 + Math.min(10, combo) * 0.08)); dmg = Math.min(400, dmg + d); pop(d, sx, sy, crit); show(); };
+  const add = (n, sx, sy, crit) => { combo++; best = Math.max(best, combo); const d = Math.round(n * (1 + Math.min(10, combo) * 0.08)); dmg = Math.min(300, dmg + d); pop(d, sx, sy, crit); show(); };
   f.host.addEventListener('pointerdown', (e) => {
     if (!on || cool > 0 || stun > 0) return; V.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
     if (atk) { const p = atk.m.position.clone().project(camera), px = (p.x * 0.5 + 0.5) * innerWidth, py = (0.5 - p.y * 0.5) * innerHeight; if (Math.hypot(px - e.clientX, py - e.clientY) < Math.max(54, innerHeight * 0.13)) { st.pop(atk.m.position, 20, glow); scene.remove(atk.m); atk = null; f.word('ABGEWEHRT', 1); sfx('paste'); buzz(30); add(14, e.clientX, e.clientY, true); return; } }
@@ -67,8 +67,8 @@ export async function boss3d(boss) {
     if (atk) { atk.t += dt; const k = atk.t / atk.d; atk.m.position.lerpVectors(atk.a, atk.z, k); atk.m.rotation.x += dt * 20; if (k >= 1) { scene.remove(atk.m); atk = null; combo = 0; stun = 1.3; show(); f.ov.classList.add('hit'); setTimeout(() => f.ov.classList.remove('hit'), 420); f.word('GETROFFEN', 0); sfx('pfosten'); buzz([90, 40, 90]); f.tip.textContent = ''; } }
     shots = shots.filter((s) => { s.t += dt; const k = Math.min(1, s.t / 0.3); s.m.position.lerpVectors(s.a, s.to, k); s.m.position.y += Math.sin(k * Math.PI) * 0.25; s.m.rotation.x -= dt * 30; if (k < 1) return true; scene.remove(s.m); if (!on) return false;
       const crit = spot && Math.hypot(s.to.x - ring.position.x, s.to.y - spot.y) < 0.44, body = Math.abs(s.to.x - g.position.x) < 0.72 && s.to.y < 2.75, inG = Math.abs(s.to.x) < 2.25 && s.to.y < 2.5;
-      if (crit) { hurt = 1; add(11, s.sx, s.sy, true); st.pop(s.to, 22, glow); sfx('muenze', 0.7); buzz(25); st.cheer(0.5); spot = null; f.tip.textContent = ''; } else if (body) { hurt = Math.max(hurt, 0.35); combo = Math.min(combo, 3); add(2, s.sx, s.sy); st.pop(s.to, 6, '#ffffff', 2); sfx('paste', 0.5); } else if (inG) { add(5, s.sx, s.sy); st.pop(s.to, 9, '#ffcc4d', 3); sfx('pop', 0.6); } else { combo = 0; show(); sfx('tick', 0.5); } return false; });
-    if (on && (time >= DUR || dmg >= Math.min(400, boss.hp))) { on = false; if (dmg >= boss.hp) { dT = 1; hurt = 1; st.cheer(1); st.pop(g.position, 60, glow, 7); sfx('jubel'); } over(dmg); }
+      if (crit) { hurt = 1; add(9, s.sx, s.sy, true); st.pop(s.to, 22, glow); sfx('muenze', 0.7); buzz(25); st.cheer(0.5); spot = null; f.tip.textContent = ''; } else if (body) { hurt = Math.max(hurt, 0.35); combo = Math.min(combo, 3); add(1, s.sx, s.sy); st.pop(s.to, 6, '#ffffff', 2); sfx('paste', 0.5); } else if (inG) { add(3, s.sx, s.sy); st.pop(s.to, 9, '#ffcc4d', 3); sfx('pop', 0.6); } else { combo = 0; show(); sfx('tick', 0.5); } return false; });
+    if (on && (time >= DUR || dmg >= Math.min(300, boss.hp))) { on = false; if (dmg >= boss.hp) { dT = 1; hurt = 1; st.cheer(1); st.pop(g.position, 60, glow, 7); sfx('jubel'); } over(dmg); }
   });
   try { await G.start(); on = true; const r = await Promise.race([fin, G.gone]); if (r === 'ende') return time > 25 ? dmg : null; f.word(dmg >= boss.hp ? 'BESIEGT!' : `${r} SCHADEN`, 1); sfx('fanfare'); await sleep(1500); return r; } catch { return null; } finally { G.end(); }
 }

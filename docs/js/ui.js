@@ -1,6 +1,6 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
-import { play as playSynth, unlockAudio } from './audio.js?v=1798039208';
-import { EMOJI_ICON, ico } from './icons.js?v=1798039208';
+import { play as playSynth, unlockAudio } from './audio.js?v=1798044513';
+import { EMOJI_ICON, ico } from './icons.js?v=1798044513';
 
 // Emojis im Text werden als eigene Symbole gezeichnet (einheitlich auf allen Geräten)
 const EMO_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s?', 'u');

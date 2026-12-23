@@ -19,6 +19,7 @@ with sync_playwright() as p:
         c.route(SUPA + "/**", handle)
         c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
         pg = c.new_page(); errs = []
+        pg.add_locator_handler(pg.locator('.reward-box button.reward-close'), lambda b: b.click())   # Belohnungsfenster wegklicken, wann immer es kommt
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
         pg.goto("http://127.0.0.1:8765/")

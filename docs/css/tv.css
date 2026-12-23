@@ -928,7 +928,7 @@ body { background: var(--bg); }
 .goal .goal-rw { font: 900 italic 15px/1 var(--cond); color: var(--accent); letter-spacing: .02em; }
 .goal .goal-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.06); }
 .goal .goal-bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: linear-gradient(90deg, var(--accent), #fff6); box-shadow: 0 0 8px var(--accent); }
-.goal.ready { box-shadow: 0 0 0 2px var(--gold), 0 0 24px rgba(255,204,77,.35); animation: goalglow 1.6s ease-in-out infinite !important; }
+.goal.ready { box-shadow: 0 0 0 2px var(--gold), 0 0 24px rgba(255,204,77,.35); }
 .goal.ready::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(115deg, transparent 35%, rgba(255,230,150,.18) 50%, transparent 65%); background-size: 250% 100%; animation: goalshine 2.4s linear infinite; }
 @keyframes goalglow { 50% { box-shadow: 0 0 0 2px var(--gold), 0 0 36px rgba(255,204,77,.6); } }
@@ -1391,3 +1391,9 @@ html.lowfx .tvbg .ln, html.lowfx .goal.ready::after, html.lowfx .wl { animation:
 @media (max-height: 520px) and (orientation: landscape) { .v2-in { grid-template-columns: .82fr 1.3fr; gap: 8px 18px; padding-top: 12px; padding-bottom: 12px; } .v2-list { grid-template-columns: repeat(3, 1fr); gap: 6px; } .v2-list button { padding: 6px 9px; min-height: 44px; } .v2-list small { display: none; } .v2-list b { font-size: 16px; } .v2-list .ico { width: 21px; height: 21px; } .v2-n { font-size: 104px; } .v2-t, .v2-s { font-size: 34px; } .v2-fun { margin: 5px 0 0; font-size: 21px; } .v2-pack { height: 46vh; margin-left: -20px; } .v2-go { min-height: 46px; font-size: 18px; } }
 @media (max-width: 640px) and (orientation: portrait) { .v2-list small { display: none; } }
 @media (min-height: 521px) { .v2-n { font-size: clamp(96px, 13.2vw, 176px); } .v2-t, .v2-s { font-size: clamp(32px, 4.4vw, 56px); white-space: nowrap; } .v2-pack { height: min(38vh, 300px); margin-left: -34px; } }
+
+/* Auf dem Handy nie zusammendrücken: Inhalt bestimmt die Höhe, die Seite scrollt */
+.pl-page, .vt-page, .ec-page { display: flex; flex-direction: column; align-items: stretch; } .pl-page > *, .vt-page > *, .ec-page > *, .wk-page > * { flex: none; }
+@media (max-width: 900px) { .game-card .display { font-size: 19px !important; } }
+
+.goal.ready { animation: none; } .goal.ready .claim-btn::before { animation: none; } .goal.ready:first-child .claim-btn::before { animation: gloss 3s ease-in-out infinite; }

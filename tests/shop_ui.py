@@ -76,7 +76,7 @@ with sync_playwright() as p:
         q(f"update public.user_state set coins = 3000, owned = '{{}}', equip = '{{}}' where user_id = '{uid}';")
         pg.reload(); pg.wait_for_timeout(1500); closeall()
         if not pg.locator(".coin-chip").count(): bad.append("kein Coin-Knopf")
-        pg.locator(".coin-chip").click(); pg.wait_for_timeout(1600); shot("30_shop")
+        pg.locator(".coin-chip").click(); pg.wait_for_timeout(1600); pg.wait_for_timeout(1500); closeall(); shot("30_shop")
         pg.locator(".shop-nav button", has_text="App-Designs").click(); pg.wait_for_timeout(500)
         pg.locator('.shop-grid [data-item="theme:gold"] .shop-act .btn.gold').click(); pg.wait_for_timeout(400)
         pg.locator(".modal button", has_text="kaufen").click(); pg.wait_for_timeout(1500); shot("31_shop_gold")
