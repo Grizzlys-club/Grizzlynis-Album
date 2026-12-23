@@ -1,8 +1,8 @@
-import { h, modal, toast } from './ui.js?v=1797680689';
-import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1797680689';
-import { rpc } from './sb.js?v=1797680689';
-import { stickerUrl, fill, pad3 } from './images.js?v=1797680689';
-import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo } from './data.js?v=1797680689';
+import { h, modal, toast } from './ui.js?v=1798014161';
+import { S, meta, count, isPasted, onGoldPage, apply, errText } from './store.js?v=1798014161';
+import { rpc } from './sb.js?v=1798014161';
+import { stickerUrl, fill, pad3 } from './images.js?v=1798014161';
+import { isShiny, SECTIONS, sectionOf, TOTAL, fxOf, isAlbum, isGoldV, GOLDV, dispNo } from './data.js?v=1798014161';
 
 /** Sticker-Bildchen. opts: { count, number, onClick, height } */
 export function stickerThumb(id, opts = {}) {
@@ -73,7 +73,7 @@ export function header(title, { back, right } = {}) {
 }
 
 // ================================================================ TV-Design wie in der App
-import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1797680689';
+import { spreadUrl as _spreadUrl, fill as _fill } from './images.js?v=1798014161';
 
 /** Hintergrund (TVBackground): Schwarz, warmes Licht, Leuchtlinien, Glut, Vignette, optional Hallenfoto. */
 export function tvBackground({ photo = false, embers = true } = {}) {

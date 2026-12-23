@@ -1,6 +1,6 @@
 // Schlanker Supabase-Client ohne fremde Bibliotheken.
 // Spricht direkt mit Auth (GoTrue), Datenbank-Funktionen (PostgREST /rpc) und dem privaten Bilderspeicher.
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1797680689';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=1798014161';
 
 const STORE = 'grz.session';
 const VERIFIER = 'grz.pkce';
@@ -197,6 +197,8 @@ export async function mfaVerify(factorId, code) {
 }
 
 // ---------------------------------------------------------------- Datenbank
+/** Öffentliche Abfrage ohne Anmeldung (nur der Update-Status). */
+export const appStatus = () => json('/rest/v1/rpc/app_status', { method: 'POST', body: {}, auth: false });
 export function rpc(fn, params = {}) {
   return json('/rest/v1/rpc/' + encodeURIComponent(fn), { method: 'POST', body: params });
 }

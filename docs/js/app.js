@@ -1,30 +1,31 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1797680689';
-import { GOOGLE_LOGIN } from './config.js?v=1797680689';
-import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1797680689';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1797680689';
-import { TOTAL, CHALLENGES, dispNo } from './data.js?v=1797680689';
-import { spreadUrl, fill, clearImages } from './images.js?v=1797680689';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1797680689';
-import { albumScreen, openAt } from './album.js?v=1797680689';
-import { packsScreen } from './packs.js?v=1797680689';
-import { playIntro } from './intro.js?v=1797680689';
-import * as screens from './screens.js?v=1797680689';
-import { adminScreen } from './admin.js?v=1797680689';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1797680689';
-import { skillScreen } from './skill.js?v=1797680689';
-import { tradeScreen } from './trade.js?v=1797680689';
-import { passScreen, rewardDialog } from './pass.js?v=1797680689';
-import { gamesScreen, luckyDialog } from './games.js?v=1797680689';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1797680689';
-import { eventCardsScreen } from './eventcards.js?v=1797680689';
-import * as social from './social.js?v=1797680689';
-import { bell, startWatching, setNotifyNav } from './notify.js?v=1797680689';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1797680689';
-import { rewardCount } from './rewardq.js?v=1797680689';
-import { PROTECTED } from './protect.js?v=1797680689';
+import * as sb from './sb.js?v=1798014161';
+import { GOOGLE_LOGIN } from './config.js?v=1798014161';
+import { h, clear, toast, sfx, buzz, sparks, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798014161';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798014161';
+import { TOTAL, CHALLENGES, dispNo } from './data.js?v=1798014161';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798014161';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798014161';
+import { albumScreen, openAt } from './album.js?v=1798014161';
+import { packsScreen } from './packs.js?v=1798014161';
+import { playIntro } from './intro.js?v=1798014161';
+import * as screens from './screens.js?v=1798014161';
+import { adminScreen } from './admin.js?v=1798014161';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798014161';
+import { skillScreen } from './skill.js?v=1798014161';
+import { tradeScreen } from './trade.js?v=1798014161';
+import { passScreen, rewardDialog } from './pass.js?v=1798014161';
+import { gamesScreen, luckyDialog } from './games.js?v=1798014161';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798014161';
+import { eventCardsScreen } from './eventcards.js?v=1798014161';
+import * as social from './social.js?v=1798014161';
+import { bell, startWatching, setNotifyNav } from './notify.js?v=1798014161';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798014161';
+import { rewardCount } from './rewardq.js?v=1798014161';
+import { PROTECTED } from './protect.js?v=1798014161';
 void PROTECTED;
-import { ico } from './icons.js?v=1797680689';
+import { maintenanceOn, updateScreen } from './update.js?v=1798014161';
+import { ico } from './icons.js?v=1798014161';
 
 /** Kleiner Musik-Knopf oben (an/aus). */
 function musicChip() {
@@ -45,6 +46,8 @@ let current = null;
 let tabbar = null;
 let pendingPoll = null;
 
+let adminLogin = false;   // während eines Updates: Admin hat «Admin-Anmeldung» gedrückt
+
 // ================================================================ Start
 async function boot() {
   splash('Lade …');
@@ -56,7 +59,8 @@ async function boot() {
 async function route() {
   clearInterval(pendingPoll);
   const s = sb.currentSession();
-  if (!s) return loginScreen();
+  const updating = await maintenanceOn();
+  if (!s) return updating && !adminLogin ? updateScreen(app, { onAdmin: () => { adminLogin = true; loginScreen(); } }) : loginScreen();
   let profile;
   try {
     const uid = sb.claims().sub;
@@ -68,6 +72,7 @@ async function route() {
   if (!profile) return errorScreen('Dein Profil wurde nicht gefunden. Bitte melde dich neu an.', true);
   S.profile = profile;
   if (profile.status === 'blocked') return blockedScreen();
+  if (updating && !profile.is_admin) return updateScreen(app);
   if (profile.status === 'pending') return pendingScreen(profile);
   if (profile.is_admin && sb.claims().aal !== 'aal2') return mfaScreen();
   let first;
@@ -80,6 +85,7 @@ async function route() {
   if (/^[a-z]{2,12}$/.test(want) && want !== 'admin') { history.replaceState(null, '', location.pathname); nav('home', { quiet: true }); nav(want); } else nav('home');
   if (first && first.message) setTimeout(() => dailyReward(nav), 700);
   startWatching();
+  if (!profile.is_admin) setInterval(async () => { if (!document.hidden && await maintenanceOn()) location.reload(); }, 90000);
 }
 
 function splash(text) {
@@ -431,7 +437,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1797680689').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798014161').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }

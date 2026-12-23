@@ -113,6 +113,8 @@ def handle(route, request):
         fn = path.split("/")[-1]
         if not re.fullmatch(r"[a-z_]+", fn):
             return J({"message": "bad fn"}, 400)
+        if fn == "app_status":
+            return route.fulfill(status=200, content_type="application/json", body=subprocess.run(PSQL, input="select public.app_status();", capture_output=True, text=True).stdout.strip())
         args = ", ".join(f"{k} => {lit(v)}" for k, v in body.items())
         if not c:
             return J({"message": "permission denied", "code": "42501"}, 401)

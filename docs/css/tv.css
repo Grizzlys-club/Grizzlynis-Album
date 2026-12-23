@@ -1020,3 +1020,18 @@ html.shield .book, html.shield .stk img, html.shield .modal img, html.shield .wo
 html.shield body::after { content: 'Grizzlys Stickeralbum'; position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center;
   background: rgba(10,8,6,.86); color: #ff8a1f; font: italic 900 28px/1 var(--cond, system-ui); letter-spacing: .04em; text-transform: uppercase; pointer-events: none; }
 @media print { body * { visibility: hidden !important; } body::before { content: 'Drucken ist im Stickeralbum nicht möglich.'; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; font: 700 20px system-ui; } }
+
+/* ================= Update-Bildschirm ================= */
+.upd-screen { display: grid; place-items: center; overflow: hidden; background: #0b0a0a; isolation: isolate; }
+.upd-stripes { position: absolute; inset: -20%; z-index: -2; background: repeating-linear-gradient(118deg, transparent 0 90px, rgba(234,81,31,.13) 90px 130px, transparent 130px 210px, rgba(234,81,31,.06) 210px 224px); animation: updslide 24s linear infinite; }
+@keyframes updslide { to { transform: translateX(224px); } }
+.upd-glow { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 40%, rgba(234,81,31,.28), transparent 60%), linear-gradient(transparent 55%, #0b0a0a); }
+.upd-in { width: min(560px, 90vw); max-height: 96%; overflow-y: auto; display: grid; justify-items: center; gap: 12px; text-align: center; padding: 16px; }
+.upd-logo { width: clamp(76px, 22vh, 132px); height: auto; border-radius: 26%; box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.12); }
+.upd-title { font-size: clamp(40px, 13vh, 84px); line-height: .95; } .upd-title b { color: #ff6b00; font-weight: inherit; }
+.upd-text { max-width: 440px; margin: 0; font-size: 16px; line-height: 1.5; }
+.upd-bar { width: min(320px, 80%); height: 6px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.12); }
+.upd-bar i { display: block; width: 40%; height: 100%; border-radius: 4px; background: #ff6b00; animation: updbar 1.8s ease-in-out infinite alternate; }
+@keyframes updbar { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+.upd-admin { margin-top: 6px; background: none; color: var(--text2); font-size: 12px; text-decoration: underline; padding: 10px; }
+@media (prefers-reduced-motion: reduce) { .upd-stripes, .upd-bar i { animation: none; } }
