@@ -283,7 +283,7 @@ begin
   return private.state_json(uid);
 end $$;
 
--- Levin N. und Benjamin D. (Gold-Trainer-Ausschnitte): kein Platz im Album mehr, nicht mehr in Päckli.
+-- Zwei alte Gold-Trainer-Ausschnitte: kein Platz im Album mehr, nicht mehr in Päckli.
 -- Wer sie hat, behält sie in der Sammlung (gilt als eingeklebt, damit nichts im Stapel hängen bleibt).
 update public.user_stickers set pasted = true where sticker_id in (154, 160) and count > 0;
 create or replace function private.random_special() returns int
