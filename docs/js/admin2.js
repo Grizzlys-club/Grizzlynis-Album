@@ -1,10 +1,10 @@
 // Admin 2.0: Wirtschaft, Shop-Artikel, Coins, Marktplatz, Buchungen, Sicherheits-Protokoll und Update-Modus.
 // Jede Aktion prüft der Server (Admin + Zwei-Faktor); heikle Aktionen fragen hier zusätzlich nach.
-import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798025017';
-import { rpc } from './sb.js?v=1798025017';
-import { errText, meta } from './store.js?v=1798025017';
-import { memberNo } from './components.js?v=1798025017';
-import { label } from './market.js?v=1798025017';
+import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798025389';
+import { rpc } from './sb.js?v=1798025389';
+import { errText, meta } from './store.js?v=1798025389';
+import { memberNo } from './components.js?v=1798025389';
+import { label } from './market.js?v=1798025389';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–');
 const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000']];

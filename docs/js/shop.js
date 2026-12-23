@@ -1,14 +1,14 @@
 // Grizzlys-Shop: über 60 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard } from './ui.js?v=1798025017';
-import { rpc } from './sb.js?v=1798025017';
-import { S, apply, errText } from './store.js?v=1798025017';
-import { header } from './components.js?v=1798025017';
-import { ico } from './icons.js?v=1798025017';
-import { packStill } from './pack3d.js?v=1798025017';
-import { playPackFx, packFxStill, effectStill, effectAt, setTrial, trialId } from './looks.js?v=1798025017';
-import { previewPack } from './audio.js?v=1798025017';
-import { avatar } from './social.js?v=1798025017';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard } from './ui.js?v=1798025389';
+import { rpc } from './sb.js?v=1798025389';
+import { S, apply, errText } from './store.js?v=1798025389';
+import { header } from './components.js?v=1798025389';
+import { ico } from './icons.js?v=1798025389';
+import { packStill } from './pack3d.js?v=1798025389';
+import { playPackFx, packFxStill, effectStill, effectAt, setTrial, trialId } from './looks.js?v=1798025389';
+import { previewPack } from './audio.js?v=1798025389';
+import { avatar } from './social.js?v=1798025389';
 
 const CATS = [['alle', 'Alle'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = Object.fromEntries(CATS);

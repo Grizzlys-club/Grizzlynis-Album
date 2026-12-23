@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798025017';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798025017';
+import { rpc, select } from './sb.js?v=1798025389';
+import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798025389';
 
 export const S = {
   profile: null,
@@ -155,6 +155,7 @@ export function errText(e) {
   if (m.includes('nicht_freigegeben') && S.profile && S.profile.status === 'approved') setTimeout(() => location.reload(), 1500);
   for (const k of Object.keys(MSG)) if (m.includes(k)) return MSG[k];
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Keine Verbindung. Bist du online?';
+  if (/sending .*email|magic link/i.test(m)) return 'Der E-Mail-Dienst antwortet gerade nicht. Bitte versuch es in ein paar Minuten nochmals.';
   if (/rate limit|too many/i.test(m)) return 'Zu viele Versuche. Bitte kurz warten.';
   if (/expired|invalid.*otp|Token has expired/i.test(m)) return 'Der Code ist falsch oder abgelaufen.';
   return m || 'Etwas ist schiefgelaufen.';

@@ -1,16 +1,16 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798025017';
-import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798025017';
-import { motionOn, motionPossible, setMotion } from './holo.js?v=1798025017';
-import { rpc, signOut } from './sb.js?v=1798025017';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798025017';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798025017';
-import { setMusic, musicEnabled, duck } from './music.js?v=1798025017';
-import { iconInner } from './icons.js?v=1798025017';
-import { pushReward } from './rewardq.js?v=1798025017';
-import { walkout } from './packs.js?v=1798025017';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS } from './data.js?v=1798025017';
-import { spreadUrl, fill } from './images.js?v=1798025017';
-import { marketPanel } from './extras.js?v=1798025017';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798025389';
+import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798025389';
+import { motionOn, motionPossible, setMotion } from './holo.js?v=1798025389';
+import { rpc, signOut } from './sb.js?v=1798025389';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798025389';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798025389';
+import { setMusic, musicEnabled, duck } from './music.js?v=1798025389';
+import { iconInner } from './icons.js?v=1798025389';
+import { pushReward } from './rewardq.js?v=1798025389';
+import { walkout } from './packs.js?v=1798025389';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS } from './data.js?v=1798025389';
+import { spreadUrl, fill } from './images.js?v=1798025389';
+import { marketPanel } from './extras.js?v=1798025389';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -607,7 +607,7 @@ export function moreScreen(nav) {
       item('🎮', 'Mini-Spiele', 'Punkte und Coins verdienen', () => nav('games')),
       item('🧬', 'Sticker-Fusion', '5 Doppelte → 1 neuer', () => nav('fusion')),
       item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill')),
-      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798025017').then((m) => m.settings())),
+      item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798025389').then((m) => m.settings())),
       item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => {
         if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); }

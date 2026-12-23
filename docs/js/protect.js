@@ -4,7 +4,7 @@
 // - startet diese Seite eine Bildschirmaufnahme (getDisplayMedia, z. B. eine Browser-Erweiterung), wird sie abgelehnt
 // Ehrlich: Das Bildschirmfoto mit den Tasten am Handy meldet der Browser keiner Webseite – das lässt sich nicht verhindern.
 // Darum trägt jeder grosse Sticker die Mitgliedsnummer als Wasserzeichen; der Admin kann sie einem Konto zuordnen.
-import { toast } from './ui.js?v=1798025017';
+import { toast } from './ui.js?v=1798025389';
 
 const html = document.documentElement, cover = document.createElement('div');
 cover.className = 'shield-cover'; cover.textContent = 'Grizzlys'; cover.setAttribute('aria-hidden', 'true'); html.append(cover);
