@@ -40,7 +40,7 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
   scene.environment = studio(THREE, renderer);
   const cv = renderer.domElement; cv.className = 'gl-canvas'; host.append(cv);
   const size = () => { const w = host.clientWidth || innerWidth, hh = host.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix(); if (api.onresize) api.onresize(w, hh); };
-  let raf = 0, last = 0, alive = true, slow = 0;
+  const floor = Math.min(ratio, 1.3); let raf = 0, last = 0, alive = true, sum = 0, n = 0, before = 0, back = ratio, fixed = false;
   const api = {
     THREE, renderer, scene, camera, canvas: cv, onresize: null,
     run(step) {
@@ -49,9 +49,9 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
         const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
         if (!document.hidden) {
           step(dt, t / 1000); if (!alive) return; renderer.render(scene, camera);
-          // Zu langsam? Auflösung schrittweise senken statt ruckeln.
-          slow = dt > 0.028 ? slow + 1 : Math.max(0, slow - 0.5);
-          if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.78); slow = 0; size(); }
+          // Wirklich zu langsam (unter 25 Bilder pro Sekunde)? Dann eine Stufe weniger Auflösung, aber nie unscharf.
+          // Im Stromsparmodus zeigt das iPhone fest 30 Bilder: das ist kein Grund zum Senken. Hilft eine Stufe nicht, geht es zurück.
+          if (dt > 0) { sum += dt; if (++n >= 45) { const avg = sum / n; sum = n = 0; if (before) { if (avg > before * 0.88) { ratio = back; fixed = true; size(); } before = 0; } else if (!fixed && avg > 0.04 && ratio > floor) { before = avg; back = ratio; ratio = Math.max(floor, ratio * 0.8); size(); } } }
         }
         raf = requestAnimationFrame(loop);
       };

@@ -1,7 +1,7 @@
 // Beim ersten Öffnen nach dem Update: grosser Bildschirm mit den Neuigkeiten.
-import { h, sfx } from './ui.js?v=1798098233';
-import { ico } from './icons.js?v=1798098233';
-import { packStill } from './pack3d.js?v=1798098233';
+import { h, sfx } from './ui.js?v=1798103046';
+import { ico } from './icons.js?v=1798103046';
+import { packStill } from './pack3d.js?v=1798103046';
 const KEY = 'grz.seen.v21';
 const NEWS = [['team', 'Team gegen Team', 'Sammelt zusammen Punkte, das Siegerteam trägt die Krone', 'leader'], ['trophy', 'Wochenend-Turnier', 'Viertelfinal, Halbfinal, Final. Wer holt den Pokal?', 'tour'], ['scoreboard', 'Matchtag', 'Countdown bis zum Anpfiff und Coins für jeden Sieg', 'matchday'], ['crown', 'Titel', 'Nur für die Besten. Kaufen geht nicht', 'titles'], ['bear', 'Bär anziehen', 'Helm, Brille, Trikot, Umhang und deine Nummer', 'shop'], ['firework', 'Torjubel', 'Flammen, Laser, Nebelhorn oder ein tanzender Bär', 'shop'], ['flame', 'Serie', 'Geschenke nach 3, 7, 14 und 30 Tagen', 'home'], ['book', 'Volle Seiten', 'Jede fertige Teamseite bringt Coins', 'album'], ['gift', 'Schenken', 'Mach jemandem eine Freude aus dem Shop', 'shop'], ['image', 'Saison-Rückblick', 'Deine Zahlen als Bild zum Teilen', 'recap']];
 export function whatsNew(nav) {

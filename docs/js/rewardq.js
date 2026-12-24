@@ -1,7 +1,7 @@
 // Belohnungs-Päckli (Kalender, Pass, Wünsche): Die Sticker gehören dir schon (der Server hat sie gutgeschrieben).
 // Damit das Aufdecken nicht verloren geht, wenn man das Fenster wegklickt, liegt jedes Belohnungs-Päckli
 // hier in einer Warteschlange (pro Benutzer, auf diesem Gerät) und kann später bei «Päckli» geöffnet werden.
-import { claims } from './sb.js?v=1798098233';
+import { claims } from './sb.js?v=1798103046';
 
 const KEY = () => 'grz.rewardq.' + (claims().sub || 'anon');
 const MAX = 40;

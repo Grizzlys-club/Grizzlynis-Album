@@ -1,21 +1,21 @@
 // Grizzlys-Shop: über 160 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, modal, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798098233';
-import { rpc } from './sb.js?v=1798098233';
-import { S, apply, errText } from './store.js?v=1798098233';
-import { header } from './components.js?v=1798098233';
-import { jubel, jubelStill, pasteFx, pasteStill } from './fx2d.js?v=1798098233';
-import { EVENT_IDS, SPRUCH } from './data.js?v=1798098233';
-import { ico } from './icons.js?v=1798098233';
-import { packStill } from './pack3d.js?v=1798098233';
-import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798098233';
-import { previewTrack, previewing } from './music.js?v=1798098233';
-import { liveBg, photoUrl, PIN } from './homefx.js?v=1798098233';
-import { playIntro } from './intro.js?v=1798098233';
-import { canGL, lowPower } from './gl.js?v=1798098233';
-import { previewPack } from './audio.js?v=1798098233';
-import { avatar } from './social.js?v=1798098233';
-import { rewardDialog } from './pass.js?v=1798098233';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, modal, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798103046';
+import { rpc } from './sb.js?v=1798103046';
+import { S, apply, errText } from './store.js?v=1798103046';
+import { header } from './components.js?v=1798103046';
+import { jubel, jubelStill, pasteFx, pasteStill } from './fx2d.js?v=1798103046';
+import { EVENT_IDS, SPRUCH } from './data.js?v=1798103046';
+import { ico } from './icons.js?v=1798103046';
+import { packStill } from './pack3d.js?v=1798103046';
+import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798103046';
+import { previewTrack, previewing } from './music.js?v=1798103046';
+import { liveBg, photoUrl, PIN } from './homefx.js?v=1798103046';
+import { playIntro } from './intro.js?v=1798103046';
+import { canGL, lowPower } from './gl.js?v=1798103046';
+import { previewPack } from './audio.js?v=1798103046';
+import { avatar } from './social.js?v=1798103046';
+import { rewardDialog } from './pass.js?v=1798103046';
 
 const CATS = [['alle', 'Entdecken'], ['set', 'Sets'], ['baer', 'Bär anziehen'], ['jubel', 'Torjubel'], ['intro', 'Intros'], ['music', 'Musik'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['pastefx', 'Einklebe-Effekte'], ['arena', 'Arenen'], ['ball', 'Bälle'], ['tor', 'Tore'], ['spruch', 'Duell-Sprüche'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = { ...Object.fromEntries(CATS), helm: 'Kopf', brille: 'Brille', trikot: 'Trikot', umhang: 'Umhang', nummer: 'Rückennummer' };
@@ -25,9 +25,9 @@ const GAME = { goalie: 'Goalie', slalom: 'Slalom', puzzle: 'Spieler-Puzzle', tor
 
 export const coinChip = (nav) => h('button.chip.coin-chip', { onclick: () => nav('shop'), 'aria-label': 'Grizzlys-Shop' }, ico('coin'), h('span.chip-t', {}, ' ' + ((S.state && S.state.coins) || 0)));
 
-const CAT_SUB = { theme: 'Farben der ganzen App', homebg: 'Hintergrund der Halle', cover: 'Tisch und Rahmen deines Albums', packfx: 'So knallt es beim Aufreissen', wrap: 'Deine Päckli in 3D-Folie', frame2: 'Sieht man in der Rangliste', sound: 'Andere Klänge beim Tippen', effect: 'Spur unter deinem Finger', arena: 'Deine Halle in allen 3D-Spielen', ball: 'Dein Ball in allen 3D-Spielen', intro: 'Läuft beim Start der App', music: 'Hintergrundmusik der ganzen App', item: 'Spezial-Päckli und Glücksrad', set: 'Alles im gleichen Stil, 20 % günstiger', baer: 'Kleider für deinen Bären', jubel: 'Wenn du ein Tor schiesst', pastefx: 'Wenn du einen Sticker einklebst', tor: 'Dein Tor mit Netz', spruch: 'Kurze Sätze im Penaltyduell' };
-const LONG = { set: 'Ein Set bringt alle Teile auf einmal. Was du schon hast, bezahlst du nicht nochmals.', baer: 'Dein Bär trägt das in allen 3D-Spielen. Im Penaltyduell und im Turnier sehen es auch die anderen.', jubel: 'Läuft bei jedem Tor im Penalty, an der Torwand und im Penaltyduell. Tippe auf das Bild.', pastefx: 'Erscheint rund um den Sticker, sobald er im Album klebt. Tippe auf das Bild.', tor: 'Dieses Tor steht in allen deinen 3D-Spielen.', spruch: 'Drei Sprüche mehr zum Antippen im Live-Duell.', ball: 'Mit diesem Ball spielst du Penalty, Goalie, Slalom, Torwand, Penaltyduell und Boss-Bär. «In 3D» zeigt ihn dir.', arena: 'In dieser Halle spielst du alle 3D-Spiele. «In 3D» zeigt sie dir.', intro: 'Läuft statt des umblätternden Albums, wenn du die App öffnest. Tippe auf das Bild zum Ansehen.', music: 'Tippe auf das Bild zum Anhören. Ohne Kauf läuft gratis das Grizzlys-Theme.', effect: 'Erscheint, wo du hintippst. Tippe auf das Bild zum Ausprobieren.' };
-const COVER = { set: 'set:feuer', baer: 'helm:wikinger', jubel: 'jubel:flammen', pastefx: 'pastefx:gold', tor: 'tor:gold', spruch: 'spruch:baer', intro: 'intro:kralle', music: 'music:neon', theme: 'theme:lava', homebg: 'homebg:aurora', cover: 'cover:gold', packfx: 'packfx:galaxie', wrap: 'wrap:diamant', frame2: 'frame2:feuer', sound: 'sound:stadion', effect: 'effect:spur', arena: 'arena:neon', ball: 'ball:gold', item: 'item:spezial' };
+const CAT_SUB = { theme: 'Farben der ganzen App', homebg: 'Hintergrund der Halle', cover: 'Tisch und Rahmen deines Albums', packfx: 'So knallt es beim Aufreissen', wrap: 'Deine Päckli in 3D-Folie', frame2: 'Sieht man in der Rangliste', sound: 'Andere Klänge beim Tippen', effect: 'Spur unter deinem Finger', arena: 'Deine Halle in allen 3D-Spielen', ball: 'Dein Ball in allen 3D-Spielen', intro: 'Läuft beim Start der App', music: 'Hintergrundmusik der ganzen App', item: 'Super-Spezial-Päckli und Glücksrad', set: 'Alles im gleichen Stil, viel günstiger', baer: 'Kleider für deinen Bären', jubel: 'Wenn du ein Tor schiesst', pastefx: 'Wenn du einen Sticker einklebst', tor: 'Dein Tor mit Netz', spruch: 'Kurze Sätze im Penaltyduell' };
+const LONG = { item: 'Im Super-Spezial-Päckli sind fünf seltene Sticker: eine Legende, ein Hologramm, zwei Gold und ein Camp-Sticker.', set: 'Ein Set bringt alle Teile auf einmal. Was du schon hast, bezahlst du nicht nochmals.', baer: 'Dein Bär trägt das in allen 3D-Spielen. Im Penaltyduell und im Turnier sehen es auch die anderen.', jubel: 'Läuft bei jedem Tor im Penalty, an der Torwand und im Penaltyduell. Tippe auf das Bild.', pastefx: 'Erscheint rund um den Sticker, sobald er im Album klebt. Tippe auf das Bild.', tor: 'Dieses Tor steht in allen deinen 3D-Spielen.', spruch: 'Drei Sprüche mehr zum Antippen im Live-Duell.', ball: 'Mit diesem Ball spielst du Penalty, Goalie, Slalom, Torwand, Penaltyduell und Boss-Bär. «In 3D» zeigt ihn dir.', arena: 'In dieser Halle spielst du alle 3D-Spiele. «In 3D» zeigt sie dir.', intro: 'Läuft statt des umblätternden Albums, wenn du die App öffnest. Tippe auf das Bild zum Ansehen.', music: 'Tippe auf das Bild zum Anhören. Ohne Kauf läuft gratis das Grizzlys-Theme.', effect: 'Erscheint, wo du hintippst. Tippe auf das Bild zum Ausprobieren.' };
+const COVER = { set: 'set:feuer', baer: 'helm:wikinger', jubel: 'jubel:flammen', pastefx: 'pastefx:gold', tor: 'tor:gold', spruch: 'spruch:baer', intro: 'intro:kralle', music: 'music:neon', theme: 'theme:lava', homebg: 'homebg:aurora', cover: 'cover:gold', packfx: 'packfx:galaxie', wrap: 'wrap:diamant', frame2: 'frame2:feuer', sound: 'sound:stadion', effect: 'effect:spur', arena: 'arena:neon', ball: 'ball:gold', item: 'item:super' };
 /** Vorschau: zeigt, was man wirklich bekommt. Antippen spielt Effekte und Klänge ab. */
 function preview(it) {
   const [cat, n] = it.id.split(':'), pv = h('button.shop-pv', { 'aria-label': `Vorschau ${it.name}` });
@@ -48,8 +48,8 @@ function preview(it) {
   else if (cat === 'ball') later(pv, () => ballStill(n));
   else if (cat === 'sound') { pv.append(h('div.pv-fill.pv-eq', {}, Array.from({ length: 15 }, (_, i) => h('i', { style: { '--k': 18 + ((i * 37 + n.length * 13) % 60) } }))), h('span.shop-play', {}, 'Anhören')); pv.onclick = () => { previewPack(n); pv.classList.add('playing'); setTimeout(() => pv.classList.remove('playing'), 1800); }; }
   else if (cat === 'effect') { later(pv, () => effectStill(n)); pv.append(h('span.shop-play', {}, 'Ausprobieren')); pv.onclick = (e) => { const r = pv.getBoundingClientRect(); effectAt(n, e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2); }; }
-  else { const im = h('img', { alt: '' }); pv.append(h('div.pv-fill.pv-room', {}, n === 'rad' ? ico('wheel') : n === 'event' ? h('img.pv-ev', { alt: '', src: `events/${EVENT_IDS[(S.state.event || {}).id || 'weihnachten'][0]}.webp` }) : im)); if (n !== 'rad' && n !== 'event') packStill(n === 'spezial' ? 'special' : 'normal', 5, '').then((u) => { if (u) im.src = u; else im.replaceWith(ico('pack')); }); }
-  if (it.price && it.price < it.full) pv.append(h('span.shop-tag', {}, cat === 'set' ? '20 % GÜNSTIGER' : 'HEUTE GÜNSTIGER'));
+  else { const im = h('img', { alt: '' }); pv.append(h('div.pv-fill.pv-room', {}, n === 'rad' ? ico('wheel') : n === 'event' ? h('img.pv-ev', { alt: '', src: `events/${EVENT_IDS[(S.state.event || {}).id || 'weihnachten'][0]}.webp` }) : im)); if (n !== 'rad' && n !== 'event') packStill(n === 'spezial' || n === 'super' ? 'special' : 'normal', 5, '').then((u) => { if (u) im.src = u; else im.replaceWith(ico('pack')); }); }
+  if (it.price && it.price < it.full) pv.append(h('span.shop-tag', {}, cat === 'set' ? 'SET-PREIS' : 'HEUTE GÜNSTIGER'));
   if (it.until || it.stock !== null) pv.append(h('span.shop-tag.lim', {}, it.stock !== null ? `NOCH ${it.stock}` : 'BIS ' + new Date(it.until).toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit' })));
   return pv;
 }
@@ -73,11 +73,11 @@ export function shopScreen(nav, opts = {}) {
   function card(it) {
     const [c] = it.id.split(':'), isSet = c === 'set', multi = c === 'item', mine = isSet ? it.parts.every(has) : has(it.id), act = !isSet && c !== 'spruch' && on(it.id), rich = (S.state.coins || 0) >= it.price;
     const buyB = isSet && it.price === null ? h('small.muted.grow', {}, `Dir fehlt nur noch: ${nameOf(it.parts.find((p) => !has(p)))}`) : h('button.btn.small' + (rich ? '.gold' : '.ghost'), { disabled: !rich, onclick: guard(() => buy(it)) }, it.price < it.full ? h('s', {}, String(it.full)) : null, ico('coin'), ` ${it.price}`);
-    const tryB = ['theme', 'homebg', 'cover', 'effect', 'pastefx'].includes(c) ? h('button.btn.ghost.small', { onclick: () => tryOut(it, nav) }, 'Testen') : ['arena', 'ball', 'jubel', 'tor', ...BAER].includes(c) ? h('button.btn.ghost.small', { onclick: guard(async () => { if (!canGL() || lowPower()) return toast('Dafür braucht es 3D.'); const m = await import('./games3d.js?v=1798098233'); await m.showroom(it.id, it.name); }) }, 'In 3D') : null;
+    const tryB = ['theme', 'homebg', 'cover', 'effect', 'pastefx'].includes(c) ? h('button.btn.ghost.small', { onclick: () => tryOut(it, nav) }, 'Testen') : ['arena', 'ball', 'jubel', 'tor', ...BAER].includes(c) ? h('button.btn.ghost.small', { onclick: guard(async () => { if (!canGL() || lowPower()) return toast('Dafür braucht es 3D.'); const m = await import('./games3d.js?v=1798103046'); await m.showroom(it.id, it.name); }) }, 'In 3D') : null;
     const giftB = multi || isSet || !data.on ? null : h('button.shop-gift', { 'aria-label': `${it.name} verschenken`, title: 'Verschenken', onclick: guard(() => gift(it)) }, ico('gift'));
     const own1 = isSet ? h('button.btn.small', { onclick: guard(() => equipSet(it)) }, 'Alles einschalten') : c === 'spruch' ? h('small.muted.grow', {}, 'Im Duell mit dabei') : null, noB = act && c === 'nummer' ? h('button.btn.ghost.small', { onclick: numberBox }, `Nummer ${S.state.no || 10}`) : null;
     return h('div.panel.shop-item' + (act ? '.on' : mine ? '.has' : ''), { 'data-item': it.id }, preview(it),
-      h('div.shop-name', {}, h('div', {}, h('b', {}, it.name), h('div.small.muted', {}, isSet ? it.parts.map((p) => CAT_NAME[p.split(':')[0]]).join(', ') : CAT_NAME[c])), act ? h('span.chip.lime', {}, 'AKTIV') : mine && !multi ? h('span.chip', {}, 'DEINS') : null),
+      h('div.shop-name', {}, h('div', {}, h('b', {}, it.name), h('div.small.muted', {}, it.id === 'item:super' ? 'Legende, Holo, 2 Gold, Camp' : isSet ? it.parts.map((p) => CAT_NAME[p.split(':')[0]]).join(', ') : CAT_NAME[c])), act ? h('span.chip.lime', {}, 'AKTIV') : mine && !multi ? h('span.chip', {}, 'DEINS') : null),
       h('div.shop-act', {}, mine && !multi ? [own1 || h('button.btn.small' + (act ? '.ghost' : ''), { onclick: guard(() => equip(c, act ? '' : it.id)) }, act ? 'Ausschalten' : 'Einschalten'), noB] : [tryB, buyB]), giftB);
   }
   function list() {

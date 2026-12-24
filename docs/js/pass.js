@@ -1,12 +1,12 @@
-import { pushReward } from './rewardq.js?v=1798098233';
+import { pushReward } from './rewardq.js?v=1798103046';
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798098233';
-import { rpc } from './sb.js?v=1798098233';
-import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798098233';
-import { ico } from './icons.js?v=1798098233';
-import { header, stickerThumb, firstTip } from './components.js?v=1798098233';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798098233';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798103046';
+import { rpc } from './sb.js?v=1798103046';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798103046';
+import { ico } from './icons.js?v=1798103046';
+import { header, stickerThumb, firstTip } from './components.js?v=1798103046';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798103046';
 
 export const PLAN_INFO = {
   pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], pack3: ['📦', '3 Päckli'], gold3: ['⭐', '3 Gold-Sticker'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
@@ -107,11 +107,11 @@ export function rewardDialog(r, nav, door = false) {
   sfx('win'); buzz([40, 30, 80]);
   // Sticker sofort sicher ablegen: wer das Fenster wegklickt, findet das Päckli später unter «Päckli».
   const qid = r.cards && r.cards.length
-    ? pushReward(r.cards, door === 'shop' ? 'Event-Päckli' : door ? `Türchen ${r.rewards[0].level}` : `Pass-Stufe ${r.rewards.map((x) => x.level).join(', ')}`, (door === 'shop' ? 'shop:' + Date.now() : door ? 'door:' : 'pass:') + r.rewards.map((x) => x.level).join(','))
+    ? pushReward(r.cards, door === 'shop' ? r.rewards[0].title || 'Päckli' : door ? `Türchen ${r.rewards[0].level}` : `Pass-Stufe ${r.rewards.map((x) => x.level).join(', ')}`, (door === 'shop' ? 'shop:' + Date.now() : door ? 'door:' : 'pass:') + r.rewards.map((x) => x.level).join(','))
     : null;
   modal((box, close) => {
     box.classList.add('reward-box');
-    box.append(h('div.display', { style: { fontSize: '28px' } }, door === 'shop' ? 'EVENT-PÄCKLI!' : door ? `🎁 TÜRCHEN ${r.rewards[0].level}!` : r.rewards.length > 1 ? `🎁 ${r.rewards.length} PASS-STUFEN!` : `🎁 PASS-STUFE ${r.rewards[0].level}!`),
+    box.append(h('div.display', { style: { fontSize: '28px' } }, door === 'shop' ? `${String(r.rewards[0].title || 'Päckli').toUpperCase()}!` : door ? `🎁 TÜRCHEN ${r.rewards[0].level}!` : r.rewards.length > 1 ? `🎁 ${r.rewards.length} PASS-STUFEN!` : `🎁 PASS-STUFE ${r.rewards[0].level}!`),
       h('div.reward-list', {}, r.rewards.map((x) => h('div.reward-row', {}, h('b', {}, door === 'shop' ? 'Neu' : (door ? 'Türchen ' : 'Stufe ') + x.level), h('span', {}, x.title)))),
       h('div', { style: { display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap' } },
         qid ? h('button.btn', { onclick: () => { close(); nav('packs', { rewardQ: qid }); } }, `Päckli aufreissen (${r.cards.length}) ⚡`) : null,

@@ -1,12 +1,12 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798098233';
-import { stage3d, canvasTex } from './gl.js?v=1798098233';
-import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798098233';
-import { stickColors } from './sticks.js?v=1798098233';
-import { bear, goalCol, myLook } from './outfit.js?v=1798098233';
-import { jubel } from './fx2d.js?v=1798098233';
-import { duck } from './music.js?v=1798098233';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798103046';
+import { stage3d, canvasTex } from './gl.js?v=1798103046';
+import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798103046';
+import { stickColors } from './sticks.js?v=1798103046';
+import { bear, goalCol, myLook } from './outfit.js?v=1798103046';
+import { jubel } from './fx2d.js?v=1798103046';
+import { duck } from './music.js?v=1798103046';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
@@ -97,7 +97,7 @@ const EXTRA = {
   },
 };
 export async function hall(host, { fov = 48 } = {}) {
-  const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b', max: 1.6 }); const { THREE, scene } = st;
+  const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b', max: 2 }); const { THREE, scene } = st;
   await document.fonts.load('800 20px GrzCond').catch(() => 0);
   scene.fog = new THREE.Fog(0x0d0a0b, 20, 48); scene.environmentIntensity = 0.5; st.renderer.toneMappingExposure = 1; const A = ARENA[document.documentElement.dataset.arena]; if (A) { scene.background = new THREE.Color(A.bg); scene.fog.color.set(A.bg); }
   const tl = new THREE.TextureLoader(), wood = (n, srgb) => tl.loadAsync(`models/holz_${n}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 10); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });

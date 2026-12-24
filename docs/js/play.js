@@ -1,14 +1,14 @@
 // Gemeinsam spielen: Live-Penaltyduell, Matchtag-Tipps und Boss-Bär. Alles Wichtige rechnet der Server.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox } from './ui.js?v=1798098233';
-import { rpc } from './sb.js?v=1798098233';
-import { S, apply, errText } from './store.js?v=1798098233';
-import { header, firstTip } from './components.js?v=1798098233';
-import { SPRUCH } from './data.js?v=1798098233';
-import { titleTag } from './mitspielen.js?v=1798098233';
-import { avatar } from './social.js?v=1798098233';
-import { ico } from './icons.js?v=1798098233';
-import { canGL, lowPower } from './gl.js?v=1798098233';
-import { duck } from './music.js?v=1798098233';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox } from './ui.js?v=1798103046';
+import { rpc } from './sb.js?v=1798103046';
+import { S, apply, errText } from './store.js?v=1798103046';
+import { header, firstTip } from './components.js?v=1798103046';
+import { SPRUCH } from './data.js?v=1798103046';
+import { titleTag } from './mitspielen.js?v=1798103046';
+import { avatar } from './social.js?v=1798103046';
+import { ico } from './icons.js?v=1798103046';
+import { canGL, lowPower } from './gl.js?v=1798103046';
+import { duck } from './music.js?v=1798103046';
 
 const nf = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
 const board = (rows, val, empty) => (rows.length ? h('div.pl-rank', {}, rows.map((r, i) => h('div' + (r.me ? '.me' : ''), {}, h('b.pl-pos', {}, String(i + 1)), avatar(r.avatar, 32), h('span.ellip', {}, r.name || 'Mitglied'), h('b', {}, val(r))))) : h('div.muted.small', { style: { padding: '8px 2px' } }, empty));
@@ -52,7 +52,7 @@ async function duel(id) {
   const sayB = h('button.btn.ghost.small.sd-sayb', { onclick: () => { if (menu) { menu.remove(); menu = null; return; } menu = h('div.sd-menu', {}, have.flatMap((p) => SPRUCH[p].map((t, i) => h('button', { onclick: () => { menu.remove(); menu = null; if (Date.now() < wait) return; wait = Date.now() + 3200; bub(p + (i + 1), false); rpc('shoot_say', { p_id: id, p_key: p + (i + 1) }).catch(() => 0); } }, t)))); ov.append(menu); } }, 'Spruch');
   const ov = h('div.g3.sd', {}, host, h('div.sd-top', {}, h('div.sd-side', {}, avatar(S.state.avatar, 38), h('div', {}, h('span', {}, 'Du'), S.state.title ? h('small.sd-title.ellip', {}, S.state.title) : null, dm)), h('div.sd-score.display', {}, me, h('span', {}, ':'), op), h('div.sd-side.r', {}, h('div', {}, h('span.ellip', {}, st.op.name || 'Gegner'), st.op.title ? h('small.sd-title.ellip', {}, st.op.title) : null, dop), avatar(st.op.avatar, 38))), big, h('div.sd-say', {}, msg, sub), h('div.sd-foot', {}, clock, quit, st.bot ? null : sayB), h('div.g3-load', {}, h('div.display', {}, 'Halle wird vorbereitet'))); document.body.append(ov); const unduck = duck();
   const word = (w, good) => { big.textContent = w; big.className = 'pen-big ' + (good ? 'good' : 'bad'); void big.offsetWidth; big.classList.add('on'); };
-  const m3 = await import('./play3d.js?v=1798098233'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host, st.op.look) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
+  const m3 = await import('./play3d.js?v=1798103046'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host, st.op.look) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
   const btn = Array.from({ length: 6 }, (_, i) => h('button', { 'aria-label': ['links oben', 'Mitte oben', 'rechts oben', 'links unten', 'Mitte unten', 'rechts unten'][i], onclick: () => pick(i) })); stage.zones.append(...btn);
   const dots = (el, mine) => { const L = st.log.slice(0, shown).filter((x) => x.me === mine).slice(-5); clear(el).append(...Array.from({ length: 5 }, (_, i) => h('i' + (L[i] ? (L[i].r === 'tor' ? '.ok' : '.no2') : '')))); };
   const score = () => { const L = st.log.slice(0, shown); me.textContent = String(L.filter((x) => x.me && x.r === 'tor').length); op.textContent = String(L.filter((x) => !x.me && x.r === 'tor').length); dots(dm, true); dots(dop, false); };
@@ -141,7 +141,7 @@ export function bossScreen(nav) {
   firstTip('boss2', '👹', 'Der Boss-Bär', ['Alle zwei Wochen fordert ein neuer Boss den ganzen Verein heraus.', 'Du kannst einmal pro Tag kämpfen. Alle Treffer zählen zusammen.', 'Unterwegs gibt es vier Belohnungen für alle, die mitgekämpft haben.']);
   const fight = guard(async () => {
     if (!canGL()) return toast('Dein Gerät kann diese 3D-Szene leider nicht zeigen.'); let r; try { r = await rpc('boss_start'); } catch (e) { toast(errText(e)); return load(); }
-    let dmg; try { const m = await import('./boss3d.js?v=1798098233'); dmg = await m.boss3d(d); } catch { return toast('Der Kampf konnte nicht geladen werden. Versuch es nochmals.'); } if (dmg === null || dmg === undefined) return toast('Abgebrochen. Du kannst heute nochmals starten.');
+    let dmg; try { const m = await import('./boss3d.js?v=1798103046'); dmg = await m.boss3d(d); } catch { return toast('Der Kampf konnte nicht geladen werden. Versuch es nochmals.'); } if (dmg === null || dmg === undefined) return toast('Abgebrochen. Du kannst heute nochmals starten.');
     const best = d.best; for (let i = 0; ; i++) try { const z = await rpc('boss_finish', { p_run: r.run, p_dmg: dmg }); apply(z); const before = d; d = z.boss; render(true); done(z, before, best); return; } catch (e) { if (i >= 2) { toast(errText(e)); return load(); } await sleep(1200); }
   });
   function done(z, before, best) {

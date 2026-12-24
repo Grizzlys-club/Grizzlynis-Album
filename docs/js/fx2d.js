@@ -1,6 +1,6 @@
 // Torjubel und Einklebe-Effekte aus dem Shop. Eine Zeichenfläche über der Szene, die sich selbst wieder aufräumt.
-import { sfx, buzz } from './ui.js?v=1798098233';
-import { lowPower } from './gl.js?v=1798098233';
+import { sfx, buzz } from './ui.js?v=1798103046';
+import { lowPower } from './gl.js?v=1798103046';
 
 const R = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, ease = (k) => 1 - (1 - k) ** 3, cl = (k) => Math.max(0, Math.min(1, k));
 const glows = new Map();
@@ -63,7 +63,7 @@ function horn(x, cx, cy, s, r, a) {   // Drucklufthorn
 const DUR = { konfetti: 2.4, nebelhorn: 2.1, flammen: 1.8, laser: 2, tanz: 2, blitz: 1.4, feuerwerk: 2.6, gold: 2.4 };
 const SND = { konfetti: [['pop', 1, 0], ['crackle', 0.8, 0.05]], nebelhorn: [['nebelhorn', 1, 0]], flammen: [['fauch', 1, 0], ['fauch', 0.7, 0.18]], laser: [['laserhit', 0.8, 0], ['laserhit', 0.6, 0.5], ['laserhit', 0.6, 1]], tanz: [['tanz', 0.9, 0]], blitz: [['donner', 1, 0], ['donner', 0.6, 0.5]], feuerwerk: [['rakete', 0.7, 0], ['schlag', 0.5, 0.25], ['schlag', 0.5, 0.7], ['schlag', 0.5, 1.25]], gold: [['muenze', 1, 0], ['shine', 0.8, 0.15], ['muenze', 0.8, 0.5], ['muenze', 0.7, 0.9]] };
 function run(host, draw, T, cls, W, H, half) {
-  const cv = document.createElement('canvas'), dpr = Math.min(half ? 1.25 : 2, devicePixelRatio || 1) * (lowPower() ? 0.7 : 1); cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, H * dpr); cv.className = cls; host.append(cv); const x = cv.getContext('2d'); let t0 = 0, raf = 0;
+  const cv = document.createElement('canvas'), dpr = Math.min(half ? 1.6 : 2, devicePixelRatio || 1) * (lowPower() ? 0.7 : 1); cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, H * dpr); cv.className = cls; host.append(cv); const x = cv.getContext('2d'); let t0 = 0, raf = 0;
   raf = requestAnimationFrame(function f(now) { if (!t0) t0 = now; const t = (now - t0) / 1000; if (t > T || !cv.isConnected) { cv.remove(); return; } raf = requestAnimationFrame(f); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, H); draw(x, t); });
   return () => { cancelAnimationFrame(raf); cv.remove(); };
 }
