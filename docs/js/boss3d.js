@@ -1,12 +1,12 @@
 // Boss-Bär: 45 Sekunden Kampf in der Halle. Schwachpunkte treffen, Würfe abwehren, Superschuss laden, zum Schluss die Wut-Phase.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798058852';
-import { model, pose, begin, rnd } from './games3d.js?v=1798058852';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798070563';
+import { model, pose, begin, rnd } from './games3d.js?v=1798070563';
 
 export const BOSS_COL = [['#bfe9ff', '#5fd0ff'], ['#ff3a10', '#ffb347'], ['#6b2bd1', '#c79bff'], ['#e0a21b', '#fff0a8'], ['#19d38a', '#ff4fd0'], ['#2457ff', '#ffe14d'], ['#6fae1c', '#d6ff5a'], ['#8f0d16', '#ffcc4d']];
 const DUR = 45, MAX = 4000, nf = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
 
 /** Rüstung: Schulterplatten mit Zacken, Krallen, Zähne, Hörner oder Krone – je nach Boss */
-function dress(THREE, g, look, col, glow) {
+export function dress(THREE, g, look, col, glow) {
   const plate = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).lerp(new THREE.Color('#0b0b0f'), look === 0 ? 0.1 : 0.45), metalness: 0.75, roughness: 0.32 }), sharp = new THREE.MeshStandardMaterial({ color: look === 0 ? '#e6f8ff' : look === 3 || look === 7 ? '#ffc84a' : '#ece6d8', metalness: look === 3 || look === 7 ? 1 : 0.15, roughness: 0.25, emissive: glow, emissiveIntensity: look === 0 || look === 2 || look === 4 ? 0.35 : 0.06 });
   const cone = (r, l, sides = 6) => { const c = new THREE.ConeGeometry(r, l, sides); c.translate(0, l / 2, 0); return c; }, spike = cone(0.085, 0.42), claw = cone(0.038, 0.2, 7), fang = cone(0.04, 0.17, 8), put = (p, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; p.add(o); return o; };
   const cap = new THREE.SphereGeometry(0.36, 22, 12, 0, 6.3, 0, 1.45);

@@ -1,16 +1,16 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798058852';
-import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798058852';
-import { motionOn, motionPossible, setMotion } from './holo.js?v=1798058852';
-import { rpc, signOut } from './sb.js?v=1798058852';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798058852';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798058852';
-import { setMusic, musicEnabled, duck } from './music.js?v=1798058852';
-import { iconInner } from './icons.js?v=1798058852';
-import { pushReward } from './rewardq.js?v=1798058852';
-import { walkout } from './packs.js?v=1798058852';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS, GOLDV_IDS, isGoldV } from './data.js?v=1798058852';
-import { spreadUrl, fill } from './images.js?v=1798058852';
-import { marketPanel } from './extras.js?v=1798058852';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798070563';
+import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798070563';
+import { motionOn, motionPossible, setMotion } from './holo.js?v=1798070563';
+import { rpc, signOut } from './sb.js?v=1798070563';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798070563';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798070563';
+import { setMusic, musicEnabled, duck } from './music.js?v=1798070563';
+import { iconInner } from './icons.js?v=1798070563';
+import { pushReward } from './rewardq.js?v=1798070563';
+import { walkout } from './packs.js?v=1798070563';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS, GOLDV_IDS, isGoldV } from './data.js?v=1798070563';
+import { spreadUrl, fill } from './images.js?v=1798070563';
+import { marketPanel } from './extras.js?v=1798070563';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -498,7 +498,7 @@ export function leaderScreen(nav) {
       h('div.display', { style: { fontSize: '28px', width: '46px', color: i < 3 ? 'var(--gold)' : '#fff' } }, String(i + 1)),
       h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), h('div.small.muted', {}, r.team || '')),
       r.specials ? h('span.chip', {}, '★ ' + r.specials) : null,
-      h('div.display.num', { style: { fontSize: '26px' } }, `${r.pasted}/${TOTAL}`)))));
+      h('div.display.num', { style: { fontSize: '26px' } }, `${r.pasted}/${FIELD_TOTAL}`)))));
   }).catch((e) => toast(errText(e)));
   return root;
 }
@@ -547,7 +547,7 @@ export function certScreen(nav) {
         h('div.display', { style: { fontSize: '54px', color: '#b83d00', margin: '8px 0' } }, 'Sammler-Urkunde'),
         h('div', {}, 'Das Grizzlys-Stickeralbum 2026/27 von'),
         h('div.display', { style: { fontSize: '40px', margin: '10px 0' } }, name),
-        h('div', { style: { fontSize: '18px' } }, `${fieldCount()} von ${FIELD_TOTAL} Feldern gefüllt (${pct}%)`),
+        h('div', { style: { fontSize: '18px' } }, `${fieldCount()} von ${FIELD_TOTAL} Stickern eingeklebt (${pct}%)`),
         h('div', { style: { marginTop: '6px' } }, `Level ${level()} · ${levelTitle()} · ${BONUS_IDS.filter(isPasted).length} Spezial-Sticker`),
         h('div', { style: { marginTop: '22px', fontSize: '12px' } }, new Date().toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }), ' · Hopp Grizzlys!'))));
   return root;
@@ -597,7 +597,7 @@ export function moreScreen(nav) {
     group('Erfolge', item('🎖️', 'Grizzly-Pass', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0 ? 'Ein Wunsch-Sticker wartet auf dich!' : 'Jede Stufe bringt eine Belohnung', () => nav('pass')), item('🏆', 'Challenges', 'Aufgaben mit Belohnung', () => nav('challenges')), item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')), item('≡', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')), item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert'))),
     group('Spielen', item('🎮', 'Mini-Spiele', 'Punkte und Coins verdienen', () => nav('games')), item('🥅', 'Penaltyduell', 'Live gegen andere Mitglieder', () => nav('shootout')), item('👹', 'Boss-Bär', 'Der ganze Verein gegen einen Boss', () => nav('boss')), item('📊', 'Matchtag-Tipps', S.state.tipsOpen ? `${S.state.tipsOpen} offen zum Tippen` : 'Resultate tippen, Coins gewinnen', () => nav('tips')), item('❓', 'Quiz', '+1 Päckli am Tag', () => nav('quiz')), item('⚔️', 'Quiz-Duell', 'Fordere jemanden heraus', () => nav('duel')), item('🎡', 'Glücksrad', '1× am Tag gratis', () => nav('wheel')), item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill'))),
     group('Tauschen und kaufen', item('⇄', 'Tauschen', 'Sticker gegen Sticker', () => nav('trade')), item('🪙', 'Marktplatz', 'Doppelte verkaufen, mitbieten', () => nav('market')), item('💰', 'Coins verdienen', 'Tagesaufgaben und alle Wege zu Coins', () => nav('earn')), item('🛍️', 'Shop', 'Designs, Effekte und Klänge', () => nav('shop')), item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog)),
-    group('Konto', item('✏️', 'Name und Team ändern', 'Der Admin gibt die Änderung frei', profileDialog), item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798058852').then((m) => m.settings())),
+    group('Konto', item('✏️', 'Name und Team ändern', 'Der Admin gibt die Änderung frei', profileDialog), item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798070563').then((m) => m.settings())),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => { if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); } }),
       p.is_admin ? item('🧑‍✈️', 'Admin', 'Zugänge, Shop, Coins, Bilder', () => nav('admin')) : null)));
   return root;

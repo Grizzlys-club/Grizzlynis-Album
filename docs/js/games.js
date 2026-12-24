@@ -1,12 +1,12 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798058852';
-import { rpc } from './sb.js?v=1798058852';
-import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798058852';
-import { header, stickerThumb, firstTip } from './components.js?v=1798058852';
-import { stickPicker } from './sticks.js?v=1798058852';
-import { canGL, lowPower } from './gl.js?v=1798058852';
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798058852';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798070563';
+import { rpc } from './sb.js?v=1798070563';
+import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798070563';
+import { header, stickerThumb, firstTip } from './components.js?v=1798070563';
+import { stickPicker } from './sticks.js?v=1798070563';
+import { canGL, lowPower } from './gl.js?v=1798070563';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798070563';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -40,7 +40,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798058852');
+    const m = await import('./games3d.js?v=1798070563');
     return m[name]();
   }
   async function penaltyStart() {
@@ -85,7 +85,7 @@ export function gamesScreen(nav) {
         three ? C('goalie', '🧤', 'Goalie-Training', 'Halte 20 Schüsse, die immer schneller kommen.', () => play3d('goalie3d'), 'Punkte') : null,
         three ? C('slalom', '🏃', 'Slalom-Lauf', 'Mit dem Ball durch die Hütchen, Münzen sammeln.', () => play3d('slalom3d'), 'Punkte') : null,
         three ? C('torwand', '🥅', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
-        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798058852').then((m) => m.puzzle()), 'Punkte')),
+        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798070563').then((m) => m.puzzle()), 'Punkte')),
       h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
       h('div.games-grid', {},
         card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),
@@ -310,9 +310,10 @@ function guess(back) {
       lock = false; msg.textContent = '';
       top.lastChild.textContent = `Frage ${round + 1} von 5 · ${right} richtig`;
       const id = rounds[round], name = meta(id).caption;
-      const others = shuffle([...new Set(players.filter((x) => x !== id).map((x) => meta(x).caption))].filter((c) => c !== name)).slice(0, 3);
+      // Etwas kniffliger: zwei der falschen Namen kommen aus dem gleichen Team
+      const names = (L) => shuffle([...new Set(L.map((x) => meta(x).caption))].filter((c) => c !== name)), sec = (sectionOf(id) || {}).id, near = names(players.filter((x) => x !== id && (sectionOf(x) || {}).id === sec)).slice(0, 2), others = [...near, ...names(players).filter((c) => !near.includes(c))].slice(0, 3);
       const card = h('div.guess-card.blur', {}, stickerThumb(id, { forceShow: true, number: false }));
-      card.style.setProperty('--b', '7px'); setTimeout(() => card.style.setProperty('--b', '2.2px'), 60);
+      card.style.setProperty('--b', '9px'); setTimeout(() => card.style.setProperty('--b', '3px'), 60);
       clear(stage).append(card);
       clear(opts).append(...shuffle([name, ...others]).map((c) => h('button.btn', { onclick: (e) => answer(e.currentTarget, c === name, card) }, c)));
     }

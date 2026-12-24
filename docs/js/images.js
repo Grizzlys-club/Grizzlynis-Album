@@ -1,8 +1,8 @@
 // Laedt Bilder nur ueber die angemeldete Sitzung aus dem privaten Speicher.
 // Es gibt keine oeffentlichen Bild-Adressen: jedes Bild wird als Blob geholt und nur im Speicher gehalten.
-import { downloadImage } from './sb.js?v=1798058852';
-import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798058852';
-import { drawCard, drawCamp } from './cards.js?v=1798058852';
+import { downloadImage } from './sb.js?v=1798070563';
+import { eventNo, BONUS_IDS, HOLO_BASE, SECTIONS, sectionOf, EVENT_PLAYERS, EVENT_IDS, EVENT_TITLES, CAMP_IDS, ALBUM_IDS, GOLDV, GOLD_FREE, TEAM_PHOTO_SRC, dispNo } from './data.js?v=1798070563';
+import { drawCard, drawCamp } from './cards.js?v=1798070563';
 
 const blobs = new Map();   // Adresse -> Blob: zum Zeichnen bekommt jeder Sticker ein eigenes, frisches Bild
 const urlFor = (b) => { const u = URL.createObjectURL(b); blobs.set(u, b); return u; };

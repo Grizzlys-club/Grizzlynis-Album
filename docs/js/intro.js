@@ -3,14 +3,20 @@
 // 2) Das Album fliegt aus der Tiefe heran, leuchtet golden, zittert, Licht dringt aus den Kanten.
 // 3) Der Deckel springt auf, Lichtstrahlen explodieren, die echten Albumseiten flattern im Sturm.
 // 4) Titel mit Glanz, dann zieht ein Lichtwirbel einen ins Buch und aus dem Weiss erscheint die Startseite.
-import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798058852';
-import { spreadUrl, fill } from './images.js?v=1798058852';
-import { playIntroScore } from './audio.js?v=1798058852';
-import { duck } from './music.js?v=1798058852';
+import { h, buzz, sleep, soundEnabled } from './ui.js?v=1798070563';
+import { spreadUrl, fill } from './images.js?v=1798070563';
+import { playIntroScore } from './audio.js?v=1798070563';
+import { duck } from './music.js?v=1798070563';
 
 const PAGES = 6;
 
-export function playIntro() {
+/** Startet das gekaufte Intro aus dem Shop oder, wenn keines eingeschaltet ist oder es nicht geht, das Album-Intro */
+export async function playIntro(force) {
+  const id = force || document.documentElement.dataset.intro || '';
+  if (id) { try { const m = await import('./intros.js?v=1798070563'); if (await m.playShopIntro(id)) return; } catch { /* dann das normale */ } if (force) return; }
+  return albumIntro();
+}
+function albumIntro() {
   return new Promise((resolve) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canvas = h('canvas.i-fx');

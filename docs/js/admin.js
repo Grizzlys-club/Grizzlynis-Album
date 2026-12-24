@@ -1,15 +1,15 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798058852';
-import { rpc, uploadImage, listImages } from './sb.js?v=1798058852';
-import { errText } from './store.js?v=1798058852';
-import { header } from './components.js?v=1798058852';
-import { clearImages } from './images.js?v=1798058852';
-import { statsPanel, eventsPanel } from './social.js?v=1798058852';
-import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798058852';
-import { ico } from './icons.js?v=1798058852';
-import { giftsPanel, overviewPanel } from './admingifts.js?v=1798058852';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798070563';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798070563';
+import { errText } from './store.js?v=1798070563';
+import { header } from './components.js?v=1798070563';
+import { clearImages } from './images.js?v=1798070563';
+import { statsPanel, eventsPanel } from './social.js?v=1798070563';
+import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798070563';
+import { ico } from './icons.js?v=1798070563';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798070563';
 
-const P2 = { play: (b) => import('./admin3.js?v=1798058852').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
+const P2 = { play: (b) => import('./admin3.js?v=1798070563').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
 
@@ -179,12 +179,12 @@ export function adminScreen(nav) {
       h('div.panel', { style: { padding: '16px' } },
         h('div.label', {}, 'Stickerbilder hochladen'),
         h('p.muted', {}, 'Klick auf «Ordner auswählen» und wähle auf deinem Mac den Ordner «Grizzlys Album Bilder» (im Ordner «Apps Xcode/GrizzlysAlbum»). Alle 170 Bilder werden automatisch richtig einsortiert. Sie landen nur im privaten Speicher und sind nur für freigegebene Konten sichtbar.'),
-        h('p.muted.small', {}, 'Für U18, Herren und das Vereinsfoto in den Event-Stickern: «Ordner auswählen» und den Ordner «_upload_rc3» nehmen.'),
+        h('p.muted.small', {}, 'Für U18, Herren und das Vereinsfoto in den Event-Stickern: «Ordner auswählen» und den Ordner «_upload_rc3» nehmen. Für die Clubfotos auf der Startseite: den Ordner «_upload_start» nehmen.'),
         pick, pick2, input, folder, h('div', { style: { marginTop: '10px' } }, status), log));
     try {
       const [a, b, c] = await Promise.all([listImages('stickers/'), listImages('spreads/'), listImages('specials/')]);
-      const d = await listImages('rc3/').catch(() => []);
-      status.textContent = `Im Speicher: ${a.length} Sticker, ${b.length} Albumseiten, ${c.length} Spezialbilder (Soll: 150, 16, 4) und ${d.length} Bilder für U18, Herren und das Vereinsfoto (Soll: 44).`;
+      const d = await listImages('rc3/').catch(() => []), st = await listImages('start/').catch(() => []);
+      status.textContent = `Im Speicher: ${a.length} Sticker, ${b.length} Albumseiten, ${c.length} Spezialbilder (Soll: 150, 16, 4) und ${d.length} Bilder für U18, Herren und das Vereinsfoto (Soll: 44), ${st.length} Clubfotos für die Startseite (Soll: 11).`;
     } catch (e) { status.textContent = errText(e); }
     const upload = async (files) => {
       let ok = 0, skip = 0, fail = 0;
@@ -192,8 +192,10 @@ export function adminScreen(nav) {
       for (const f of files) {
         const n = f.name.toLowerCase();
         let path = null;
+        const inStart = /(^|\/)(_upload_)?start\//.test(f.webkitRelativePath || '');   // Clubfotos für die Startseite
         const inRc3 = /(^|\/)(_upload_)?rc3\//.test(f.webkitRelativePath || '');   // Porträts U18/Herren und Vereinsfoto
-        if (inRc3) { if (/^(\d{3}|club)\.jpe?g$/.test(n)) path = 'rc3/' + n.replace('.jpeg', '.jpg'); }
+        if (inStart) { if (/^\d{2}\.jpe?g$/.test(n) && !n.startsWith('02')) path = 'start/' + n.replace('.jpeg', '.jpg'); }
+        else if (inRc3) { if (/^(\d{3}|club)\.jpe?g$/.test(n)) path = 'rc3/' + n.replace('.jpeg', '.jpg'); }
         else if (/^\d{3}\.jpe?g$/.test(n)) path = 'stickers/' + n.replace('.jpeg', '.jpg');
         else if (/^(spread\d+|cover|back|hall)\.jpe?g$/.test(n)) path = 'spreads/' + n.replace('.jpeg', '.jpg');
         if (!path) { skip++; continue; }

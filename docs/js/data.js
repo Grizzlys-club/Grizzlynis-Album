@@ -166,8 +166,8 @@ export const CHALLENGES = [
   { id: 'team-complete', title: 'Ein Team komplett', detail: 'Fülle eine Teamseite ganz aus.', reward: 150 },
   { id: 'streak-7', title: '7 Tage in Folge', detail: 'Öffne die App 7 Tage hintereinander.', reward: 150 },
   { id: 'dream-team', title: 'Traumteam komplett', detail: 'Stelle alle 6 Positionen auf.', reward: 50 },
-  { id: 'half', title: 'Halbes Album', detail: `${Math.ceil(TOTAL / 2)} Sticker eingeklebt.`, reward: 300 },
-  { id: 'complete', title: 'Album komplett', detail: `Alle ${TOTAL} Sticker eingeklebt.`, reward: 1000 },
+  { id: 'half', title: 'Halbes Album', detail: `${Math.ceil(TOTAL / 2)} Team-Sticker eingeklebt.`, reward: 300 },
+  { id: 'complete', title: 'Alle Teams komplett', detail: `Alle ${TOTAL} Team-Sticker eingeklebt.`, reward: 1000 },
   ...SECTIONS.map((s, i) => ({
     id: 'badge-' + s.id, title: 'Abzeichen ' + s.title, badge: true,
     detail: `Alle ${secIds(i).length} Sticker eingeklebt.`, reward: 50,
@@ -213,8 +213,8 @@ export function fxOf(id) {
 /** Sondersticker-Seiten haben eigene Hintergruende (keine gedruckte Seite). */
 export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' || String(kind).startsWith('ev:') || String(kind).startsWith('team:');
 
-/** Alle Felder, die man ohne Überkleben füllen kann (ohne Holo-/Gold-Overlays) + die 12 freien Felder der Gold-Seite. */
+/** Alle Sticker, die zu den 100 % zählen: Teams, Camp, Legenden, Gold, Hologramme und alle Event-Sticker + die 12 freien Felder der Gold-Seite. */
 // Raphael Moor (1 von 2000) ist ein Bonus-Feld und zählt nicht, damit 100 % für alle erreichbar sind.
-export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isHolo(id) && !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE && !ALL_EVENT_IDS.includes(id));
+export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE);
 
 export const FIELD_TOTAL = FIELD_IDS.length + GOLD_FREE.length;

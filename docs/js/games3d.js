@@ -1,10 +1,10 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798058852';
-import { stage3d, canvasTex } from './gl.js?v=1798058852';
-import { BALL_COL } from './looks.js?v=1798058852';
-import { stickColors } from './sticks.js?v=1798058852';
-import { duck } from './music.js?v=1798058852';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798070563';
+import { stage3d, canvasTex } from './gl.js?v=1798070563';
+import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798070563';
+import { stickColors } from './sticks.js?v=1798070563';
+import { duck } from './music.js?v=1798070563';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
@@ -29,7 +29,24 @@ export async function model(THREE, name, recolor) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(R, 3, true)); g.setIndex(new THREE.BufferAttribute(X, 1));
     const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: m.r, metalness: m.m, envMapIntensity: name === 'stock' ? 1 : 0.55, side: name === 'stock' ? THREE.DoubleSide : THREE.FrontSide })); me.castShadow = true; root.parts[m.g].add(me);
   }
+  const tr = name === 'ball' && BALL_TRAIL[document.documentElement.dataset.ball]; if (tr) trail(THREE, root, tr);
   return root;
+}
+/** Leuchtspur hinter dem Ball: läuft von selbst mit, sobald der Ball in einer Szene ist */
+function trail(THREE, ball, [c1, c2]) {
+  const N = 26, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.3, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(cv), a = new THREE.Color(c1), b = new THREE.Color(c2), S = Array.from({ length: N }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: a.clone().lerp(b, i / N), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); return s; }), P = new THREE.Vector3(); let on = null, k = 0; const me = Object.values(ball.parts)[0].children[0]; if (!me) return;
+  // Weg der letzten halben Sekunde merken und die Lichtpunkte gleichmässig darauf verteilen, unabhängig von der Bildrate
+  const H = []; me.onBeforeRender = (r, scene) => { const now = performance.now(); ball.getWorldPosition(P); if (on !== scene) { on = scene; H.length = 0; for (const s of S) scene.add(s); } if (H.length && H[0].t === now) return; if (H.length && P.distanceTo(H[0].p) > 3.5) H.length = 0; H.unshift({ t: now, p: P.clone() }); while (H.length > 2 && now - H[H.length - 2].t > 460) H.pop(); const d = H.length > 1 ? H[0].p.distanceTo(H[1].p) / Math.max(8, H[0].t - H[1].t) * 1000 : 0; k += (Math.min(1, d / 3) - k) * 0.25; const R0 = ball.scale.x * 3.1; let j = 0; S.forEach((s, i) => { const q = i / N, t = now - q * 430; while (j < H.length - 2 && H[j + 1].t > t) j++; const a0 = H[j], b0 = H[j + 1] || a0, f = a0.t === b0.t ? 0 : Math.max(0, Math.min(1, (a0.t - t) / (a0.t - b0.t))); s.position.lerpVectors(a0.p, b0.p, f); s.scale.setScalar(R0 * (1 - q * 0.8)); s.material.opacity = (0.04 + 0.25 * k) * (1 - q); }); };
+}
+/** Ansicht aus dem Shop: Arena mit springendem Ball, zum Anschauen vor dem Kauf */
+export async function showroom(id, label) {
+  setTrial(id); let quit; const gone = new Promise((ok) => { quit = ok; }), f = frame(label, () => quit()); let st;
+  try { st = await hall(f.host); const { THREE, scene, camera } = st, [b, goal, g] = await Promise.all([model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'goalie')]), ball = id.startsWith('ball:'); goal.scale.setScalar(1.25); goal.position.z = -0.6; g.scale.setScalar(0.72); g.position.set(0, 0, 0.1); b.scale.setScalar(ball ? 0.3 : 0.19); scene.add(goal, g, b); f.sub.textContent = ball ? 'So sieht dein Ball in allen 3D-Spielen aus' : 'So sieht deine Halle in allen 3D-Spielen aus'; await st.warm(); f.ready(); let t0 = 0;
+    st.run((dt, t) => { if (!t0) t0 = t; const e = t - t0, n = camera.aspect < 0.9 ? 1.5 : 1; st.crowd(t, dt); st.fx(dt); if (e % 4 < dt) st.cheer(0.8); pose(g, t); b.position.set(Math.sin(e * 1.9) * (ball ? 1.9 : 2.3), 0.3 + Math.abs(Math.sin(e * 3.1)) * 1.7, (ball ? 3.4 : 2.6) + Math.cos(e * 1.9) * 1.1); b.rotation.x += dt * 7; b.rotation.y += dt * 3; const a = Math.sin(e * 0.32) * 0.55, d = (ball ? 9 : 10.5) * n; camera.position.set(Math.sin(a) * d, (ball ? 2.1 : 2.8) + Math.sin(e * 0.4) * 0.4, Math.cos(a) * d); camera.lookAt(0, ball ? 1.1 : 2, 0.5); });
+    await gone;
+  } catch (e) { console.warn(e); toast('3D geht auf diesem Gerät leider nicht.'); }
+  setTrial(null); f.close(); if (st) setTimeout(() => st.dispose(), 280);
 }
 
 // ---------------------------------------------------------------- Halle
@@ -49,7 +66,26 @@ const ARENA = {
   eis: { bg: '#0a1a26', floor: 0xcdefff, sun: 0xeafaff, sunK: 1.05, hemi: 0x6fb8dd, crowd: ['#9fdcf5', '#ffffff', '#2c6b8f', '#dff6ff'], edge: '#59c8ff' },
   lava: { bg: '#1c0502', floor: 0x9a4a32, sun: 0xffb27a, sunK: 1.25, hemi: 0x8a1c06, crowd: ['#ff4a12', '#2b0803', '#ffb347', '#8a1c06'], edge: '#ff3a00' },
   neon: { bg: '#0a0216', floor: 0x7a5ab8, sun: 0xf0c8ff, sunK: 1.0, hemi: 0x5a18a0, crowd: ['#ff2bd6', '#29f0ff', '#2a1050', '#c7f254'], edge: '#ff2bd6' },
+  dschungel: { bg: '#04120a', floor: 0xb7a26a, sun: 0xe6ffc8, sunK: 1.1, hemi: 0x2f7a3a, crowd: ['#2f8f4a', '#ffcc4d', '#14401f', '#ff8a1f'], edge: '#5dff7a', extra: 'dschungel' },
+  playoff: { bg: '#0a0406', floor: 0xffd2a8, sun: 0xfff0dc, sunK: 1.25, hemi: 0x5a2410, crowd: ['#ff6b00', '#ffffff', '#ff6b00', '#111114'], edge: '#ff6b00', extra: 'playoff' },
+  weltall: { bg: '#02020a', floor: 0x6f7fc4, sun: 0xdfe6ff, sunK: 1.05, hemi: 0x3a2f8a, crowd: ['#7a5cff', '#6fe8ff', '#1a1640', '#ff7be0'], edge: '#7a5cff', extra: 'weltall' },
   gold: { bg: '#120c02', floor: 0xffd98a, sun: 0xfff0c0, sunK: 1.2, hemi: 0x7a5410, crowd: ['#ffcc4d', '#ffffff', '#5d3f02', '#ff6b00'], edge: '#ffcc4d' },
+};
+// Besondere Kulissen der neuen Arenen
+const EXTRA = {
+  weltall(THREE, scene) {
+    const N = 700, p = new Float32Array(N * 3), c = new Float32Array(N * 3), q = new THREE.Color(); for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, u = Math.random() * 0.95 + 0.02, r = 46, s = Math.sqrt(1 - u * u); p.set([Math.cos(a) * s * r, u * r, Math.sin(a) * s * r], i * 3); q.set(['#ffffff', '#cfd8ff', '#ffd9a8', '#c9a8ff'][i % 4]); c.set([q.r, q.g, q.b], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.24, vertexColors: true, fog: false })));
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); for (let y = 0; y < 128; y++) { x.fillStyle = `hsl(${22 + Math.sin(y * 0.17) * 14},${70 + Math.sin(y * 0.4) * 14}%,${46 + Math.sin(y * 0.29) * 13}%)`; x.fillRect(0, y, 256, 1); } const pl = new THREE.Mesh(new THREE.SphereGeometry(5.4, 40, 28), new THREE.MeshBasicMaterial({ map: canvasTex(THREE, cv), fog: false })); pl.position.set(-13, 15, -30); pl.rotation.z = 0.4; const ring = new THREE.Mesh(new THREE.RingGeometry(7, 10.4, 64), new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0.5, side: THREE.DoubleSide, fog: false })); ring.position.copy(pl.position); ring.rotation.set(1.2, 0.35, 0); scene.add(pl, ring); return (t) => { pl.rotation.y = t * 0.06; };
+  },
+  dschungel(THREE, scene) {
+    const leaf = new THREE.ConeGeometry(0.55, 2.7, 4); leaf.translate(0, 1.35, 0); const L = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ color: 0x2f9a48, roughness: 0.8, flatShading: true }), 154), D = new THREE.Object3D(); let i = 0; for (let k = 0; k < 22; k++) { const s = k < 12 ? [(k - 5.5) * 1.75, 3.4 + (k % 3) * 0.5, -9.1] : [(k % 2 ? 1 : -1) * 11.6, 3 + (k % 3) * 0.5, -5 + (k - 12) * 1.7]; for (let j = 0; j < 7; j++) { D.position.set(...s); D.rotation.set(0.95 + (j % 2) * 0.35, 0, 0); D.rotation.order = 'YXZ'; D.rotation.y = j / 7 * 6.283 + k; D.scale.setScalar(0.85 + (k % 4) * 0.13); D.updateMatrix(); L.setMatrixAt(i, D.matrix); L.setColorAt(i++, new THREE.Color().setHSL(0.31 + (k % 5) * 0.018, 0.55, 0.3 + (j % 3) * 0.06)); } const st = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 4, 7), new THREE.MeshStandardMaterial({ color: 0x5a3d20, roughness: 0.9 })); st.position.set(s[0], s[1] - 2, s[2]); scene.add(st); } L.frustumCulled = false; scene.add(L);
+    const F = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 5), new THREE.MeshBasicMaterial({ color: 0xe6ff7a }), 46), P = Array.from({ length: 46 }, () => [Math.random() * 16 - 8, 0.8 + Math.random() * 4, Math.random() * 12 - 4, Math.random() * 6]); F.frustumCulled = false; scene.add(F); return (t) => { P.forEach((p, k) => { D.position.set(p[0] + Math.sin(t * 0.5 + p[3]) * 0.8, p[1] + Math.sin(t * 0.9 + p[3] * 2) * 0.4, p[2]); D.rotation.set(0, 0, 0); D.scale.setScalar(0.5 + 0.5 * Math.sin(t * 2.2 + p[3] * 3)); D.updateMatrix(); F.setMatrixAt(k, D.matrix); }); F.instanceMatrix.needsUpdate = true; };
+  },
+  playoff(THREE, scene) {
+    const g = new THREE.CylinderGeometry(0.05, 0.95, 12, 18, 1, true); g.translate(0, -6, 0); const L = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0xff6b00, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set((i - 2.5) * 3, 8.4, -2.5); scene.add(m); return m; });
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 160; const x = cv.getContext('2d'); x.fillStyle = '#0c0c0f'; x.fillRect(0, 0, 1024, 160); x.fillStyle = '#ff6b00'; x.font = '800 128px GrzCond, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PLAYOFF-FINAL', 512, 86, 980); const b = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.5), new THREE.MeshBasicMaterial({ map: canvasTex(THREE, cv), fog: false })); b.position.set(0, 5.1, -8.4); scene.add(b); return (t) => L.forEach((m, i) => { m.rotation.set(Math.sin(t * 0.55 + i * 1.3) * 0.35 - 0.25, 0, Math.cos(t * 0.45 + i * 1.9) * 0.5); });
+  },
 };
 export async function hall(host, { fov = 48 } = {}) {
   const st = await stage3d(host, { fov, alpha: false, bg: '#0d0a0b', max: 1.6 }); const { THREE, scene } = st;
@@ -76,9 +112,10 @@ export async function hall(host, { fov = 48 } = {}) {
   const sun = new THREE.SpotLight(0xfff4e4, 420, 40, 0.62, 0.7, 1.6); sun.position.set(-4, 11, 9); sun.target.position.set(0, 0, 0.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005; sun.shadow.radius = 4; scene.add(sun, sun.target);
   if (A) { floor.material.color.set(A.floor); sun.color.set(A.sun); sun.intensity *= A.sunK; scene.children.forEach((o) => { if (o.isHemisphereLight) { o.color.set(A.hemi).lerp(new THREE.Color('#ffffff'), 0.45); o.intensity = 0.8; } }); const em = new THREE.MeshBasicMaterial({ color: A.edge }); for (const [w, x, z, r] of [[17, 0, -3.55, 0], [38, -8.55, 15.2, Math.PI / 2], [38, 8.55, 15.2, Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.1), em); m.position.set(x, 0.79, z); m.rotation.y = r; scene.add(m); } }
   const lamp = new THREE.MeshBasicMaterial({ color: 0xfff6e2 }); for (let i = 0; i < 3; i++) for (const x of [-5, 0, 5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.5), lamp); m.position.set(x, 8.2, -2 + i * 8); scene.add(m); }
+  const anim = A && A.extra ? EXTRA[A.extra](THREE, scene) : null;
   let cheer = 0;
   st.cheer = (v) => { cheer = Math.max(cheer, v); };
-  st.crowd = (t, dt) => { cheer = Math.max(0, cheer - dt * 0.45); U.uC.value = cheer; U.uT.value += dt * (1 + cheer * 2); };
+  st.crowd = (t, dt) => { cheer = Math.max(0, cheer - dt * 0.45); U.uC.value = cheer; U.uT.value += dt * (1 + cheer * 2); if (anim) anim(U.uT.value); };
   // Netz-/Funkenpartikel
   const pn = 70, parts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), pn), P = Array.from({ length: pn }, () => ({ l: 0, p: new THREE.Vector3(), v: new THREE.Vector3() })); parts.frustumCulled = false; scene.add(parts); let pi = 0;
   st.pop = (pos, n, col = '#ffcc4d', pow = 4) => { live = true; for (let i = 0; i < n; i++) { const q = P[pi]; parts.setColorAt(pi, new THREE.Color(i % 3 ? col : '#ffffff')); pi = (pi + 1) % pn; q.l = 0.6 + Math.random() * 0.5; q.p.copy(pos); q.v.set((Math.random() - 0.5) * pow, Math.random() * pow, (Math.random() - 0.2) * pow); } if (parts.instanceColor) parts.instanceColor.needsUpdate = true; };

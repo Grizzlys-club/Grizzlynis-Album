@@ -1,11 +1,11 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { ico } from './icons.js?v=1798058852';
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798058852';
-import { rpc } from './sb.js?v=1798058852';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1798058852';
-import { header, stickerThumb } from './components.js?v=1798058852';
-import { TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798058852';
-import { stickerUrl, fill } from './images.js?v=1798058852';
+import { ico } from './icons.js?v=1798070563';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798070563';
+import { rpc } from './sb.js?v=1798070563';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1798070563';
+import { header, stickerThumb } from './components.js?v=1798070563';
+import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798070563';
+import { stickerUrl, fill } from './images.js?v=1798070563';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
@@ -70,7 +70,7 @@ export function leaderScreen(nav) {
         h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), h('div.small.muted', {}, r.team || '')),
         r.album ? h('button.btn.ghost.small', { onclick: () => memberAlbum(r.album) }, 'Album') : null,
         r.specials ? h('span.chip', {}, '★ ' + r.specials) : null,
-        h('div.display.num', { style: { fontSize: '24px' } }, tab === 'week' ? `+${r.pasted}` : `${r.pasted}/${TOTAL}`))))
+        h('div.display.num', { style: { fontSize: '24px' } }, tab === 'week' ? `+${r.pasted}` : `${r.pasted}/${FIELD_TOTAL}`))))
         : h('div.muted', { style: { padding: '20px' } }, 'Diese Woche hat noch niemand eingeklebt. Sei der Erste!'),
       shareSwitch(!!data.sharing, load),
       h('button.btn.ghost.small', { style: { marginTop: '14px' }, onclick: () => pickAvatar(load) }, '🖼 Mein Profilbild ändern'));

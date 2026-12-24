@@ -1,15 +1,15 @@
 // Admin 2.0: Wirtschaft, Shop-Artikel, Coins, Marktplatz, Buchungen, Sicherheits-Protokoll und Update-Modus.
 // Jede Aktion prüft der Server (Admin + Zwei-Faktor); heikle Aktionen fragen hier zusätzlich nach.
-import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798058852';
-import { rpc } from './sb.js?v=1798058852';
-import { errText, meta } from './store.js?v=1798058852';
-import { memberNo } from './components.js?v=1798058852';
-import { label } from './market.js?v=1798058852';
+import { h, clear, toast, confirmBox, modal, guard, sfx } from './ui.js?v=1798070563';
+import { rpc } from './sb.js?v=1798070563';
+import { errText, meta } from './store.js?v=1798070563';
+import { memberNo } from './components.js?v=1798070563';
+import { label } from './market.js?v=1798070563';
 
 const fmt = (d) => (d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–');
 const NUM = [['coin_rate', 'Coins pro gesammeltem Punkt', '0 bis 5, z. B. 0.5'], ['game_rounds', 'Bezahlte Spielrunden pro Spiel und Tag', '0 bis 20'], ['game_coins', 'Höchste Belohnung pro Spielrunde', '0 bis 500'], ['dup_chance', 'Mehr Doppelte gegen Ende (%)', '0 bis 80; 0 = aus. Gilt voll erst bei fast vollem Album'], ['fusion_coins', 'Coins als Belohnung pro Fusion', '0 bis 500'], ['deal_percent', 'Rabatt der Tagesangebote (%)', '0 bis 90'], ['market_fee', 'Marktplatz-Gebühr (%)', '0 bis 50'], ['market_max', 'Offene Angebote pro Person', '1 bis 50'], ['market_min_price', 'Tiefster Preis', 'ab 1'], ['market_max_price', 'Höchster Preis', 'bis 20000'], ['up_silver', 'Doppelte für Silber', '1 bis 20'], ['up_diamond', 'Doppelte für Diamant', '1 bis 40'], ['task_coins', 'Tagesaufgabe: Coins', '0 bis 500'], ['task_bonus', 'Tagesaufgaben: Bonus für alle drei', '0 bis 1000'], ['quick_max', 'Schnellverkauf: Sticker pro Tag', '0 bis 200'], ['penalty_max', 'Penalty: Runden pro Tag', '1 bis 50'], ['play_max', 'Andere Spiele: Runden pro Tag', '1 bis 50'], ['duel_max', 'Penaltyduelle pro Tag', '1 bis 100'], ['bot_max', 'Duelle gegen den Bot pro Tag', '0 bis 50'], ['shoot_win', 'Penaltyduell: Coins für den Sieg', '0 bis 500'], ['shoot_lose', 'Penaltyduell: Coins für die Niederlage', '0 bis 500'], ['shoot_max', 'Penaltyduell: bezahlte Duelle pro Tag', '0 bis 50'], ['tip_exact', 'Tipp: genaues Resultat', 'Coins'], ['tip_diff', 'Tipp: richtige Tordifferenz', 'Coins'], ['tip_trend', 'Tipp: richtiger Sieger', 'Coins'], ['tip_besj', 'Tipp Nachwuchs: richtiger Sieger', 'Coins'], ['tip_besj_cap', 'Tipp Nachwuchs: höchstens pro Spieltag', 'Coins'], ['boss_hp', 'Boss-Stärke (%)', '100 = normal, gilt ab dem nächsten Boss']];
 const FLAGS = [['shop_on', 'Shop offen'], ['market_on', 'Marktplatz offen'], ['fusion_on', 'Sticker-Fusion offen'], ['upgrade_on', 'Sticker aufwerten'], ['shoot_on', 'Penaltyduell'], ['tips_on', 'Matchtag-Tipps'], ['boss_on', 'Boss-Bär']];
-const CAT = { theme: 'App-Design', homebg: 'Startseite', cover: 'Album', packfx: 'Aufreiss-Effekt', wrap: 'Folie', frame2: 'Rahmen', sound: 'Klang', effect: 'Fingereffekt', item: 'Extra' };
+const CAT = { theme: 'App-Design', homebg: 'Startseite', cover: 'Album', packfx: 'Aufreiss-Effekt', wrap: 'Folie', frame2: 'Rahmen', sound: 'Klang', effect: 'Fingereffekt', arena: 'Arena', ball: 'Ball', intro: 'Intro', music: 'Musik', item: 'Extra' };
 /** Heikle Aktion: Wort eintippen. */
 export function typeConfirm(title, text, word) { return new Promise((ok) => modal((box, close) => { const i = h('input.input', { placeholder: word, autocomplete: 'off' }), b = h('button.btn.red', { disabled: true, onclick: () => { close(); ok(true); } }, 'Bestätigen'); i.addEventListener('input', () => { b.disabled = i.value.trim().toUpperCase() !== word; }); box.append(h('h2.display.title', {}, title), h('p.muted', {}, text), h('p.small', {}, 'Tippe zur Bestätigung ', h('b', {}, word), ' ein.'), i, h('div.mk-foot', {}, h('button.btn.ghost', { onclick: () => { close(); ok(false); } }, 'Abbrechen'), b)); setTimeout(() => i.focus(), 50); }, { closable: false })); }
 const card = (t, sub, ...c) => h('section.panel.ag-card', {}, h('div.display', { style: { fontSize: '22px' } }, t), sub ? h('div.muted.small', {}, sub) : null, ...c);

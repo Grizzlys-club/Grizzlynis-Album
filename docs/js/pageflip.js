@@ -1,9 +1,9 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { isGoldV, isHolo, REMOVED_IDS, GOLD_FREE, GOLDV_IDS, SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798058852';
-import { S, meta, isPasted, count, onGoldPage } from './store.js?v=1798058852';
-import { lowPower } from './gl.js?v=1798058852';
-import { loadEl, spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798058852';
+import { isGoldV, isHolo, REMOVED_IDS, GOLD_FREE, GOLDV_IDS, SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798070563';
+import { S, meta, isPasted, count, onGoldPage } from './store.js?v=1798070563';
+import { lowPower } from './gl.js?v=1798070563';
+import { loadEl, spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798070563';
 
 const cache = new Map();   // Schluessel -> Promise<{ bmp, url }>; bmp = fertig dekodiertes Bild für die Grafikkarte
 const KEEP = 5;

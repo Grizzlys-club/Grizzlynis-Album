@@ -1,9 +1,9 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1798058852';
-import { rpc } from './sb.js?v=1798058852';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta, eventCardCount } from './store.js?v=1798058852';
-import { header, stickerThumb } from './components.js?v=1798058852';
-import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS, dispNo } from './data.js?v=1798058852';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1798070563';
+import { rpc } from './sb.js?v=1798070563';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta, eventCardCount } from './store.js?v=1798070563';
+import { header, stickerThumb } from './components.js?v=1798070563';
+import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS, dispNo } from './data.js?v=1798070563';
 
 // ---------------------------------------------------------------- Tagesbelohnung
 export function dailyReward(nav) {
@@ -36,7 +36,7 @@ export const BADGES = [
   ['🎁', 'Erstes Päckli', 'Öffne dein erstes Päckli', () => [Math.min(1, S.state.opened), 1]],
   ['📒', 'Sammler', '50 Sticker eingeklebt', () => [Math.min(50, pastedCount()), 50]],
   ['📗', 'Profi-Sammler', '100 Sticker eingeklebt', () => [Math.min(100, pastedCount()), 100]],
-  ['🏆', 'Album komplett', `Alle ${TOTAL} Sticker`, () => [pastedCount(), TOTAL]],
+  ['🏆', 'Alle Teams komplett', `Alle ${TOTAL} Team-Sticker`, () => [pastedCount(), TOTAL]],
   ['👥', 'Team komplett', 'Eine Mannschaft vollständig', () => [Math.min(1, sectionDone()), 1]],
   ['⭐', 'Gold-Jäger', 'Ein Gold-Sticker eingeklebt', () => [Math.min(1, has(GOLD_IDS)), 1]],
   ['👑', 'Gold-König', 'Alle Gold-Sticker', () => [has(GOLD_IDS), GOLD_IDS.length]],

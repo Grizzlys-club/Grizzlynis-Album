@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798058852';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798058852';
+import { rpc, select } from './sb.js?v=1798070563';
+import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798070563';
 
 export const S = {
   profile: null,
@@ -46,10 +46,10 @@ const slotPasted = (id) => isPasted(id) || (isPasted(id + GOLDV) && !onGoldPage(
 const slotHave = (id) => count(id) > 0 || count(id + GOLDV) > 0;
 export function pastedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotPasted(id)) n++; return n; }
 export function collectedCount() { let n = 0; for (const id of ALBUM_IDS) if (slotHave(id)) n++; return n; }
-/** Sticker, die noch eingeklebt werden können (Event-Sticker haben eigene Seiten und zählen nicht zu den 100 %). */
+/** Sticker, die noch eingeklebt werden können (auch Event-Sticker). */
 export function trayIds() { return [...S.counts].filter(([id, v]) => v.c > 0 && !v.p && meta(id).kind !== 'retired').map(([id]) => id).sort((a, b) => a - b); }
 export function duplicates() { return [...S.counts].filter(([id, v]) => isAlbum(id) && v.c > 1).map(([id, v]) => ({ id, extra: v.c - 1 })); }
-/** Alle Felder, für die man noch keinen Sticker hat (Teams, Camp, Gold-Seite, Legenden). */
+/** Alle Felder, für die man noch keinen Sticker hat (Teams, Camp, Gold-Seite, Legenden, Hologramme, Events). */
 export function missing() { return FIELD_IDS.filter((i) => isAlbum(i) ? !slotHave(i) : count(i) === 0); }
 /** Freie Felder der Gold-Seite, für die man noch keine Gold-Variante übrig hat. */
 export function goldMissing() {

@@ -845,7 +845,7 @@ body { background: var(--bg); }
 .guess-stage { height: min(300px, 40vh); aspect-ratio: 341 / 471; }
 .guess-card { width: 100%; height: 100%; overflow: hidden; border-radius: 8px; }
 .guess-card .stk { width: 100%; height: 100% !important; transition: filter .5s; }
-.guess-card.blur .stk { filter: blur(var(--b, 7px)) saturate(1.1); transition: filter 9s linear; }
+.guess-card.blur .stk { filter: blur(var(--b, 9px)) saturate(.75); transition: filter 11s linear; }
 .guess-card { position: relative; }
 .guess-card.blur::after { content: '???'; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; display: grid; place-items: center;
   background: linear-gradient(#1b1c22, #101116); color: #ff8a1f; font: italic 900 22px/1 "Arial Narrow", system-ui; letter-spacing: .2em; }

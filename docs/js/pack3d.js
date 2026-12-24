@@ -1,7 +1,7 @@
 // Das 3D-Päckli: Folienbeutel mit Knittern, Prägung und Spiegelung. Oben aufreissen (Finger/Maus wischen),
 // der Streifen rollt sich ab, Folienfetzen fliegen, Licht je nach Seltenheit, dann steigen die Karten heraus.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798058852';
-import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798058852';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798070563';
+import { stage3d, canvasTex, canGL, lowPower, three } from './gl.js?v=1798070563';
 
 const img = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 let art = null;
@@ -23,11 +23,17 @@ const WRAP = {
   eis: { a: '#9fdcf5', b: '#3e8fc0', ink: '#ffffff', text: '#06253a', metal: 0.8, rough: 0.14, pat: 'eis' },
   retro: { a: '#e9c98d', b: '#c06a2c', ink: '#5a2411', text: '#5a2411', metal: 0.12, rough: 0.72, pat: 'retro' },
   lava: { a: '#3a0a02', b: '#120201', ink: '#ff4a0a', text: '#ffd08a', metal: 0.8, rough: 0.3 },
+  camo: { a: '#5a6340', b: '#2c3320', ink: '#14170d', text: '#f4f1dc', metal: 0.35, rough: 0.5, pat: 'camo' },
+  toxic: { a: '#1b2a06', b: '#070c02', ink: '#a6ff1f', text: '#ffffff', metal: 0.85, rough: 0.22, pat: 'toxic' },
+  galaxie: { a: '#2a1266', b: '#070318', ink: '#ff6bd6', text: '#ffffff', metal: 0.95, rough: 0.16, irid: 0.7, pat: 'galaxie' },
+  royal: { a: '#12307e', b: '#050d2c', ink: '#ffcf4d', text: '#ffffff', metal: 1, rough: 0.15, pat: 'royal' },
   neon: { a: '#1a0630', b: '#06010f', ink: '#ff2bd6', text: '#5ff4ff', metal: 0.85, rough: 0.2 },
-  holo: { a: '#dfe6ff', b: '#a9c4ff', ink: '#5a35c8', text: '#1a1040', metal: 1, rough: 0.12, irid: 1, pat: 'diamant' },
-  gold: { a: '#ffd25a', b: '#b87a10', ink: '#1c1204', text: '#1c1204', metal: 1, rough: 0.13 },
-  diamant: { a: '#eef6ff', b: '#b7cfe6', ink: '#0b0f16', text: '#0b0f16', metal: 1, rough: 0.07, irid: 1, pat: 'diamant' },
+  holo: { a: '#dfe6ff', b: '#a9c4ff', ink: '#5a35c8', text: '#ffffff', metal: 1, rough: 0.12, irid: 1, pat: 'diamant' },
+  gold: { a: '#ffd25a', b: '#b87a10', ink: '#1c1204', text: '#ffffff', metal: 1, rough: 0.13 },
+  diamant: { a: '#eef6ff', b: '#b7cfe6', ink: '#0b0f16', text: '#ffffff', metal: 1, rough: 0.07, irid: 1, pat: 'diamant' },
 };
+/** Schwarz oder Weiss, je nachdem was auf dieser Farbe besser lesbar ist */
+const onCol = (c) => { const n = parseInt(c.slice(1), 16), l = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] > 0.3 ? '#14100e' : '#ffffff'; };
 export const GLOW = { normal: '#ff9a3d', gold: '#ffd65a', legend: '#ff5a1e', holo: '#a9c8ff', camp: '#9dff9a', ultra: '#bfe9ff', special: '#ffc23d' };
 const lookOf = (theme, w = document.documentElement.dataset.wrap) => { return theme === 'normal' && w && WRAP[w] ? { ...LOOK.normal, ...WRAP[w] } : LOOK[theme] || LOOK.normal; };
 
@@ -39,6 +45,11 @@ async function drawFront(L, count, back) {
   if (L.pat === 'carbon') { for (let j = 0; j < CH; j += 16) for (let i = 0; i < CW; i += 16) { x.fillStyle = ((i + j) / 16) % 2 ? 'rgba(255,255,255,.055)' : 'rgba(0,0,0,.28)'; x.fillRect(i, j, 16, 16); x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(i, j, 16, 5); } }
   if (L.pat === 'retro') { ['#c8461c', '#e07a24', '#f0b040', '#3f7a70'].forEach((k, i) => { x.fillStyle = k; x.fillRect(0, 620 + i * 44, CW, 44); }); }
   if (L.pat === 'eis' || L.pat === 'diamant') { x.save(); let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${0.05 + r() * 0.22})`; const px = r() * CW, py = r() * CH, q = 40 + r() * 130; x.beginPath(); x.moveTo(px, py); x.lineTo(px + q, py + q * (r() - 0.3)); x.lineTo(px + q * r(), py + q); x.closePath(); x.fill(); } x.restore(); }
+  { let q = 11; const r = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+    if (L.pat === 'camo') for (let i = 0; i < 70; i++) { x.fillStyle = ['#2f3a1f', '#8a8a5c', '#1a1d12', '#6d7548'][i % 4]; const px = r() * CW, py = r() * CH; x.beginPath(); for (let k = 0; k < 5; k++) x.ellipse(px + (r() - 0.5) * 110, py + (r() - 0.5) * 80, 24 + r() * 52, 16 + r() * 34, r() * 3, 0, 7); x.fill(); }
+    if (L.pat === 'toxic') for (let i = 0; i < 46; i++) { const px = r() * CW, py = r() * CH, k = 8 + r() * 44, g2 = x.createRadialGradient(px - k * 0.3, py - k * 0.3, 0, px, py, k); g2.addColorStop(0, 'rgba(230,255,140,.95)'); g2.addColorStop(0.5, 'rgba(150,240,20,.5)'); g2.addColorStop(1, 'rgba(90,180,0,.12)'); x.fillStyle = g2; x.beginPath(); x.arc(px, py, k, 0, 7); x.fill(); }
+    if (L.pat === 'galaxie') { for (const [px, py, k, c] of [[180, 260, 420, '255,70,200'], [560, 700, 460, '60,120,255'], [380, 940, 320, '255,140,60']]) { const g2 = x.createRadialGradient(px, py, 0, px, py, k); g2.addColorStop(0, `rgba(${c},.65)`); g2.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g2; x.fillRect(0, 0, CW, CH); } for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.35 + r() * 0.65})`; x.beginPath(); x.arc(r() * CW, r() * CH, 0.8 + r() * 2.6, 0, 7); x.fill(); } }
+    if (L.pat === 'royal') { x.strokeStyle = 'rgba(255,207,77,.38)'; x.lineWidth = 3; for (let j = -12; j < 26; j++) { x.beginPath(); x.moveTo(j * 64, 0); x.lineTo(j * 64 + CH * 0.6, CH); x.moveTo(j * 64, 0); x.lineTo(j * 64 - CH * 0.6, CH); x.stroke(); } } }
   const tint = (col) => { const b = document.createElement('canvas'); b.width = brush.width; b.height = brush.height; const y = b.getContext('2d'); y.drawImage(brush, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = col; y.fillRect(0, 0, b.width, b.height); return b; };
   if (brush && L.pat !== 'retro') { const b = tint(L.ink); x.save(); x.globalAlpha = 0.95; x.translate(CW / 2, 640); x.rotate(-0.08); x.drawImage(b, -620, -300, 1300, 610); x.globalAlpha = 0.55; x.drawImage(b, -700, 120, 1100, 480); x.restore(); }
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
@@ -47,10 +58,10 @@ async function drawFront(L, count, back) {
   } else {
     if (badge) { x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 34; x.shadowOffsetY = 12; x.drawImage(badge, CW / 2 - 205, 208, 410, 410); x.restore(); }
     let px = 196; x.font = `800 ${px}px GrzCond, sans-serif`; while (x.measureText(L.t).width > 610) { px -= 4; x.font = `800 ${px}px GrzCond, sans-serif`; }
-    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12; x.shadowOffsetY = 5; x.fillStyle = L.text; x.fillText(L.t, CW / 2, 792); x.restore();
-    x.fillStyle = L.text; x.font = '600 40px GrzCond, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '5px'; x.fillText('STICKERALBUM 2026/2027', CW / 2 + 2, 846, 600);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12; x.shadowOffsetY = 5; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = onCol(L.text) === '#ffffff' ? 'rgba(255,255,255,.75)' : 'rgba(12,9,8,.82)'; x.strokeText(L.t, CW / 2, 792); x.fillStyle = L.text; x.fillText(L.t, CW / 2, 792); x.restore();
+    x.fillStyle = L.text; x.font = '600 40px GrzCond, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '5px'; x.lineWidth = 8; x.strokeStyle = onCol(L.text) === '#ffffff' ? 'rgba(255,255,255,.7)' : 'rgba(12,9,8,.75)'; x.strokeText('STICKERALBUM 2026/2027', CW / 2 + 2, 846, 600); x.fillText('STICKERALBUM 2026/2027', CW / 2 + 2, 846, 600);
     x.font = '800 44px GrzCond, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '3px'; const lb = `${count} STICKER`, lw = x.measureText(lb).width + 54;
-    x.fillStyle = L.text; x.fillRect(CW / 2 - lw / 2, 886, lw, 62); x.fillStyle = L.text === '#ffffff' || L.text.startsWith('#ff') ? '#14100e' : '#fff'; x.fillText(lb, CW / 2 + 2, 932);
+    x.fillStyle = L.text; x.fillRect(CW / 2 - lw / 2, 886, lw, 62); x.fillStyle = onCol(L.text); x.fillText(lb, CW / 2 + 2, 932);
   }
   // Schweissnähte oben und unten + Aufreisslinie
   for (const y0 of [0, CH - 78]) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, y0, CW, 78); for (let i = 0; i < CW; i += 11) { x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(i, y0, 4, 78); } }
@@ -206,5 +217,8 @@ export async function openPack3d({ theme = 'normal', count = 5, rarity = theme, 
   ov.classList.add('on');
   return done;
 }
+export const buildPack = (THREE) => build(THREE, 'normal', 5);
+/** Rückseite einer Karte als Textur (für das Intro «Päckli-Explosion») */
+export async function cardTex(THREE) { const [badge] = await loadArt(), c = document.createElement('canvas'); c.width = 256; c.height = 354; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 354); g.addColorStop(0, '#ff7a1e'); g.addColorStop(1, '#a83412'); x.fillStyle = g; x.fillRect(0, 0, 256, 354); x.strokeStyle = '#fff'; x.lineWidth = 9; x.strokeRect(8, 8, 240, 338); if (badge) x.drawImage(badge, 44, 93, 168, 168); return canvasTex(THREE, c); }
 export const warmPack = () => { if (canGL() && !lowPower()) three().then(loadArt).catch(() => {}); };
 void sleep;
