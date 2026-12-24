@@ -1,31 +1,27 @@
 // Extras: Tagesbelohnung, Abzeichen, Skill-Challenge (Kamera bleibt auf dem Geraet), Live-Tauschboerse.
-import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1798095535';
-import { rpc } from './sb.js?v=1798095535';
-import { S, apply, isPasted, count, pastedCount, level, errText, meta, eventCardCount } from './store.js?v=1798095535';
-import { header, stickerThumb } from './components.js?v=1798095535';
-import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS, dispNo } from './data.js?v=1798095535';
+import { h, clear, toast, modal, sfx, buzz, sparks, guard } from './ui.js?v=1798098233';
+import { rpc } from './sb.js?v=1798098233';
+import { S, apply, isPasted, count, pastedCount, level, errText, meta, eventCardCount } from './store.js?v=1798098233';
+import { header, stickerThumb } from './components.js?v=1798098233';
+import { ico } from './icons.js?v=1798098233';
+import { SECTIONS, secIds, TOTAL, GOLD_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, EVENT_IDS, dispNo } from './data.js?v=1798098233';
 
 // ---------------------------------------------------------------- Tagesbelohnung
-export function dailyReward(nav) {
-  const st = S.state.streak || 1;
-  const pos = ((st - 1) % 7) + 1;
+const SERIE = [[3, 'coin', '15 Coins'], [7, 'pack', '2 Päckli'], [14, 'star', 'Spezial-Päckli'], [30, 'gem', 'Gold-Sticker']];
+export function dailyReward(nav, info = false) {
+  const st = S.state.streak || 1, pos = ((st - 1) % 30) + 1, next = SERIE.find(([d]) => d > pos);
   modal((box, close) => {
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const d = i + 1, done = d < pos, now = d === pos;
-      return h('div.dr-day' + (done ? '.done' : '') + (now ? '.now' : ''), {},
-        h('small', {}, 'TAG ' + d), h('b', {}, '1×'), h('span', {}, 'Päckli'));
-    });
     box.classList.add('daily');
     box.append(
-      h('div.label', { style: { color: 'var(--orange-hot)' } }, 'TÄGLICHE BELOHNUNG'),
-      h('h2.display.title', {}, `TAG ${st} IN FOLGE 🔥`),
-      h('div.dr-row', {}, days),
-      h('p.muted', {}, 'Jeden Tag 1 Gratis-Päckli. Dazu je 1 Päckli für das Quiz (ab 4 richtig) und die Skill-Challenge – und mit Glück am Glücksrad.'),
+      h('div.label', { style: { color: 'var(--orange-hot)' } }, info ? 'DEINE SERIE' : 'TÄGLICHE BELOHNUNG'),
+      h('h2.display.title', {}, st > 1 ? `TAG ${st} IN FOLGE 🔥` : 'TAG 1'),
+      h('div.se-line', {}, h('i', { style: { width: Math.min(100, pos / 30 * 100) + '%' } }), SERIE.map(([d]) => h('b' + (d <= pos ? '.on' : ''), { style: { left: d / 30 * 100 + '%' } }))),
+      h('div.se-row', {}, SERIE.map(([d, ic, t]) => h('div.se-day' + (d < pos ? '.done' : d === pos ? '.now' : ''), {}, h('small', {}, `TAG ${d}`), ico(d < pos ? 'check' : ic), h('span', {}, t)))),
+      h('p.muted', {}, (info ? '' : 'Dein Gratis-Päckli von heute ist da. ') + (next ? `Noch ${next[0] - pos} ${next[0] - pos === 1 ? 'Tag' : 'Tage'} bis zur nächsten Belohnung. ` : 'Morgen beginnt die nächste Runde. ') + (S.state.freeDay ? 'Ein Tag pro Woche ist frei, deine Serie bleibt trotzdem.' : 'Deinen freien Tag hast du diese Woche schon gebraucht.')),
       h('div', { style: { display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' } },
         S.state.specialPacks > 0 ? h('button.btn.gold', { onclick: () => { close(); nav('packs', { special: true }); } }, '★ Spezial-Päckli öffnen') : null,
-        h('button.btn', { onclick: () => { close(); nav('packs'); } }, 'Päckli öffnen ⚡')));
-    sfx('win', 0.6);
-    setTimeout(() => { const r = box.getBoundingClientRect(); sparks(r.left + r.width / 2, r.top + 40, { count: 60 }); }, 200);
+        info && !S.state.packs ? h('button.btn', { onclick: close }, 'OK') : h('button.btn', { onclick: () => { close(); nav('packs'); } }, 'Päckli öffnen ⚡')));
+    if (!info) { sfx('win', 0.6); setTimeout(() => { const r = box.getBoundingClientRect(); sparks(r.left + r.width / 2, r.top + 40, { count: 60 }); }, 200); }
   });
 }
 

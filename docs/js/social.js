@@ -1,11 +1,12 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { ico } from './icons.js?v=1798095535';
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798095535';
-import { rpc } from './sb.js?v=1798095535';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1798095535';
-import { header, stickerThumb } from './components.js?v=1798095535';
-import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798095535';
-import { stickerUrl, fill } from './images.js?v=1798095535';
+import { ico } from './icons.js?v=1798098233';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798098233';
+import { rpc } from './sb.js?v=1798098233';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1798098233';
+import { header, stickerThumb } from './components.js?v=1798098233';
+import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798098233';
+import { teamWeek, titleTag } from './mitspielen.js?v=1798098233';
+import { stickerUrl, fill } from './images.js?v=1798098233';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
@@ -45,17 +46,19 @@ function shareSwitch(on, done) {
   const sw = h('button.switch' + (on ? '.on' : ''), { 'aria-label': 'Mein Album zeigen', onclick: guard(async () => { try { await rpc('set_album_share', { p_on: !on }); toast(!on ? 'Andere Mitglieder dürfen dein Album ansehen.' : 'Dein Album ist wieder privat.'); done(); } catch (e) { toast(errText(e)); } }) }, h('i'));
   return h('div.panel.ma-share', {}, h('div.grow', {}, h('b', {}, 'Mein Album zeigen'), h('div.small.muted', {}, 'Freigegebene Mitglieder dürfen sehen, was du eingeklebt hast. Niemand sonst.')), sw);
 }
-export function leaderScreen(nav) {
+export function leaderScreen(nav, opts = {}) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.scroll');
-  let tab = 'all', data = null;
+  let tab = opts.tab || 'all', data = null; const clocks = [], iv = setInterval(() => clocks.forEach((f) => f()), 1000); root.cleanup = () => clearInterval(iv);
   const tabs = h('div.seg', {},
-    h('button.on', { onclick: (e) => setTab('all', e) }, 'Gesamt'),
-    h('button', { onclick: (e) => setTab('week', e) }, 'Diese Woche 🏆'),
-    h('button', { onclick: (e) => setTab('teams', e) }, 'Teams 🏑'));
+    h('button' + (tab === 'all' ? '.on' : ''), { onclick: (e) => setTab('all', e) }, 'Gesamt'),
+    h('button', { onclick: (e) => setTab('week', e) }, 'Diese Woche'),
+    h('button' + (tab === 'woche' ? '.on' : ''), { onclick: (e) => setTab('woche', e) }, 'Team der Woche'),
+    h('button', { onclick: (e) => setTab('teams', e) }, 'Alben der Teams'));
   let teams = null;
   function setTab(t, e) { tab = t; [...tabs.children].forEach((b) => b.classList.toggle('on', b === e.currentTarget)); render(); }
   function render() {
+    if (tab === 'woche') { clear(body).append(tabs, h('div.muted', {}, 'Lade …')); clocks.length = 0; teamWeek(body, nav, clocks).then((L) => { if (tab !== 'woche') return; clear(body).append(tabs, h('div.mi-page', {}, L.flat(2).filter(Boolean))); clocks.forEach((f) => f()); }).catch((e) => clear(body).append(tabs, h('div.error', {}, errText(e)))); return; }
     if (!data) return;
     if (tab === 'teams') return renderTeams();
     const rows = data[tab] || [];
@@ -67,7 +70,7 @@ export function leaderScreen(nav) {
       rows.length ? h('div.list', {}, rows.map((r, i) => h('div.row.lb' + (r.me ? '.sel' : ''), {},
         h('div.display', { style: { fontSize: '28px', width: '42px', color: i < 3 ? 'var(--gold)' : '#fff' } }, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)),
         (() => { const a = avatar(r.avatar, 44); if (r.frame) { a.classList.add('av-frame-' + r.frame); a.title = 'Pass-Rahmen'; } if (r.frame === 'krone') a.dataset.crown = '1'; if (r.frame2) a.classList.add('pf2', 'pf2-' + r.frame2.split(':')[1]); return a; })(),
-        h('div.grow', {}, h('div.ellip', { style: { fontWeight: 900 } }, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), h('div.small.muted', {}, r.team || '')),
+        h('div.grow', {}, h('div.lb-n', {}, h('b.ellip', {}, (r.name || 'Mitglied') + (r.me ? ' (du)' : '')), r.crown ? h('span.lb-cr', { title: 'Team der Woche' }, ico('crown')) : null, r.cups ? h('span.lb-cup', { title: 'Turniersiege' }, ico('trophy'), String(r.cups)) : null), h('div.lb-s', {}, titleTag(r.title), h('span.small.muted.ellip', {}, r.team || ''))),
         r.album ? h('button.btn.ghost.small', { onclick: () => memberAlbum(r.album) }, 'Album') : null,
         r.specials ? h('span.chip', {}, '★ ' + r.specials) : null,
         h('div.display.num', { style: { fontSize: '24px' } }, tab === 'week' ? `+${r.pasted}` : `${r.pasted}/${FIELD_TOTAL}`))))
@@ -91,9 +94,9 @@ export function leaderScreen(nav) {
         h('div.display.num', { style: { fontSize: '24px' } }, `${Math.round(t.pct)}%`))))
         : h('div.muted', { style: { padding: '20px' } }, 'Noch hat niemand ein Team gewählt.'));
   }
-  async function load() { try { data = await rpc('leaderboard'); if (Array.isArray(data)) data = { all: data, week: [] }; render(); } catch (e) { toast(errText(e)); } }
+  async function load() { try { data = await rpc('leaderboard'); if (Array.isArray(data)) data = { all: data, week: [] }; if (tab !== 'woche') render(); } catch (e) { toast(errText(e)); } }
   root.append(header('Rangliste'), body);
-  load();
+  if (tab === 'woche') render(); load();
   return root;
 }
 

@@ -1,22 +1,24 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798095535';
-import { stage3d, canvasTex } from './gl.js?v=1798095535';
-import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798095535';
-import { stickColors } from './sticks.js?v=1798095535';
-import { duck } from './music.js?v=1798095535';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798098233';
+import { stage3d, canvasTex } from './gl.js?v=1798098233';
+import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798098233';
+import { stickColors } from './sticks.js?v=1798098233';
+import { bear, goalCol, myLook } from './outfit.js?v=1798098233';
+import { jubel } from './fx2d.js?v=1798098233';
+import { duck } from './music.js?v=1798098233';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
 const file = (n) => { if (!files.has(n)) files.set(n, fetch(`models/${n}.bin`).then((r) => { if (!r.ok) throw new Error('modell'); return r.arrayBuffer(); }).catch((e) => { files.delete(n); throw e; })); return files.get(n); };
 export async function model(THREE, name, recolor) {
-  const bl = name === 'ball' && !recolor && BALL_COL[document.documentElement.dataset.ball]; if (bl) recolor = (c) => c.set(bl);
+  const bl = name === 'ball' && !recolor && BALL_COL[document.documentElement.dataset.ball]; if (bl) recolor = (c) => c.set(bl); if (name === 'tor' && !recolor) recolor = goalCol();
   if (name === 'stock' && !recolor) { const C = stickColors(); recolor = (c, m) => { const [r, g, b] = m.c, i = r > 0.85 && g < 0.2 ? 0 : g > 0.85 && r < 0.2 ? 1 : b > 0.85 && r < 0.2 ? 2 : r > 0.85 && g > 0.85 && b < 0.2 ? 3 : -1; if (i >= 0) c.set(C[i]); }; }
   const buf = await file(name), dv = new DataView(buf), hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), o = 8 + hl;
   const root = new THREE.Group(), sets = new Map(); root.parts = {};
   // Teile mit gleichem Material werden zusammengefasst: viel weniger Zeichenaufrufe, läuft auch auf dem Handy ruhig
   for (const m of head) {
-    const c = new THREE.Color().setRGB(...m.c); if (recolor) recolor(c, m); const key = [m.g, c.getHexString(), m.r, m.m].join();
+    const c = new THREE.Color().setRGB(...m.c); if (recolor && recolor(c, m) === false) continue; const key = [m.g, c.getHexString(), m.r, m.m].join();
     if (!root.parts[m.g]) { const p = root.parts[m.g] = new THREE.Group(); p.position.set(...m.piv); root.add(p); }
     if (!sets.has(key)) sets.set(key, { c, m, L: [] }); sets.get(key).L.push(m);
   }
@@ -41,9 +43,16 @@ function trail(THREE, ball, [c1, c2]) {
 }
 /** Ansicht aus dem Shop: Arena mit springendem Ball, zum Anschauen vor dem Kauf */
 export async function showroom(id, label) {
-  setTrial(id); let quit; const gone = new Promise((ok) => { quit = ok; }), f = frame(label, () => quit()); let st;
-  try { st = await hall(f.host); const { THREE, scene, camera } = st, [b, goal, g] = await Promise.all([model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'goalie')]), ball = id.startsWith('ball:'); goal.scale.setScalar(1.25); goal.position.z = -0.6; g.scale.setScalar(0.72); g.position.set(0, 0, 0.1); b.scale.setScalar(ball ? 0.3 : 0.19); scene.add(goal, g, b); f.sub.textContent = ball ? 'So sieht dein Ball in allen 3D-Spielen aus' : 'So sieht deine Halle in allen 3D-Spielen aus'; await st.warm(); f.ready(); let t0 = 0;
-    st.run((dt, t) => { if (!t0) t0 = t; const e = t - t0, n = camera.aspect < 0.9 ? 1.5 : 1; st.crowd(t, dt); st.fx(dt); if (e % 4 < dt) st.cheer(0.8); pose(g, t); b.position.set(Math.sin(e * 1.9) * (ball ? 1.9 : 2.3), 0.3 + Math.abs(Math.sin(e * 3.1)) * 1.7, (ball ? 3.4 : 2.6) + Math.cos(e * 1.9) * 1.1); b.rotation.x += dt * 7; b.rotation.y += dt * 3; const a = Math.sin(e * 0.32) * 0.55, d = (ball ? 9 : 10.5) * n; camera.position.set(Math.sin(a) * d, (ball ? 2.1 : 2.8) + Math.sin(e * 0.4) * 0.4, Math.cos(a) * d); camera.lookAt(0, ball ? 1.1 : 2, 0.5); });
+  const [cat, nm] = id.split(':'); setTrial(id); let quit; const gone = new Promise((ok) => { quit = ok; }), f = frame(label, () => quit()); let st;
+  const isBall = cat === 'ball', me = ['helm', 'brille', 'trikot', 'umhang', 'nummer'].includes(cat), jub = cat === 'jubel';
+  try { st = await hall(f.host); const { THREE, scene, camera } = st, [b, goal, g] = await Promise.all([model(THREE, 'ball'), model(THREE, 'tor'), bear(THREE, model)]); goal.scale.setScalar(1.25); goal.position.z = -0.6; g.scale.setScalar(0.72); g.position.set(0, 0, me ? 1.4 : 0.1); b.scale.setScalar(isBall ? 0.3 : 0.19); scene.add(goal, g, b); f.sub.textContent = { ball: 'So sieht dein Ball in allen 3D-Spielen aus', arena: 'So sieht deine Halle in allen 3D-Spielen aus', jubel: 'Das passiert, wenn du ein Tor schiesst', tor: 'So sieht dein Tor in allen 3D-Spielen aus' }[cat] || 'So sieht dein Bär aus. Im Penaltyduell sehen ihn auch die anderen.'; await st.warm(); f.ready(); let t0 = 0, last = -9;
+    st.run((dt, t) => {
+      if (!t0) t0 = t; const e = t - t0, n = camera.aspect < 0.9 ? 1.5 : 1; st.crowd(t, dt); st.fx(dt); if (e % 4 < dt) st.cheer(0.8); pose(g, t);
+      if (jub) { const q = e % 3.6; b.visible = q < 1.1; const k = Math.min(1, Math.max(0, q - 0.4) / 0.5); b.position.set(-1.1 * k, 0.17 + 1.35 * k, 5 - 5.4 * k); if (q >= 0.9 && e - last > 2) { last = e; st.cheer(1); sfx('jubel', 0.7); st.pop(b.position, 30); jubel(nm, f.host, { bear: g }); } }
+      else { b.position.set(Math.sin(e * 1.9) * (isBall ? 1.9 : 2.3), 0.3 + Math.abs(Math.sin(e * 3.1)) * 1.7, (isBall ? 3.4 : 2.6) + Math.cos(e * 1.9) * 1.1); b.rotation.x += dt * 7; b.rotation.y += dt * 3; if (me || cat === 'tor') b.visible = false; }
+      if (me) { const back = ['umhang', 'nummer'].includes(cat); g.rotation.y = back ? e * 0.9 : Math.sin(e * 0.8) * 0.8; const d = 5.2 * n; camera.position.set(0, 1.5, 1.4 + d); camera.lookAt(0, 1.15, 1.4); }
+      else { const a = Math.sin(e * 0.32) * (jub ? 0.2 : 0.55), d = (isBall || jub || cat === 'tor' ? 9 : 10.5) * n; camera.position.set(Math.sin(a) * d, (isBall || jub ? 2.1 : 2.8) + Math.sin(e * 0.4) * 0.4, Math.cos(a) * d); camera.lookAt(0, isBall || jub || cat === 'tor' ? 1.1 : 2, 0.5); }
+    });
     await gone;
   } catch (e) { console.warn(e); toast('3D geht auf diesem Gerät leider nicht.'); }
   setTrial(null); f.close(); if (st) setTimeout(() => st.dispose(), 280);
@@ -125,6 +134,10 @@ export async function hall(host, { fov = 48 } = {}) {
 /** Goalie-Haltung: x seitlich, lean/dive -1..1, reach wie weit die Arme gehen */
 export function pose(g, t, { dive = 0, up = 0, idle = 1 } = {}) {
   const P = g.parts, b = Math.sin(t * 5) * 0.03 * idle, a = Math.abs(dive);
+  if (g.dance > performance.now()) {   // Torjubel «Tanzender Bär»
+    const s = Math.sin(t * 8.5), c = Math.cos(t * 8.5); g.rotation.z = s * 0.1; g.position.y = Math.abs(c) * 0.16; P.torso.position.y = 1; P.torso.rotation.z = s * 0.14; P.head.position.y = 2.05; P.head.rotation.set(0, s * 0.3, -s * 0.2); P.armL.position.y = P.armR.position.y = 1.8; P.armL.rotation.set(0, 0, -1.5 - s * 0.9); P.armR.rotation.set(0, 0, 1.5 - s * 0.9); P.legL.rotation.z = Math.max(0, s) * -0.45; P.legR.rotation.z = Math.max(0, -s) * 0.45; return;
+  }
+  if (g.dance) { g.dance = 0; g.position.y = 0; P.head.rotation.x = 0; }
   P.torso.position.y = 1 + b - a * 0.12; P.head.position.y = 2.05 + b - a * 0.12; g.rotation.z = -dive * 0.95;
   P.torso.rotation.z = -dive * 0.12; P.head.rotation.z = dive * 0.3; P.head.rotation.y = Math.sin(t * 1.3) * 0.12 * idle;
   P.armL.position.y = P.armR.position.y = 1.8 + b - a * 0.12;
@@ -154,7 +167,7 @@ export async function begin(title, text) {
 export async function penalty3d() {
   const G = await begin('Penalty', [h('div.display', {}, 'Penalty'), h('p', {}, 'Wisch vom Ball Richtung Tor. Richtung = Ecke, Tempo = Härte. Der Grizzly liest deinen Schuss: Wer immer gleich schiesst, wird gehalten.')]);
   const { f, st } = G, { THREE, scene, camera } = st;
-  const [g, ball, goal, stick] = await Promise.all([model(THREE, 'goalie'), model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'stock')]);
+  const [g, ball, goal, stick] = await Promise.all([bear(THREE, model), model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'stock')]);
   goal.scale.setScalar(1.25); goal.position.z = -0.6; scene.add(goal); g.scale.setScalar(0.72); g.position.set(0, 0, 0.1); scene.add(g); ball.scale.setScalar(0.17); scene.add(ball); stick.scale.setScalar(0.4); scene.add(stick);
   const GW = 1.85, GH = 2.0, B0 = new THREE.Vector3(0, 0.17, 5);
   let shots = 0, goals = 0, phase = 'warte', kx = 0, kv = 1.2, clock = 0, t0 = 0, from = null, to = new THREE.Vector3(), dur = 0.5, dive = 0, diveT = 0, up = 0, upT = 0, kT = 0, react = 0, res = null, curve = 0, swipe = null; const hist = [];
@@ -186,7 +199,7 @@ export async function penalty3d() {
   let raf = 0; void raf; let over; const fin = new Promise((ok) => { over = ok; });
   async function verdict() {
     phase = 'ende'; const w = { goal: ['TOOOR', 1], save: ['GEHALTEN', 0], post: ['PFOSTEN', 0], miss: [to.y > GH ? 'DRÜBER' : 'DANEBEN', 0], late: ['ZU SPÄT', 0] }[res]; if (w[1]) goals++; shots++; dots(); f.word(res === 'goal' && dur < 0.5 ? 'TRAUMTOR' : w[0], w[1]);
-    if (w[1]) { st.cheer(1); sfx('jubel'); buzz([40, 30, 90]); st.pop(ball.position, 40); } else sfx(res === 'post' ? 'pfosten' : res === 'save' ? 'paste' : 'tick', 0.9);
+    if (w[1]) { st.cheer(1); sfx('jubel'); buzz([40, 30, 90]); st.pop(ball.position, 40); jubel(myLook().jubel, f.host, { bear: g }); } else sfx(res === 'post' ? 'pfosten' : res === 'save' ? 'paste' : 'tick', 0.9);
     await sleep(1450); if (shots >= 5) over(goals); else reset();
   }
   st.run((dt, t) => {
@@ -206,7 +219,7 @@ export async function penalty3d() {
 // ================================================================ Goalie-Training: du steuerst den Grizzly
 export async function goalie3d() {
   const G = await begin('Goalie-Training', [h('div.display', {}, 'Goalie-Training'), h('p', {}, 'Du bist der Goalie! Zieh den Grizzly mit dem Finger vor den Ball. 20 Schüsse, die immer schneller werden. Gehalten = 2 Punkte.')]);
-  const { f, st } = G, { THREE, scene, camera } = st; const [g, goal, b0] = await Promise.all([model(THREE, 'goalie'), model(THREE, 'tor'), model(THREE, 'ball', (c) => c.set('#ff7a1e'))]);
+  const { f, st } = G, { THREE, scene, camera } = st; const [g, goal, b0] = await Promise.all([bear(THREE, model), model(THREE, 'tor'), model(THREE, 'ball', (c) => c.set('#ff7a1e'))]);
   goal.scale.setScalar(1.25); goal.position.z = -0.75; scene.add(goal); g.scale.setScalar(0.72); scene.add(g);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.23, 28), new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, depthTest: false })); ring.renderOrder = 5; scene.add(ring);
   const fit = (w, hh) => { const n = w / hh < 0.9; camera.position.set(0, n ? 2.9 : 2.1, n ? 9.6 : 6.6); camera.fov = n ? 58 : 46; camera.lookAt(0, 0.95, 0); camera.updateProjectionMatrix(); }; st.onresize = fit; fit(f.host.clientWidth, f.host.clientHeight);
@@ -260,7 +273,7 @@ export async function torwand3d() {
   const show = () => { f.score.textContent = String(pts); f.sub.textContent = `Ball ${Math.min(6, shot + 1)} von 6`; }; show(); const reset = () => { phase = 'ziel'; ball.position.copy(B0); f.tip.textContent = 'Wisch zum leuchtenden Loch'; };
   f.host.addEventListener('pointerdown', (e) => { if (phase === 'ziel') sw = { x: e.clientX, y: e.clientY, t: performance.now() }; }); const V = new THREE.Vector3();
   const upE = (e) => { if (!sw || phase !== 'ziel') return; const dy = sw.y - e.clientY; if (dy < 25) { sw = null; return; } V.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position); const k = (0.1 - camera.position.z) / V.z, dt = performance.now() - sw.t; sw = null; to.set(camera.position.x + V.x * k + rnd(-0.09, 0.09), Math.max(0.2, camera.position.y + V.y * k + rnd(-0.09, 0.09)), 0.05); dur = Math.max(0.42, Math.min(0.95, dt / 420)); phase = 'flug'; t0 = 0; sfx('schuss'); buzz(20); }; addEventListener('pointerup', upE);
-  const judge = async () => { phase = 'ende'; t0 = 0; const i = holes.findIndex(([x, y]) => Math.hypot(to.x - x, to.y - y) < R - 0.06); res = i === tgt ? 2 : i >= 0 ? 1 : 0; pts += [0, 2, 5][res]; shot++; show(); f.word(['DANEBEN', 'DRIN +2', 'VOLLTREFFER +5'][res], res > 0); if (res) { sfx('jubel', res === 2 ? 0.9 : 0.5); st.cheer(res / 2); st.pop(to, res * 18, '#c7f254'); buzz([30, 30, 60]); } else sfx('pfosten', 0.7); await sleep(1250); tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; if (shot >= 6) over(pts); else reset(); };
+  const judge = async () => { phase = 'ende'; t0 = 0; const i = holes.findIndex(([x, y]) => Math.hypot(to.x - x, to.y - y) < R - 0.06); res = i === tgt ? 2 : i >= 0 ? 1 : 0; pts += [0, 2, 5][res]; shot++; show(); f.word(['DANEBEN', 'DRIN +2', 'VOLLTREFFER +5'][res], res > 0); if (res) { sfx('jubel', res === 2 ? 0.9 : 0.5); st.cheer(res / 2); st.pop(to, res * 18, '#c7f254'); buzz([30, 30, 60]); if (res === 2) jubel(myLook().jubel, f.host); } else sfx('pfosten', 0.7); await sleep(1250); tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; if (shot >= 6) over(pts); else reset(); };
   st.run((dt, t) => { st.crowd(t, dt); st.fx(dt); hop += dt; if (phase === 'ziel' && hop > Math.max(0.75, 1.7 - shot * 0.18)) { hop = 0; tgt = (tgt + 1 + Math.floor(Math.random() * 4)) % 5; } glow.position.set(holes[tgt][0], holes[tgt][1], 0.13); glow.scale.setScalar(1 + Math.sin(t * 9) * 0.05); { const w = phase === 'flug' ? Math.min(1, t0 * 7) : phase === 'ende' ? 1 : 0; stick.position.set(0.36 - w * 0.2, 0.25, 5.0); stick.rotation.set(0.5, 0.2, -0.75 + w * 1.05 + Math.sin(t * 3) * 0.04); }
     if (phase === 'flug') { t0 += dt; const k = Math.min(1, t0 / dur); ball.position.lerpVectors(B0, to, k); ball.position.y += Math.sin(k * Math.PI) * 0.5; ball.rotation.x -= dt * 20; if (k >= 1) judge(); } if (phase === 'ende') { t0 += dt; if (res) ball.position.z -= dt * 6 * Math.exp(-t0 * 2); else ball.position.z += dt * 4 * Math.exp(-t0); ball.position.y = Math.max(0.17, ball.position.y - dt * t0 * 7); } });
   try { await G.start(); reset(); const r = await Promise.race([fin, G.gone]); return r === 'ende' ? null : r; } catch { return null; } finally { removeEventListener('pointerup', upE); G.end(); }

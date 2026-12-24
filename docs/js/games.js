@@ -1,12 +1,12 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798095535';
-import { rpc } from './sb.js?v=1798095535';
-import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798095535';
-import { header, stickerThumb, firstTip } from './components.js?v=1798095535';
-import { stickPicker } from './sticks.js?v=1798095535';
-import { canGL, lowPower } from './gl.js?v=1798095535';
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798095535';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798098233';
+import { rpc } from './sb.js?v=1798098233';
+import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798098233';
+import { header, stickerThumb, firstTip } from './components.js?v=1798098233';
+import { stickPicker } from './sticks.js?v=1798098233';
+import { canGL, lowPower } from './gl.js?v=1798098233';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798098233';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -40,7 +40,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798095535');
+    const m = await import('./games3d.js?v=1798098233');
     return m[name]();
   }
   async function penaltyStart() {
@@ -65,7 +65,7 @@ export function gamesScreen(nav) {
     modal((box, close) => { box.classList.add('g3-result'); box.append(h('div.label', {}, title.toUpperCase()), h('div.display.g3-big', {}, big), h('div.g3-reward', {}, reward), ...(note ? [h('div.muted', {}, note)] : []), h('div.gift-btns', {}, h('button.btn', { onclick: () => { close(); again(); } }, 'Nochmals'), h('button.btn.ghost', { onclick: close }, 'Fertig'))); });
   }
   function render() {
-    const g = S.state.games || {};
+    const g = S.state.games || {}, tr = S.state.tour || {};
     const card = (key, icon, title, text, state, done, start) => h('button.panel.game-card.g-' + key + (done ? '.done' : ''), { onclick: start },
       h('div.game-ic', {}, icon), h('div', {}, h('div.display', { style: { fontSize: '22px' } }, title), h('small.muted', {}, text), h('div.game-state', {}, state)));
     const cap = { penalty: 3 }, coin = (k) => { const x = arc && arc.games[k], left = arc ? arc.left[k] : null, max = Math.max(cap[k] || 5, left || 0); return [left === null ? 'Lade …' : [h('span.g-pips', { 'aria-label': `Noch ${left} Runden heute` }, Array.from({ length: Math.min(max, 8) }, (_, n) => h('i' + (n < left ? '.on' : '')))), left ? `Noch ${left}×${x && x.best ? ` · Rekord ${x.best}` : ''}` : 'Morgen wieder'], left === 0]; };
@@ -78,6 +78,8 @@ export function gamesScreen(nav) {
       h('div.games-grid', {},
         card('shoot', '🥅', 'Penaltyduell', 'Live gegen andere Mitglieder: schiessen und halten.', S.state.invites ? 'Jemand wartet auf dich!' : 'Schneller Gegner oder einladen', false, () => nav('shootout')),
         card('boss', '👹', 'Boss-Bär', S.state.boss ? `${S.state.boss.name}: Besiegt ihn zusammen!` : 'Alle zwei Wochen ein neuer Boss.', S.state.boss ? (S.state.boss.hp ? (S.state.boss.claim ? 'Belohnung abholen!' : S.state.boss.left ? 'Dein Kampf heute wartet' : `Noch ${Math.max(1, Math.round((S.state.boss.hp / S.state.boss.max) * 100))} % Leben`) : 'Besiegt!') : '', !!S.state.boss && !S.state.boss.hp, () => nav('boss')),
+        card('tour', '🏆', 'Wochenend-Turnier', 'Acht spielen, einer holt den Pokal. Viertelfinal, Halbfinal, Final.', tr.pick ? 'Deine Partie wartet!' : tr.signed ? 'Du bist angemeldet' : 'Jetzt anmelden', false, () => nav('tour')),
+        card('team', '👥', 'Team gegen Team', 'Sammelt diese Woche zusammen Punkte.', S.state.crown ? 'Ihr tragt die Krone!' : 'Das Siegerteam bekommt ein Päckli', false, () => nav('leader', { tab: 'woche' })),
         card('tips', '📊', 'Matchtag-Tipps', 'Tippe die Resultate der Grizzlys-Matches.', S.state.tipsOpen ? `${S.state.tipsOpen} offen zum Tippen` : 'Alles getippt', false, () => nav('tips'))),
       h('div.label.g-sec', {}, 'FÜR COINS'),
       h('div.games-grid', {},
@@ -85,7 +87,7 @@ export function gamesScreen(nav) {
         three ? C('goalie', '🧤', 'Goalie-Training', 'Halte 20 Schüsse, die immer schneller kommen.', () => play3d('goalie3d'), 'Punkte') : null,
         three ? C('slalom', '🏃', 'Slalom-Lauf', 'Mit dem Ball durch die Hütchen, Münzen sammeln.', () => play3d('slalom3d'), 'Punkte') : null,
         three ? C('torwand', '🥅', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
-        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798095535').then((m) => m.puzzle()), 'Punkte')),
+        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798098233').then((m) => m.puzzle()), 'Punkte')),
       h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
       h('div.games-grid', {},
         card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),

@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798095535';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798095535';
+import { rpc, select } from './sb.js?v=1798098233';
+import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798098233';
 
 export const S = {
   profile: null,
@@ -20,7 +20,7 @@ export function apply(st) {
   if (s.stickers) {
     S.counts = new Map(s.stickers.map(([id, c, p, g, t]) => [id, { c, p, g: !!g, t: t || 0 }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins', 'tasks', 'quickLeft', 'showcase', 'up', 'tipsOpen', 'invites', 'boss']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins', 'tasks', 'quickLeft', 'showcase', 'up', 'tipsOpen', 'invites', 'boss', 'md', 'tour', 'title', 'cups', 'crown', 'best', 'freeDay', 'no']) {
     if (k in s) S.state[k] = s[k];
   }
   emit();
@@ -113,6 +113,7 @@ export async function paste(ids) {
 
 // Fehlermeldungen der Datenbank verstaendlich machen
 const MSG = {
+  runde_vorbei: 'Diese Runde ist schon vorbei.', schon_gewaehlt: 'Du hast deine Ecken schon gewählt.', nicht_dein_titel: 'Diesen Titel trägt gerade jemand anderes.', genug_geschenkt: 'Du hast diese Woche schon zweimal etwas verschenkt. Am Montag geht es weiter.', hat_es_schon: 'Das hat die Person schon.', empfaenger_voll: 'Diese Person hat diese Woche schon drei Geschenke bekommen.',
   zu_geschlossen: 'Das ist gerade geschlossen.', schon_diamant: 'Dieser Sticker ist schon Diamant – mehr geht nicht.', zu_wenig_doppelte: 'Dafür brauchst du mehr Doppelte von diesem Sticker.', ungueltige_vitrine: 'In die Vitrine passen höchstens 6 verschiedene Sticker.',
   schon_im_spiel: 'Du bist noch in einem Duell.', gegner_spielt: 'Dein Gegner spielt gerade ein anderes Duell.', boss_besiegt: 'Der Boss ist schon besiegt. Bald kommt ein neuer!', boss_morgen: 'Du hast heute schon gekämpft. Morgen geht es weiter!', genug_heute: 'Für heute ist genug gespielt. Morgen geht es weiter!', bot_genug: 'Heute hast du schon 3× gegen den Bot gespielt. Spiel gegen andere!', joker_weg: 'Dein Joker ist diese Woche schon gesetzt.', verkauf_limit: 'Heute hast du dem Verein schon genug verkauft. Morgen geht es weiter.', tipp_ungueltig: 'Dieses Resultat geht nicht.', tipp_zu_spaet: 'Zu spät – der Match hat schon begonnen.', match_ungueltig: 'Bitte Team, Gegner und Zeit angeben.', match_nicht_gespielt: 'Der Match hat noch nicht begonnen.', kein_event: 'Gerade läuft kein Event. Event-Päckli gibt es nur während eines Events.',
   tuer_verpasst: 'Dieses Türchen war nur an seinem Tag offen.', team_fehlt: 'Bitte wähle deine Mannschaft.', schon_vollstaendig: 'Deine Angaben sind schon vollständig.',

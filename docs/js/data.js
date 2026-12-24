@@ -218,3 +218,6 @@ export const isDrawnPage = (kind) => kind === 'special' || kind === 'legends' ||
 export const FIELD_IDS = [...new Set(SPREADS.flatMap((s) => s.slots.map((t) => t[0])))].filter((id) => !isGoldV(id) && !REMOVED_IDS.includes(id) && id !== ONE_OF_ONE);
 
 export const FIELD_TOTAL = FIELD_IDS.length + GOLD_FREE.length;
+
+/** Duell-Sprüche: feste, freundliche Sätze. Der Server kennt nur die Schlüssel. */
+export const SPRUCH = { frei: ['Viel Glück!', 'Stark gehalten!', 'Schöner Schuss!'], baer: ['Grrrr!', 'Der Bär ist wach!', 'Honig für jedes Tor!'], cool: ['Ganz locker.', 'Eiskalt!', 'Zu schnell für dich!'], profi: ['Saubere Technik!', 'Respekt!', 'Jetzt gilt es!'] };

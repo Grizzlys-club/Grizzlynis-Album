@@ -17,7 +17,7 @@ with sync_playwright() as p:
     for name, vw, vh in [("ipad", 1180, 820), ("handy", 844, 390)]:
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
-        c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
+        c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
@@ -30,7 +30,7 @@ with sync_playwright() as p:
         pg.wait_for_selector(".intro", timeout=15000); pg.locator(".intro").click()
         pg.wait_for_selector(".albumcard", timeout=15000)
         uid = q("select id from public.profiles where email='barutti52@outlook.com';")
-        q(f"update public.user_state set special_packs = 2, packs = 3, streak = 6, last_day = (now() at time zone 'Europe/Zurich')::date - 1 where user_id = '{uid}';")
+        q(f"update public.user_state set special_packs = 2, packs = 3, streak = 4, last_day = (now() at time zone 'Europe/Zurich')::date - 1 where user_id = '{uid}';")
         q(f"insert into public.user_stickers(user_id, sticker_id, count, pasted) select '{uid}', i, 2, i % 2 = 0 from generate_series(1,151) i where i % 3 <> 0 on conflict (user_id, sticker_id) do update set count = 2;")
         q(f"insert into public.user_stickers(user_id, sticker_id, count, pasted) values ('{uid}',165,1,true),('{uid}',190,1,true),('{uid}',180,1,true),('{uid}',176,1,false) on conflict (user_id, sticker_id) do update set count=1, pasted=excluded.pasted;")
         # zweites Mitglied mit Doppelten fuer die Tauschboerse

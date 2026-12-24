@@ -1,8 +1,8 @@
 // Intros aus dem Shop: laufen beim Start der App statt des Album-Intros. Antippen überspringt.
 // Jedes Intro bekommt eine Bühne (2D-Canvas oder three.js) und eine Liste von Tönen mit Zeitpunkt.
-import { h, sfx, buzz } from './ui.js?v=1798095535';
-import { canGL, lowPower, stage3d } from './gl.js?v=1798095535';
-import { duck } from './music.js?v=1798095535';
+import { h, sfx, buzz } from './ui.js?v=1798098233';
+import { canGL, lowPower, stage3d } from './gl.js?v=1798098233';
+import { duck } from './music.js?v=1798098233';
 
 const TAU = Math.PI * 2, R = Math.random, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), pick = (a) => a[(R() * a.length) | 0];
 const ease = (k) => 1 - Math.pow(1 - cl(k), 3), io = (k) => { k = cl(k); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k;
@@ -73,7 +73,7 @@ const C2 = {
 };
 
 // ================================================================ 3D
-const g3 = () => import('./games3d.js?v=1798095535');
+const g3 = () => import('./games3d.js?v=1798098233');
 /** Dunkle Halle für die Einlaufmusik: Grundlicht senken, am Schluss wieder hochfahren */
 function dimmer(st) { const L = []; st.scene.traverse((o) => { if (o.isLight && o.intensity) L.push([o, o.intensity]); }); const env = st.scene.environmentIntensity, ex = st.renderer.toneMappingExposure; return (k) => { for (const [o, i] of L) o.intensity = i * k; st.scene.environmentIntensity = env * k; st.renderer.toneMappingExposure = ex * (0.55 + 0.45 * k); }; }
 function beams(THREE, scene, n, cols) { const g = new THREE.CylinderGeometry(0.06, 1.1, 13, 20, 1, true); g.translate(0, -6.5, 0); const L = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set((i - (n - 1) / 2) * 3.4, 9, 1 + (i % 2) * 5); scene.add(m); L.push(m); } return (t, o = 0.16) => L.forEach((m, i) => { m.rotation.set(Math.sin(t * 1.1 + i * 1.7) * 0.5, 0, Math.cos(t * 0.9 + i * 2.1) * 0.6); m.material.opacity = o; }); }
@@ -93,7 +93,7 @@ const GL = {
   },
   // Das Päckli rast heran, lädt sich auf und zerplatzt in hundert Karten
   async explosion(A) {
-    const P = await import('./pack3d.js?v=1798095535'), st = await stage3d(A.host, { fov: 34, alpha: false, bg: '#090405', max: 1.6 }), { THREE, scene, camera } = st, { pack } = await P.buildPack(THREE), card = await P.cardTex(THREE); scene.add(pack);
+    const P = await import('./pack3d.js?v=1798098233'), st = await stage3d(A.host, { fov: 34, alpha: false, bg: '#090405', max: 1.6 }), { THREE, scene, camera } = st, { pack } = await P.buildPack(THREE), card = await P.cardTex(THREE); scene.add(pack);
     const key = new THREE.SpotLight(0xfff0dd, 150, 40, 0.6, 0.6, 1.8); key.position.set(-3, 6, 8); const rim = new THREE.PointLight(0xff6b00, 60, 20); rim.position.set(3.4, 1, -2); const core = new THREE.PointLight(0xffc060, 0, 30); core.position.z = 0.6; scene.add(key, key.target, rim, core);
     const N = 90, M = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 1.14, 0.012), new THREE.MeshPhysicalMaterial({ map: card, roughness: 0.32, clearcoat: 0.8, metalness: 0.1 }), N), D = new THREE.Object3D(); M.frustumCulled = false; const Q = Array.from({ length: N }, () => { const a = R() * TAU, u = R() * 2 - 1, s = Math.sqrt(1 - u * u), v = 3.5 + R() * 8; return { v: new THREE.Vector3(Math.cos(a) * s * v, Math.sin(a) * s * v * 0.8, u * v * 0.75 + 2), r: [R() * 6, R() * 6, R() * 6], w: [R() * 8 - 4, R() * 8 - 4, R() * 5 - 2.5] }; }); scene.add(M); M.visible = false;
     const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 900 }, (_, i) => (R() - 0.5) * (i % 3 === 2 ? 14 : 20)), 3)), new THREE.PointsMaterial({ color: 0xffa040, size: 0.05, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(dust);
@@ -112,7 +112,7 @@ const GL = {
   },
   // Dunkle Halle, Herzschlag, Augen gehen auf, Blitze, Gebrüll, Angriff auf die Kamera
   async boss(A) {
-    const [G, B] = await Promise.all([g3(), import('./boss3d.js?v=1798095535')]), st = await G.hall(A.host, { fov: 44 }), { THREE, scene, camera } = st, col = '#8f0d16', glow = '#ff7a1a', cc = new THREE.Color(col);
+    const [G, B] = await Promise.all([g3(), import('./boss3d.js?v=1798098233')]), st = await G.hall(A.host, { fov: 44 }), { THREE, scene, camera } = st, col = '#8f0d16', glow = '#ff7a1a', cc = new THREE.Color(col);
     const g = await G.model(THREE, 'goalie', (c, m) => { if (m.c[0] > 0.6 && m.c[1] < 0.3) c.set(col); else if (m.c[0] > 0.1 && m.c[0] < 0.2) c.lerp(cc, 0.3); }); g.scale.setScalar(1.24); scene.add(g); const eyes = B.dress(THREE, g, 1, col, glow), dim = dimmer(st); scene.background.set('#050203'); scene.fog.color.set('#050203'); scene.fog.near = 7; scene.fog.far = 22;
     const bolt = new THREE.PointLight(0xbfe0ff, 0, 40, 1.2); bolt.position.set(-4, 7, 4); const aura = new THREE.PointLight(glow, 0, 12, 1.5); aura.position.set(0, 1.4, 2.4); const rim = new THREE.PointLight(0xff3a00, 0, 14, 1.4); rim.position.set(0, 3.2, -2); scene.add(bolt, aura, rim); dim(0.05); eyes.color.set('#000'); await st.warm(); const wake = 1.9, roar = 3.05, go = 4.75; let bl = 0;
     const th = (v) => () => { bl = v; sfx('donner', 0.9 * v); }; const cue = A.cues([[0.15, () => sfx('herz', 1)], [0.95, () => sfx('herz', 1)], [1.35, th(0.7)], [wake, () => { sfx('zisch', 0.6); buzz(30); }], [2.45, th(1)], [roar, () => { sfx('gebruell', 1); sfx('gebruell', 0.7); A.shake(16, 1300); buzz([260, 40, 260]); }], [3.7, th(1)], [go, () => { sfx('trommel', 1); buzz([60, 40, 60]); }], [5.3, () => { A.flash('#ff5a10', 620); sfx('schlag', 1); sfx('akkord', 0.8); A.shake(30, 520); A.slam(); buzz([80, 30, 200]); }]]), ec = new THREE.Color(glow);

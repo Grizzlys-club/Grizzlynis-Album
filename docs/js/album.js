@@ -1,12 +1,14 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798095535';
-import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798095535';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798095535';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798095535';
-import { rpc } from './sb.js?v=1798095535';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798095535';
-import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798095535';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798098233';
+import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798098233';
+import { pasteFx } from './fx2d.js?v=1798098233';
+import { checkPages } from './mitspielen.js?v=1798098233';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798098233';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798098233';
+import { rpc } from './sb.js?v=1798098233';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798098233';
+import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798098233';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -189,7 +191,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1798095535').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1798098233').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];
@@ -451,6 +453,7 @@ export function albumScreen(nav) {
     slot.style.pointerEvents = 'auto'; slot.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() - lastDrag > 350) showSticker(id); });
     slot.classList.add('hit');
     slot.append(h('i.press')); setTimeout(() => { const p = slot.querySelector('.press'); if (p) p.remove(); }, 900);
+    if (sound) pasteFx(document.documentElement.dataset.pastefx, slot);
     if (sound) { sfx('paste', 0.7); buzz(15); }
   }
 
@@ -475,7 +478,7 @@ export function albumScreen(nav) {
     ghost.remove();
     landInSlot(id, slot); setTimeout(off, 90);
     busy = false;
-    try { await paste([id]); keep(cur); } catch (e) { toast(errText(e)); renderBase(); }
+    try { await paste([id]); keep(cur); setTimeout(checkPages, 900); } catch (e) { toast(errText(e)); renderBase(); }
     prefetch();
     renderSides();
   }
@@ -515,7 +518,7 @@ export function albumScreen(nav) {
     try { await save.commit(); order.forEach(keep); } catch (e) { toast(errText(e)); renderBase(); }
     renderSides(); prefetch();
     sfx('win', 0.6);
-    toast(`${ids.length} Sticker eingeklebt!`);
+    toast(`${ids.length} Sticker eingeklebt!`); setTimeout(checkPages, 700);
   }
 
   // Leeres Feld mit wartendem Sticker antippen -> direkt einkleben
@@ -524,7 +527,7 @@ export function albumScreen(nav) {
     if (!slot || busy) return;
     const id = +slot.dataset.id;
     landInSlot(id, slot);
-    try { await paste([id]); keep(cur); } catch (err) { toast(errText(err)); renderBase(); }
+    try { await paste([id]); keep(cur); setTimeout(checkPages, 900); } catch (err) { toast(errText(err)); renderBase(); }
     renderSides();
   });
 

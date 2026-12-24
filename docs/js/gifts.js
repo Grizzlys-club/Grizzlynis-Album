@@ -1,15 +1,15 @@
 // Überraschungen vom Verein (Admin-Geschenke): erscheinen beim Öffnen der App als Geschenk-Box.
-import { h, modal, sfx, buzz, sparks, toast, sleep } from './ui.js?v=1798095535';
-import { rpc } from './sb.js?v=1798095535';
-import { S, apply, errText } from './store.js?v=1798095535';
-import { pushReward } from './rewardq.js?v=1798095535';
-import { duck } from './music.js?v=1798095535';
+import { h, modal, sfx, buzz, sparks, toast, sleep } from './ui.js?v=1798098233';
+import { rpc } from './sb.js?v=1798098233';
+import { S, apply, errText } from './store.js?v=1798098233';
+import { pushReward } from './rewardq.js?v=1798098233';
+import { duck } from './music.js?v=1798098233';
 
 const WHAT = {
   gold: (n) => (n > 1 ? `${n} Gold-Sticker` : 'einen Gold-Sticker'), holo: (n) => (n > 1 ? `${n} Holo-Teamfotos` : 'ein Holo-Teamfoto'),
   legend: (n) => (n > 1 ? `${n} Legenden` : 'eine Legende'), camp: (n) => (n > 1 ? `${n} Camp-Sticker` : 'einen Camp-Sticker'),
   stickers: () => 'Sticker', packs: (n) => `${n} Päckli`, special: (n) => (n > 1 ? `${n} Spezial-Päckli` : 'ein Spezial-Päckli'),
-  coins: (n) => `${n} Grizzlys-Coins`, wheel: (n) => (n > 1 ? `${n} Glücksrad-Drehs` : 'einen Glücksrad-Dreh'), mega: (n) => (n > 1 ? `${n} Mega-Drehs` : 'einen Mega-Dreh'),
+  coins: (n) => `${n} Grizzlys-Coins`, wheel: (n) => (n > 1 ? `${n} Glücksrad-Drehs` : 'einen Glücksrad-Dreh'), mega: (n) => (n > 1 ? `${n} Mega-Drehs` : 'einen Mega-Dreh'), item: () => 'ein Geschenk',
 };
 
 let busy = false;
@@ -31,7 +31,7 @@ function showGift(g, nav) {
       box.classList.add('gift-box');
       const present = h('div.gift-present', {}, h('div.gift-lid'), h('div.gift-body'), h('div.gift-ribbon'), h('div.gift-glow'));
       const text = h('div.gift-text', {},
-        h('div.label', {}, 'ÜBERRASCHUNG VOM GRIZZLYS-TEAM'),
+        h('div.label', {}, g.friend ? 'EIN GESCHENK FÜR DICH' : 'ÜBERRASCHUNG VOM GRIZZLYS-TEAM'),
         h('div.display.gift-title', {}, g.message || 'Ein Geschenk für dich!'),
         h('div.muted', {}, 'Tippe auf das Geschenk, um es auszupacken.'));
       const finish = (go) => { unduck(); close(); done(go); };
@@ -52,12 +52,13 @@ function showGift(g, nav) {
         const qid = cards.length ? pushReward(cards, 'Geschenk', 'gift:' + g.id) : null;
         text.replaceChildren(
           h('div.label', {}, 'DU HAST BEKOMMEN'),
-          h('div.display.gift-title', {}, g.kind === 'stickers' ? `${cards.length} Sticker` : WHAT[g.kind](g.amount)),
+          h('div.display.gift-title', {}, g.kind === 'item' ? g.itemName || 'Ein Geschenk' : g.kind === 'stickers' ? `${cards.length} Sticker` : WHAT[g.kind](g.amount)),
           g.message ? h('div.gift-msg', {}, `«${g.message}»`) : null,
           h('div.gift-btns', {},
             qid ? h('button.btn.gold', { onclick: () => { finish(true); nav('packs', { rewardQ: qid }); } }, 'Jetzt aufreissen ⚡') : null,
             ['packs', 'special'].includes(g.kind) ? h('button.btn.gold', { onclick: () => { finish(true); nav('packs', { special: g.kind === 'special' }); } }, 'Zu den Päckli') : null,
             ['wheel', 'mega'].includes(g.kind) ? h('button.btn.gold', { onclick: () => { finish(true); nav('wheel'); } }, 'Zum Glücksrad') : null,
+            g.kind === 'item' ? h('button.btn.gold', { onclick: async () => { try { apply(await rpc('shop_equip', { p_slot: g.item.split(':')[0], p_item: g.item })); toast(`${g.itemName} ist eingeschaltet.`); } catch (e) { toast(errText(e)); } finish(true); } }, 'Gleich einschalten') : null,
             g.kind === 'coins' ? h('button.btn.gold', { onclick: () => { finish(true); nav('shop'); } }, 'Zum Shop') : null,
             h('button.btn.ghost', { onclick: () => finish(!qid) }, qid ? 'Später' : 'Super!')));
       }

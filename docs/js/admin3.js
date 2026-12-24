@@ -1,8 +1,8 @@
 // Admin 2.0, Teil 3: Matches und Resultate (kommen von selbst), Boss-Bär.
-import { h, clear, toast, confirmBox, guard, sfx } from './ui.js?v=1798095535';
-import { rpc } from './sb.js?v=1798095535';
-import { errText } from './store.js?v=1798095535';
-import { TEAMS } from './data.js?v=1798095535';
+import { h, clear, toast, confirmBox, guard, sfx } from './ui.js?v=1798098233';
+import { rpc } from './sb.js?v=1798098233';
+import { errText } from './store.js?v=1798098233';
+import { TEAMS } from './data.js?v=1798098233';
 
 const local = (d) => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 const fmt = (d) => new Date(d).toLocaleString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });

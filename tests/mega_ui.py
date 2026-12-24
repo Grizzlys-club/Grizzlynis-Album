@@ -18,7 +18,7 @@ with sync_playwright() as p:
         bad = problems.setdefault(name, [])
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
-        c.add_init_script("localStorage.setItem('grz.seen.v2','1')")
+        c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
@@ -49,7 +49,7 @@ with sync_playwright() as p:
         if not st.get("started"): bad.append("Musik startet nicht nach Beruehrung")
         pg.locator(".music-chip").click(timeout=5000); pg.wait_for_timeout(300)
         if pg.evaluate("localStorage.getItem('grz.music')") != "0": bad.append("Musik aus wird nicht gespeichert")
-        pg.locator(".music-chip").click(); pg.wait_for_timeout(200)
+        pg.wait_for_timeout(1500); closeall(); pg.locator(".music-chip").click(); pg.wait_for_timeout(200)
         # --- Challenges: XP statt Päckli
         pg.evaluate("window.__nav('challenges')"); pg.wait_for_timeout(900); closeall(); shot("01_challenges")
         rw = " ".join(pg.locator(".goal .ft").all_inner_texts())
@@ -121,7 +121,7 @@ with sync_playwright() as p:
         tray = pg.evaluate(f"(async () => (await import('/js/store.js?v=' + {V})).trayIds().filter((i) => i === 180 || i === 210).length)()")
         pct = pg.evaluate(f"(async () => (await import('/js/data.js?v=' + {V})).FIELD_TOTAL)()")
         print(name, "Felder:", pct)
-        if pct != 226: bad.append(f"Felder {pct} statt 226")
+        if pct != 354: bad.append(f"Felder {pct} statt 354")
         # --- Nummern 152-194
         nr = pg.evaluate(f"(async () => {{ const d = await import('/js/data.js?v=' + {V}); return [d.dispNo(301), d.dispNo(321), d.dispNo(341), d.dispNo(362), d.dispNo(77)]; }})()")
         if nr != [152, 172, 173, 194, 77]: bad.append(f"Nummern {nr}")
