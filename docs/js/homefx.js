@@ -1,7 +1,7 @@
 // Startseite: Clubfotos (nur aus dem geschützten Bilderspeicher) und bewegte Hintergründe aus dem Shop.
-import { h } from './ui.js?v=1798103046';
-import { lowPower } from './gl.js?v=1798103046';
-import { imageUrl } from './images.js?v=1798103046';
+import { h } from './ui.js?v=1798103515';
+import { lowPower } from './gl.js?v=1798103515';
+import { imageUrl } from './images.js?v=1798103515';
 
 /** Welches Foto gehört zu welchem Shop-Artikel */
 export const PIN = { foto1: 8, foto2: 9, foto3: 3, foto4: 12, foto5: 10, foto6: 6 };

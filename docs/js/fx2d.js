@@ -1,6 +1,6 @@
 // Torjubel und Einklebe-Effekte aus dem Shop. Eine Zeichenfläche über der Szene, die sich selbst wieder aufräumt.
-import { sfx, buzz } from './ui.js?v=1798103046';
-import { lowPower } from './gl.js?v=1798103046';
+import { sfx, buzz } from './ui.js?v=1798103515';
+import { lowPower } from './gl.js?v=1798103515';
 
 const R = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, ease = (k) => 1 - (1 - k) ** 3, cl = (k) => Math.max(0, Math.min(1, k));
 const glows = new Map();

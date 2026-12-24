@@ -40,7 +40,19 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
   scene.environment = studio(THREE, renderer);
   const cv = renderer.domElement; cv.className = 'gl-canvas'; host.append(cv);
   const size = () => { const w = host.clientWidth || innerWidth, hh = host.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix(); if (api.onresize) api.onresize(w, hh); };
-  const floor = Math.min(ratio, 1.3); let raf = 0, last = 0, alive = true, sum = 0, n = 0, before = 0, back = ratio, fixed = false;
+  let raf = 0, last = 0, alive = true;
+  // Flüssig geht vor scharf, und scharf, wann immer es geht: ruckelt es, sinkt die Auflösung stufenweise. Läuft es wieder rund, steigt sie zurück.
+  // Hilft eine Stufe nicht (z. B. zeigt das iPhone im Stromsparmodus fest 30 Bilder), bleibt es scharf.
+  const top = ratio, floor = Math.min(ratio, 0.85); let sum = 0, n = 0, before = 0, back = 0, cap = 0, best = 1, good = 0, need = 4, rose = false;
+  const set = (r) => { ratio = r; size(); };
+  function tune(dt) {
+    sum += dt; if (++n < 40) return; const avg = sum / n; sum = n = 0;
+    if (before) { if (avg > before * 0.9) { cap = avg; set(back); } before = 0; return; }
+    best = Math.min(best, avg); const limit = cap ? cap * 1.25 : 0.0235;
+    if (avg > limit && ratio > floor) { if (rose) need = Math.min(40, need * 2); rose = false; good = 0; before = avg; back = ratio; set(Math.max(floor, ratio * 0.8)); return; }
+    good = avg <= Math.max(best * 1.15, limit * 0.85) ? good + 1 : 0;
+    if (ratio < top && good >= need) { good = 0; rose = true; set(Math.min(top, ratio / 0.8)); } else if (rose && good >= 2) rose = false;
+  }
   const api = {
     THREE, renderer, scene, camera, canvas: cv, onresize: null,
     run(step) {
@@ -49,9 +61,7 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
         const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
         if (!document.hidden) {
           step(dt, t / 1000); if (!alive) return; renderer.render(scene, camera);
-          // Wirklich zu langsam (unter 25 Bilder pro Sekunde)? Dann eine Stufe weniger Auflösung, aber nie unscharf.
-          // Im Stromsparmodus zeigt das iPhone fest 30 Bilder: das ist kein Grund zum Senken. Hilft eine Stufe nicht, geht es zurück.
-          if (dt > 0) { sum += dt; if (++n >= 45) { const avg = sum / n; sum = n = 0; if (before) { if (avg > before * 0.88) { ratio = back; fixed = true; size(); } before = 0; } else if (!fixed && avg > 0.04 && ratio > floor) { before = avg; back = ratio; ratio = Math.max(floor, ratio * 0.8); size(); } } }
+          if (dt > 0) tune(dt);
         }
         raf = requestAnimationFrame(loop);
       };

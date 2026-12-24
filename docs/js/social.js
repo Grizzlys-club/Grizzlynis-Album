@@ -1,12 +1,12 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { ico } from './icons.js?v=1798103046';
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798103046';
-import { rpc } from './sb.js?v=1798103046';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1798103046';
-import { header, stickerThumb } from './components.js?v=1798103046';
-import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798103046';
-import { teamWeek, titleTag } from './mitspielen.js?v=1798103046';
-import { stickerUrl, fill } from './images.js?v=1798103046';
+import { ico } from './icons.js?v=1798103515';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798103515';
+import { rpc } from './sb.js?v=1798103515';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1798103515';
+import { header, stickerThumb } from './components.js?v=1798103515';
+import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798103515';
+import { teamWeek, titleTag } from './mitspielen.js?v=1798103515';
+import { stickerUrl, fill } from './images.js?v=1798103515';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {
