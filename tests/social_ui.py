@@ -17,7 +17,7 @@ with sync_playwright() as p:
     for name, vw, vh in [("ipad", 1180, 820), ("handy", 844, 390)]:
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
-        c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
+        c.add_init_script("localStorage.setItem('grz.seen.u2.1','1')")
         pg = c.new_page(); errs = []
         pg.add_locator_handler(pg.locator('.reward-box button.reward-close'), lambda b: b.click())   # Belohnungsfenster wegklicken, wann immer es kommt
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))

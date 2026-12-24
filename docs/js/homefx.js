@@ -1,7 +1,7 @@
 // Startseite: Clubfotos (nur aus dem geschützten Bilderspeicher) und bewegte Hintergründe aus dem Shop.
-import { h } from './ui.js?v=1798103515';
-import { lowPower } from './gl.js?v=1798103515';
-import { imageUrl } from './images.js?v=1798103515';
+import { h } from './ui.js?v=1798144720';
+import { lowPower } from './gl.js?v=1798144720';
+import { imageUrl } from './images.js?v=1798144720';
 
 /** Welches Foto gehört zu welchem Shop-Artikel */
 export const PIN = { foto1: 8, foto2: 9, foto3: 3, foto4: 12, foto5: 10, foto6: 6 };
@@ -25,6 +25,6 @@ const LIVE = {
 export function liveBg(host, id, still = false) {
   const mk = LIVE[String(id).replace('live-', '')]; if (!mk) return false; const cv = h('canvas.livebg'), x = cv.getContext('2d'); host.append(cv); let W = 0, H = 0, draw = null, last = 0, t = 0; const k = still ? 1 : 0.55, slow = lowPower();
   const size = () => { const b = host.getBoundingClientRect(); W = Math.max(60, Math.round((b.width || innerWidth) * k)); H = Math.max(40, Math.round((b.height || innerHeight) * k)); cv.width = W; cv.height = H; draw = mk(W, H); for (let i = 0; i < 40; i++) draw(x, t += 0.04, 0.04); };
-  requestAnimationFrame(() => { size(); if (still || slow) return; const ro = new ResizeObserver(() => { const b = host.getBoundingClientRect(); if (b.width && Math.abs(b.width * k - W) > 3) size(); }); ro.observe(host); requestAnimationFrame(function f(now) { if (!cv.isConnected) { ro.disconnect(); return; } requestAnimationFrame(f); if (now - last < 40 || document.hidden) return; const dt = Math.min(0.08, (now - last) / 1000); last = now; t += dt; draw(x, t, dt); }); });
+  requestAnimationFrame(() => { size(); if (still || slow) return; const ro = new ResizeObserver(() => { const b = host.getBoundingClientRect(); if (b.width && Math.abs(b.width * k - W) > 3) size(); }); ro.observe(host); requestAnimationFrame(function f(now) { if (!cv.isConnected) { ro.disconnect(); return; } requestAnimationFrame(f); if (now - last < 40 || document.hidden || document.querySelector('.g3')) return; const dt = Math.min(0.08, (now - last) / 1000); last = now; t += dt; draw(x, t, dt); }); });
   return true;
 }

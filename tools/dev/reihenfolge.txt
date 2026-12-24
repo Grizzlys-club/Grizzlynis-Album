@@ -39,3 +39,5 @@ supabase/031_quiz_shop.sql
 supabase/032_mitspielen.sql
 supabase/033_preise.sql
 supabase/034_tipps.sql
+supabase/035_penalty.sql
+supabase/036_version.sql

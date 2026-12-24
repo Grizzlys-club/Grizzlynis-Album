@@ -275,3 +275,10 @@ html[data-cover="feuer"] .album-side :is(.tname, .pg, .cnt, .ring span), html[da
 .shop-item { position: relative; } .shop-gift { position: absolute; top: 14px; right: 14px; z-index: 5; width: 42px; height: 42px; min-width: 0 !important; padding: 0 !important; border-radius: 50%; display: grid; place-items: center; background: rgba(12,12,16,.78); color: #ffcc4d; border: 1px solid rgba(255,255,255,.28); } .shop-gift:hover { background: #ffcc4d; color: #1c1200; }
 .tn-p .grow { flex: 1; } .gift-pick .row { text-align: left; } .gift-pick .row .grow { flex: 1; text-align: left; } .daily .se-line { display: block; width: auto; align-self: stretch; } .daily p.muted { margin: 8px 0 12px; }
 :is(.tw-row, .tw-how button, .ti-who, .ti-h, .tn-cups > div, .mi-game, .ma-share, .rc-i) > .grow { flex: 1 1 0; min-width: 0; } .pg-sheet { grid-template-rows: 1fr 1fr; }
+/* Läuft ein 3D-Spiel, wird der Bildschirm dahinter nicht mehr gezeichnet */
+body:has(> .g3.ready:not(.out)) #app { visibility: hidden; }
+body:has(> .g3.ready:not(.out)) #app *, body:has(> .g3.ready:not(.out)) #app *::before, body:has(> .g3.ready:not(.out)) #app *::after { animation-play-state: paused !important; }
+/* Neuigkeiten: bei wenigen Punkten hat der erklärende Satz auch auf dem Handy Platz */
+@media (max-height: 520px) and (orientation: landscape) { .v2-list.few { grid-template-columns: 1fr 1fr; } .v2-list.few small { display: block; font-size: 11.5px; } }
+@media (max-width: 640px) and (orientation: portrait) { .v2-list.few { grid-template-columns: 1fr; } .v2-list.few small { display: block; } }
+@media (max-width: 640px) and (orientation: portrait) { .v2-pack { height: auto; max-width: 34vw; } }

@@ -1,9 +1,9 @@
 // Gekaufte Looks: Farben, Hintergründe und Klänge setzen, Päckli-Effekte und Fingereffekte zeichnen.
-import { ico } from './icons.js?v=1798103515';
-import { setSoundPack } from './audio.js?v=1798103515';
-import { lowPower } from './gl.js?v=1798103515';
-import { setTrack } from './music.js?v=1798103515';
-import { S } from './store.js?v=1798103515';
+import { ico } from './icons.js?v=1798144720';
+import { setSoundPack } from './audio.js?v=1798144720';
+import { lowPower } from './gl.js?v=1798144720';
+import { setTrack } from './music.js?v=1798144720';
+import { S } from './store.js?v=1798144720';
 
 export const SLOTS = ['theme', 'homebg', 'cover', 'packfx', 'wrap', 'frame2', 'sound', 'effect', 'arena', 'ball', 'intro', 'music', 'jubel', 'helm', 'brille', 'trikot', 'umhang', 'nummer', 'tor', 'pastefx'];
 let trial = null;   // Ausprobieren im Shop: ein Artikel für kurze Zeit, ohne ihn zu besitzen
@@ -110,9 +110,9 @@ export function effectAt(name, x, y) {
 addEventListener('pointerdown', (e) => { const n = document.documentElement.dataset.effect; if (n && !lowPower() && !(e.target.closest && e.target.closest('.shop-pv'))) effectAt(n, e.clientX, e.clientY); }, { passive: true });
 addEventListener('pointermove', (e) => { if (document.documentElement.dataset.effect !== 'schweif' || lowPower() || (e.target.closest && e.target.closest('.shop-pv'))) return; ensure(); const c = AC(); items.push({ k: 'dot', x: e.clientX, y: e.clientY, r: 9, c, t: 0, l: 0.45 }, { k: 'dot', x: e.clientX, y: e.clientY, r: 4, c: '#fff', t: 0, l: 0.3 }); if (items.length > 260) items.splice(0, items.length - 260); run(); }, { passive: true });
 /** Ball aus dem Shop als Bildchen */
-export const BALL_COL = { orange: '#ff6a10', pink: '#ff3fa4', neon: '#d8ff2a', schwarz: '#2b2d33', gold: '#ffc93d', eis: '#bfefff', feuer: '#ff5a10', disco: '#d6dce8', galaxie: '#7a3cff' };
+export const BALL_COL = { orange: '#ff6a10', pink: '#ff3fa4', neon: '#d8ff2a', schwarz: '#2b2d33', gold: '#ffc93d', eis: '#bfefff', feuer: '#ff5a10', disco: '#d6dce8', galaxie: '#7a3cff', blau: '#1f7bff', gift: '#58e02a', magma: '#d92400' };
 /** Bälle mit leuchtender Spur in den 3D-Spielen */
-export const BALL_TRAIL = { eis: ['#ffffff', '#59c8ff'], feuer: ['#ffe07a', '#ff3a00'], disco: ['#ff4fd0', '#3dd6ff'], galaxie: ['#ff9bf0', '#5a2bff'] };
+export const BALL_TRAIL = { eis: ['#ffffff', '#59c8ff'], feuer: ['#ffe07a', '#ff3a00'], disco: ['#ff4fd0', '#3dd6ff'], galaxie: ['#ff9bf0', '#5a2bff'], gift: ['#e6ff7a', '#1fae2a'], magma: ['#ffb347', '#b01200'] };
 /** Ball aus dem Shop als Bildchen */
 export function ballStill(name, W = 220, H = 130) { const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; cv.className = 'pv-still'; const x = cv.getContext('2d'); x.scale(2, 2); const g = x.createRadialGradient(110, 60, 10, 110, 70, 120); g.addColorStop(0, '#3b3f48'); g.addColorStop(1, '#101115'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(110, 114, 42, 7, 0, 0, TAU); x.fill(); const tr = BALL_TRAIL[name], bx = tr ? 142 : 110, by = tr ? 58 : 66; if (tr) { x.globalCompositeOperation = 'lighter'; for (let i = 22; i > 0; i--) { const q = i / 22, px = bx - q * 128, py = by + q * 34, r = 40 * (1 - q * 0.75), k = x.createRadialGradient(px, py, 0, px, py, r); k.addColorStop(0, tr[q > 0.35 ? 1 : 0] + '55'); k.addColorStop(1, tr[1] + '00'); x.fillStyle = k; x.fillRect(px - r, py - r, r * 2, r * 2); } x.globalCompositeOperation = 'source-over'; } ball(x, bx, by, tr ? 40 : 46, 0.5, BALL_COL[name]); if (name === 'disco') for (let i = 0; i < 9; i++) diamond(x, bx + Math.cos(i * 2.3) * (12 + i * 3), by + Math.sin(i * 2.3) * (10 + i * 3), 5 + i % 4 * 2, 0.95, ['#fff', '#ffb3ee', '#b3ecff'][i % 3]); return cv; }
 /** Bildchen des Fingereffekts für die Shop-Karte. */

@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None), args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-video-capture=/tmp/fake.y4m", "--enable-unsafe-swiftshader"])
     c = b.new_context(viewport={"width": 1180, "height": 820}, permissions=["camera"])
     c.route(SUPA + "/**", handle)
-    c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
+    c.add_init_script("localStorage.setItem('grz.seen.u2.1','1')")
     pg = c.new_page()
     errs = []
     pg.on("console", lambda m: (m.type == "error" and "400" not in m.text and errs.append(m.text)) or (m.type in ("log","warning") and "skill" in m.text.lower() and print("LOG", m.text)))

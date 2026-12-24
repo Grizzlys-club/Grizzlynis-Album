@@ -18,7 +18,7 @@ with sync_playwright() as p:
         bad = problems.setdefault(name, [])
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
-        c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
+        c.add_init_script("localStorage.setItem('grz.seen.u2.1','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
@@ -89,7 +89,8 @@ with sync_playwright() as p:
         pg.locator(".modal button", has_text="kaufen").click(); pg.wait_for_timeout(1200); shot("32_shop_album")
         coins = q(f"select coins from public.user_state where user_id = '{uid}';")
         print(name, "Coins übrig:", coins)
-        if not 700 <= int(coins) <= 1700: bad.append("Coins falsch: " + coins)
+        soll = 3000 - int(q("select sum(public.shop_x) from (select private.shop_price(id) shop_x from public.shop_items where id in ('theme:gold','homebg:schnee','cover:retro')) public;"))
+        if int(coins) != soll: bad.append("Coins falsch: " + coins)
         pg.evaluate("window.__nav('home')"); pg.wait_for_timeout(1500); shot("33_home_designs")
         pg.evaluate("window.__nav('album')"); pg.wait_for_timeout(1500); closeall(); shot("34_album_gold")
         # --- Fusion

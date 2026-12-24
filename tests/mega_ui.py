@@ -18,7 +18,7 @@ with sync_playwright() as p:
         bad = problems.setdefault(name, [])
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
         c.route(SUPA + "/**", handle)
-        c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
+        c.add_init_script("localStorage.setItem('grz.seen.u2.1','1')")
         pg = c.new_page(); errs = []
         pg.on("console", lambda m: m.type == "error" and "400" not in m.text and errs.append(m.text))
         pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))

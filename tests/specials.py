@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None))
     c = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True)
     c.route(SUPA + "/**", handle)
-    c.add_init_script("localStorage.setItem('grz.seen.v21','1')")
+    c.add_init_script("localStorage.setItem('grz.seen.u2.1','1')")
     pg = c.new_page()
     pg.add_locator_handler(pg.locator('.reward-box button.reward-close'), lambda b: b.click())   # Belohnungsfenster wegklicken, wann immer es kommt
     errs = []

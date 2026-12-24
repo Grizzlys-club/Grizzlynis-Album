@@ -1,12 +1,12 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798103515';
-import { stage3d, canvasTex } from './gl.js?v=1798103515';
-import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798103515';
-import { stickColors } from './sticks.js?v=1798103515';
-import { bear, goalCol, myLook } from './outfit.js?v=1798103515';
-import { jubel } from './fx2d.js?v=1798103515';
-import { duck } from './music.js?v=1798103515';
+import { h, sfx, buzz, sleep, toast } from './ui.js?v=1798144720';
+import { stage3d, canvasTex } from './gl.js?v=1798144720';
+import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798144720';
+import { stickColors } from './sticks.js?v=1798144720';
+import { bear, goalCol, myLook } from './outfit.js?v=1798144720';
+import { jubel } from './fx2d.js?v=1798144720';
+import { duck } from './music.js?v=1798144720';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
@@ -132,7 +132,7 @@ export async function hall(host, { fov = 48 } = {}) {
   return st;
 }
 /** Goalie-Haltung: x seitlich, lean/dive -1..1, reach wie weit die Arme gehen */
-export function pose(g, t, { dive = 0, up = 0, idle = 1 } = {}) {
+export function pose(g, t, { dive = 0, up = 0, idle = 1, happy = 0, sad = 0 } = {}) {
   const P = g.parts, b = Math.sin(t * 5) * 0.03 * idle, a = Math.abs(dive);
   if (g.dance > performance.now()) {   // Torjubel «Tanzender Bär»
     const s = Math.sin(t * 8.5), c = Math.cos(t * 8.5); g.rotation.z = s * 0.1; g.position.y = Math.abs(c) * 0.16; P.torso.position.y = 1; P.torso.rotation.z = s * 0.14; P.head.position.y = 2.05; P.head.rotation.set(0, s * 0.3, -s * 0.2); P.armL.position.y = P.armR.position.y = 1.8; P.armL.rotation.set(0, 0, -1.5 - s * 0.9); P.armR.rotation.set(0, 0, 1.5 - s * 0.9); P.legL.rotation.z = Math.max(0, s) * -0.45; P.legR.rotation.z = Math.max(0, -s) * 0.45; return;
@@ -144,6 +144,18 @@ export function pose(g, t, { dive = 0, up = 0, idle = 1 } = {}) {
   const open = 0.15 + Math.sin(t * 5 + 1) * 0.06 * idle;
   P.armL.rotation.set(0, 0, dive < -0.1 ? -1.1 - up * 0.5 : -open - up * 1.9); P.armR.rotation.set(0, 0, dive > 0.1 ? 1.1 + up * 0.5 : open + up * 1.9);
   P.legL.rotation.z = dive > 0 ? -a * 0.3 : -a * 0.55; P.legR.rotation.z = dive > 0 ? a * 0.55 : a * 0.3;
+  if (g.mood || happy > 0.01 || sad > 0.01) {   // Jubeln: hüpfen und winken. Niedergeschlagen: Kopf und Arme hängen
+    g.mood = happy > 0.01 || sad > 0.01; const hop = Math.abs(Math.sin(t * 7.5)) * happy, w = Math.sin(t * 15) * 0.22 * happy, shake = Math.sin(t * 3.2) * 0.3 * sad;
+    g.position.y = hop * 0.34 - sad * 0.1; P.armL.rotation.z += (-2.45 + w - P.armL.rotation.z) * happy; P.armR.rotation.z += (2.45 + w - P.armR.rotation.z) * happy; P.armL.rotation.z += (-0.04 - P.armL.rotation.z) * sad; P.armR.rotation.z += (0.04 - P.armR.rotation.z) * sad;
+    P.armL.rotation.x = P.armR.rotation.x = -0.35 * sad; P.torso.rotation.x = 0.22 * sad; P.head.rotation.x = 0.55 * sad - 0.18 * happy; P.head.rotation.y += shake; P.head.position.y -= 0.13 * sad; P.head.position.z = 0.16 * sad; P.armL.position.y -= 0.12 * sad; P.armR.position.y -= 0.12 * sad; P.armL.position.z = P.armR.position.z = 0.1 * sad;
+  }
+}
+/** Stimmung weich ein- und ausblenden: 1 = freut sich, -1 = enttäuscht, 0 = normal */
+export function moods() { let v = 0, wait = 0; return (to, dt) => { wait = to ? wait + dt : 0; const z = wait > 0.3 ? to : 0; v += (z - v) * Math.min(1, dt * 7); return { happy: Math.max(0, v), sad: Math.max(0, -v) }; }; }
+/** Der Torschütze läuft nach dem Tor ins Bild und jubelt, auf der Seite ohne Ball */
+export function scorer(b) {
+  let on = false, side = 1, x = 0, k = 0; b.visible = false;
+  return { go(ballX) { on = true; side = ballX < -0.2 ? 1 : -1; x = side * 5.2; k = 0; b.visible = true; b.rotation.y = 0; }, stop() { on = false; b.visible = false; b.dance = 0; }, step(dt, t) { if (!on) return; x += (side * 2.15 - x) * Math.min(1, dt * 6); k = Math.min(1, k + dt * 3); b.position.x = x; b.position.z = 2; b.rotation.y = -side * 0.3; pose(b, t, { idle: 1, happy: k }); } };
 }
 /** Vollbild-Rahmen mit Anzeige oben, Meldung in der Mitte und Beenden-Knopf */
 export function frame(title, onQuit) {
@@ -167,13 +179,14 @@ export async function begin(title, text) {
 export async function penalty3d() {
   const G = await begin('Penalty', [h('div.display', {}, 'Penalty'), h('p', {}, 'Wisch vom Ball Richtung Tor. Richtung = Ecke, Tempo = Härte. Der Grizzly liest deinen Schuss: Wer immer gleich schiesst, wird gehalten.')]);
   const { f, st } = G, { THREE, scene, camera } = st;
-  const [g, ball, goal, stick] = await Promise.all([bear(THREE, model), model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'stock')]);
+  const [g, mate, ball, goal, stick] = await Promise.all([bear(THREE, model, {}, '#1459c9'), bear(THREE, model), model(THREE, 'ball'), model(THREE, 'tor'), model(THREE, 'stock')]);
   goal.scale.setScalar(1.25); goal.position.z = -0.6; scene.add(goal); g.scale.setScalar(0.72); g.position.set(0, 0, 0.1); scene.add(g); ball.scale.setScalar(0.17); scene.add(ball); stick.scale.setScalar(0.4); scene.add(stick);
+  const party = scorer(mate); mate.scale.setScalar(0.72); scene.add(mate);
   const GW = 1.85, GH = 2.0, B0 = new THREE.Vector3(0, 0.17, 5);
   let shots = 0, goals = 0, phase = 'warte', kx = 0, kv = 1.2, clock = 0, t0 = 0, from = null, to = new THREE.Vector3(), dur = 0.5, dive = 0, diveT = 0, up = 0, upT = 0, kT = 0, react = 0, res = null, curve = 0, swipe = null; const hist = [];
   const fit = (w, hh) => { const n = w / hh < 0.9; camera.position.set(0, n ? 2.7 : 1.95, n ? 13 : 9.6); camera.fov = n ? 56 : 42; camera.lookAt(0, 0.95, 0); camera.updateProjectionMatrix(); }; st.onresize = fit; fit(f.host.clientWidth, f.host.clientHeight);
   const dots = () => { f.score.textContent = `${goals} : ${shots - goals}`; f.sub.textContent = `Schuss ${Math.min(5, shots + 1)} von 5`; }; dots();
-  const reset = () => { phase = 'ziel'; clock = 5 - shots * 0.35; ball.position.copy(B0); dive = diveT = up = upT = 0; kv = (1.1 + shots * 0.28) * (Math.random() < 0.5 ? -1 : 1); f.tip.textContent = shots === 4 ? 'Letzter Schuss!' : 'Wisch zum Tor'; };
+  const reset = () => { phase = 'ziel'; clock = 5 - shots * 0.35; ball.position.copy(B0); dive = diveT = up = upT = 0; party.stop(); kv = (1.1 + shots * 0.28) * (Math.random() < 0.5 ? -1 : 1); f.tip.textContent = shots === 4 ? 'Letzter Schuss!' : 'Wisch zum Tor'; };
   const el = f.host;
   el.addEventListener('pointerdown', (e) => { if (phase === 'ziel') swipe = [{ x: e.clientX, y: e.clientY, t: performance.now() }]; });
   addEventListener('pointermove', mv); addEventListener('pointerup', endS);
@@ -196,11 +209,11 @@ export async function penalty3d() {
     const reach = 0.98 - Math.max(0, dur < 0.5 ? (0.5 - dur) * 1.7 : 0) - (ty > 1.45 ? 0.16 : 0), dist = Math.abs(to.x - kT);
     res = inside ? (sees && dist < reach) || Math.hypot(to.x - kT, (to.y - 0.9) * 0.7) < 0.42 ? 'save' : 'goal' : post ? 'post' : 'miss';
   }
-  let raf = 0; void raf; let over; const fin = new Promise((ok) => { over = ok; });
+  const mood = moods(); let over; const fin = new Promise((ok) => { over = ok; });
   async function verdict() {
     phase = 'ende'; const w = { goal: ['TOOOR', 1], save: ['GEHALTEN', 0], post: ['PFOSTEN', 0], miss: [to.y > GH ? 'DRÜBER' : 'DANEBEN', 0], late: ['ZU SPÄT', 0] }[res]; if (w[1]) goals++; shots++; dots(); f.word(res === 'goal' && dur < 0.5 ? 'TRAUMTOR' : w[0], w[1]);
-    if (w[1]) { st.cheer(1); sfx('jubel'); buzz([40, 30, 90]); st.pop(ball.position, 40); jubel(myLook().jubel, f.host, { bear: g }); } else sfx(res === 'post' ? 'pfosten' : res === 'save' ? 'paste' : 'tick', 0.9);
-    await sleep(1450); if (shots >= 5) over(goals); else reset();
+    if (w[1]) { st.cheer(1); sfx('jubel'); buzz([40, 30, 90]); st.pop(ball.position, 40); party.go(to.x); jubel(myLook().jubel, f.host, { bear: mate }); } else sfx(res === 'post' ? 'pfosten' : res === 'save' ? 'paste' : 'tick', 0.9);
+    await sleep(w[1] ? 2100 : 1450); if (shots >= 5) over(goals); else reset();
   }
   st.run((dt, t) => {
     st.crowd(t, dt); st.fx(dt);
@@ -211,7 +224,8 @@ export async function penalty3d() {
       if (res === 'save' && k > 0.93) { from = ball.position.clone(); verdict(); t0 = 0; } else if (k >= 1) { verdict(); t0 = 0; }
     }
     if (phase === 'ende' && res !== 'late') { t0 += dt; if (res === 'goal') { ball.position.z = Math.max(-1.25, ball.position.z - dt * 5 * Math.exp(-t0 * 4)); ball.position.y = Math.max(0.17, ball.position.y - dt * 3.2 * t0 * 2); goal.scale.z = 1.25 * (1 + Math.sin(t0 * 26) * 0.09 * Math.exp(-t0 * 5)); } else if (res === 'miss') { ball.position.z -= dt * 7; if (ball.position.z < -3.4) ball.position.z = -3.4; ball.position.y = Math.max(0.17, ball.position.y - dt * 2); } else { ball.position.z += dt * 5 * Math.exp(-t0); ball.position.x += dt * (ball.position.x >= 0 ? 2.6 : -2.6); ball.position.y = Math.max(0.17, ball.position.y - dt * 3 * t0 * 2); } }
-    pose(g, t, { dive, up, idle: phase === 'ziel' ? 1 : 0.2 });
+    const M = mood(phase === 'ende' ? res === 'goal' ? -1 : 1 : 0, dt); if (phase === 'ende' && t0 > 0.35) { dive -= dive * Math.min(1, dt * 7); up -= up * Math.min(1, dt * 7); }
+    party.step(dt, t); pose(g, t, { dive, up, idle: phase === 'ziel' ? 1 : 0.2, ...M });
   });
   try { await G.start(); reset(); const r = await Promise.race([fin, G.gone]); return r === 'ende' ? null : r; } catch { return null; } finally { removeEventListener('pointermove', mv); removeEventListener('pointerup', endS); G.end(); }
 }

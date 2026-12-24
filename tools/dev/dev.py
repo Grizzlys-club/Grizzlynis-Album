@@ -11,7 +11,7 @@ def q(s):
     r=subprocess.run(PSQL,input=s,capture_output=True,text=True); return (r.stdout+r.stderr).strip()
 VP={'handy':(844,390),'ipad':(1180,820),'hoch':(390,844),'laptop':(1440,900)}[dev]
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)),None),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=b.new_context(viewport={'width':VP[0],'height':VP[1]},has_touch=dev!='laptop'); c.route(SUPA+'/**',handle); c.add_init_script("localStorage.setItem('grz.seen.v21','1')"); pg=c.new_page(); errs=[]
+    b=p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)),None),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=b.new_context(viewport={'width':VP[0],'height':VP[1]},has_touch=dev!='laptop'); c.route(SUPA+'/**',handle); c.add_init_script("localStorage.setItem('grz.seen.u2.1','1')"); pg=c.new_page(); errs=[]
     pg.on('console',lambda m:m.type=='error' and '400' not in m.text and errs.append(m.text)); pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e)+' '+str(getattr(e,'stack',''))[:300]))
     def closeall():
         for _ in range(6):

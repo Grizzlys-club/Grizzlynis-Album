@@ -1,9 +1,9 @@
 // Überraschungen vom Verein (Admin-Geschenke): erscheinen beim Öffnen der App als Geschenk-Box.
-import { h, modal, sfx, buzz, sparks, toast, sleep } from './ui.js?v=1798103515';
-import { rpc } from './sb.js?v=1798103515';
-import { S, apply, errText } from './store.js?v=1798103515';
-import { pushReward } from './rewardq.js?v=1798103515';
-import { duck } from './music.js?v=1798103515';
+import { h, modal, sfx, buzz, sparks, toast, sleep } from './ui.js?v=1798144720';
+import { rpc } from './sb.js?v=1798144720';
+import { S, apply, errText } from './store.js?v=1798144720';
+import { pushReward } from './rewardq.js?v=1798144720';
+import { duck } from './music.js?v=1798144720';
 
 const WHAT = {
   gold: (n) => (n > 1 ? `${n} Gold-Sticker` : 'einen Gold-Sticker'), holo: (n) => (n > 1 ? `${n} Holo-Teamfotos` : 'ein Holo-Teamfoto'),
