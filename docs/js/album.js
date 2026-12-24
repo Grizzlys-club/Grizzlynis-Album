@@ -1,12 +1,12 @@
 // Album wie ein echtes Heft: Doppelseiten aus dem gedruckten Album, Umblaettern mit dem Finger,
 // oben bzw. rechts der Stapel «zum Einkleben». Antippen -> Album blaettert hin, Sticker fliegt ins Feld.
-import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798070563';
-import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798070563';
-import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798070563';
-import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798070563';
-import { rpc } from './sb.js?v=1798070563';
-import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798070563';
-import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798070563';
+import { h, clear, sfx, buzz, sleep, toast, modal } from './ui.js?v=1798095535';
+import { EVENT_IDS, SPREADS, SPREAD_ASPECT, SECTIONS, spreadOf, isShiny, isDrawnPage, isHolo, TOTAL, fxOf, isGoldV, REMOVED_IDS, GOLDV, GOLD_FREE, GOLDV_IDS, dispNo } from './data.js?v=1798095535';
+import { S, meta, count, isPasted, trayIds, pastedCount, fieldCount, FIELD_TOTAL, paste, pasteDeferred, onChange, errText, onGoldPage, apply, tierOf } from './store.js?v=1798095535';
+import { spreadUrl, stickerUrl, fill, drawPageBg, drawPageEmpty, bgKey, teamBg, teamBgNow, fontsLoaded, drawTeamPage, fontsReady, teamArtReady, teamArtDone } from './images.js?v=1798095535';
+import { rpc } from './sb.js?v=1798095535';
+import { buildLeaf, preload, bmpWidth } from './pageflip.js?v=1798095535';
+import { stickerThumb, showSticker, progressRing, firstTip, tierMark } from './components.js?v=1798095535';
 
 let cur = (() => { try { return +localStorage.getItem('grz.album.page') || 0; } catch { return 0; } })();
 let lastDrag = 0;
@@ -189,7 +189,7 @@ export function albumScreen(nav) {
   }
 
   function chooseSection() {
-    import('./ui.js?v=1798070563').then(({ modal }) => modal((box, close) => {
+    import('./ui.js?v=1798095535').then(({ modal }) => modal((box, close) => {
       box.classList.add('toc');
       const group = (i) => SPREADS[i].section >= 0 ? 'Teams' : ['camp', 'special', 'legends'].includes(SPREADS[i].kind) ? 'Spezial' : String(SPREADS[i].kind).startsWith('ev:') ? 'Events' : 'Album';
       const groups = [];

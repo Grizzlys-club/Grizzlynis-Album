@@ -1,41 +1,41 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1798070563';
-import { GOOGLE_LOGIN } from './config.js?v=1798070563';
-import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798070563';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798070563';
-import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798070563';
-import { spreadUrl, fill, clearImages } from './images.js?v=1798070563';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798070563';
-import { albumScreen, openAt } from './album.js?v=1798070563';
-import { packsScreen } from './packs.js?v=1798070563';
-import { playIntro } from './intro.js?v=1798070563';
-import * as screens from './screens.js?v=1798070563';
-import { adminScreen } from './admin.js?v=1798070563';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798070563';
-import { skillScreen } from './skill.js?v=1798070563';
-import { tradeScreen } from './trade.js?v=1798070563';
-import { passScreen, rewardDialog } from './pass.js?v=1798070563';
-import { gamesScreen, luckyDialog } from './games.js?v=1798070563';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798070563';
-import { eventCardsScreen } from './eventcards.js?v=1798070563';
-import * as social from './social.js?v=1798070563';
-import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798070563';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798070563';
-import { rewardCount } from './rewardq.js?v=1798070563';
-import { checkGifts } from './gifts.js?v=1798070563';
-import { shopScreen, coinChip } from './shop.js?v=1798070563';
-import { liveBg, homePhoto } from './homefx.js?v=1798070563';
-import { applyLook } from './looks.js?v=1798070563';
-import { marketScreen } from './market.js?v=1798070563';
-import { whatsNew } from './whatsnew.js?v=1798070563';
-import { earnScreen, quickScreen } from './earn.js?v=1798070563';
-import { showcaseScreen } from './collect.js?v=1798070563';
-import { shootScreen, tipsScreen, bossScreen } from './play.js?v=1798070563';
-import { fusionScreen } from './fusion.js?v=1798070563';
-import { PROTECTED } from './protect.js?v=1798070563';
+import * as sb from './sb.js?v=1798095535';
+import { GOOGLE_LOGIN } from './config.js?v=1798095535';
+import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798095535';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798095535';
+import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798095535';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798095535';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798095535';
+import { albumScreen, openAt } from './album.js?v=1798095535';
+import { packsScreen } from './packs.js?v=1798095535';
+import { playIntro } from './intro.js?v=1798095535';
+import * as screens from './screens.js?v=1798095535';
+import { adminScreen } from './admin.js?v=1798095535';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798095535';
+import { skillScreen } from './skill.js?v=1798095535';
+import { tradeScreen } from './trade.js?v=1798095535';
+import { passScreen, rewardDialog } from './pass.js?v=1798095535';
+import { gamesScreen, luckyDialog } from './games.js?v=1798095535';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798095535';
+import { eventCardsScreen } from './eventcards.js?v=1798095535';
+import * as social from './social.js?v=1798095535';
+import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798095535';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798095535';
+import { rewardCount } from './rewardq.js?v=1798095535';
+import { checkGifts } from './gifts.js?v=1798095535';
+import { shopScreen, coinChip } from './shop.js?v=1798095535';
+import { liveBg, homePhoto } from './homefx.js?v=1798095535';
+import { applyLook } from './looks.js?v=1798095535';
+import { marketScreen } from './market.js?v=1798095535';
+import { whatsNew } from './whatsnew.js?v=1798095535';
+import { earnScreen, quickScreen } from './earn.js?v=1798095535';
+import { showcaseScreen } from './collect.js?v=1798095535';
+import { shootScreen, tipsScreen, bossScreen } from './play.js?v=1798095535';
+import { fusionScreen } from './fusion.js?v=1798095535';
+import { PROTECTED } from './protect.js?v=1798095535';
 void PROTECTED;
-import { maintenanceOn, updateScreen } from './update.js?v=1798070563';
-import { ico } from './icons.js?v=1798070563';
+import { maintenanceOn, updateScreen } from './update.js?v=1798095535';
+import { ico } from './icons.js?v=1798095535';
 
 /** Kleiner Musik-Knopf oben (an/aus). */
 function musicChip() {
@@ -469,7 +469,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1798070563').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798095535').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }

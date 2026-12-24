@@ -1,11 +1,11 @@
 // Quiz-Duell, Rangliste (Gesamt + Woche) mit Profilbildern, Profilbild waehlen, Admin-Statistik.
-import { ico } from './icons.js?v=1798070563';
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798070563';
-import { rpc } from './sb.js?v=1798070563';
-import { S, apply, isPasted, meta, errText } from './store.js?v=1798070563';
-import { header, stickerThumb } from './components.js?v=1798070563';
-import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798070563';
-import { stickerUrl, fill } from './images.js?v=1798070563';
+import { ico } from './icons.js?v=1798095535';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798095535';
+import { rpc } from './sb.js?v=1798095535';
+import { S, apply, isPasted, meta, errText } from './store.js?v=1798095535';
+import { header, stickerThumb } from './components.js?v=1798095535';
+import { TOTAL, FIELD_TOTAL, BONUS_IDS, SECTIONS, SPREADS, GOLDV } from './data.js?v=1798095535';
+import { stickerUrl, fill } from './images.js?v=1798095535';
 
 // ---------------------------------------------------------------- Profilbild
 export function avatar(id, size = 40) {

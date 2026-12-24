@@ -1,12 +1,12 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798070563';
-import { rpc } from './sb.js?v=1798070563';
-import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798070563';
-import { header, stickerThumb, firstTip } from './components.js?v=1798070563';
-import { stickPicker } from './sticks.js?v=1798070563';
-import { canGL, lowPower } from './gl.js?v=1798070563';
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798070563';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798095535';
+import { rpc } from './sb.js?v=1798095535';
+import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798095535';
+import { header, stickerThumb, firstTip } from './components.js?v=1798095535';
+import { stickPicker } from './sticks.js?v=1798095535';
+import { canGL, lowPower } from './gl.js?v=1798095535';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798095535';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -40,7 +40,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798070563');
+    const m = await import('./games3d.js?v=1798095535');
     return m[name]();
   }
   async function penaltyStart() {
@@ -85,7 +85,7 @@ export function gamesScreen(nav) {
         three ? C('goalie', '🧤', 'Goalie-Training', 'Halte 20 Schüsse, die immer schneller kommen.', () => play3d('goalie3d'), 'Punkte') : null,
         three ? C('slalom', '🏃', 'Slalom-Lauf', 'Mit dem Ball durch die Hütchen, Münzen sammeln.', () => play3d('slalom3d'), 'Punkte') : null,
         three ? C('torwand', '🥅', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
-        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798070563').then((m) => m.puzzle()), 'Punkte')),
+        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798095535').then((m) => m.puzzle()), 'Punkte')),
       h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
       h('div.games-grid', {},
         card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),

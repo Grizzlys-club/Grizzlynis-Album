@@ -1,17 +1,15 @@
 // Startseite: Clubfotos (nur aus dem geschützten Bilderspeicher) und bewegte Hintergründe aus dem Shop.
-import { h } from './ui.js?v=1798070563';
-import { lowPower } from './gl.js?v=1798070563';
-import { imageUrl } from './images.js?v=1798070563';
+import { h } from './ui.js?v=1798095535';
+import { lowPower } from './gl.js?v=1798095535';
+import { imageUrl } from './images.js?v=1798095535';
 
-const PHOTOS = [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];                  // start/01.jpg … start/12.jpg (02 gibt es nicht mehr)
 /** Welches Foto gehört zu welchem Shop-Artikel */
 export const PIN = { foto1: 8, foto2: 9, foto3: 3, foto4: 12, foto5: 10, foto6: 6 };
 const name = (n) => `start/${String(n).padStart(2, '0')}.jpg`;
-let today = 0; try { today = +sessionStorage.getItem('grz.foto') || 0; if (!PHOTOS.includes(today)) { const i = PHOTOS.indexOf(+localStorage.getItem('grz.foto')); today = PHOTOS[(i < 0 ? Math.floor(Math.random() * PHOTOS.length) : i + 1) % PHOTOS.length]; localStorage.setItem('grz.foto', String(today)); sessionStorage.setItem('grz.foto', String(today)); } } catch { today = PHOTOS[new Date().getDate() % PHOTOS.length]; }
 export const photoUrl = (n) => imageUrl(name(n)).catch(() => null);
-/** Bei jedem Start ein anderes Foto, oder das gekaufte. false, wenn die Fotos noch fehlen. */
+/** Gekauftes Clubfoto als Hintergrund. Ohne Auswahl bleibt das normale Hallenbild. */
 export async function homePhoto(bg) {
-  const id = document.documentElement.dataset.homebg || '', n = PIN[id] || (id ? 0 : today); if (!n) return false; const u = await photoUrl(n); if (!u || !bg.isConnected) return false;
+  const id = document.documentElement.dataset.homebg || '', n = PIN[id]; if (!n) return false; const u = await photoUrl(n); if (!u || !bg.isConnected) return false;
   const img = h('img.photo.clubpic', { alt: '', src: u }); try { await img.decode(); } catch { return false; } const old = bg.querySelector('.photo'); if (old) old.replaceWith(img); else bg.prepend(img); bg.classList.add('club'); requestAnimationFrame(() => img.classList.add('ready')); return true;
 }
 

@@ -1,20 +1,20 @@
 // Grizzlys-Shop: über 160 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798070563';
-import { rpc } from './sb.js?v=1798070563';
-import { S, apply, errText } from './store.js?v=1798070563';
-import { header } from './components.js?v=1798070563';
-import { EVENT_IDS } from './data.js?v=1798070563';
-import { ico } from './icons.js?v=1798070563';
-import { packStill } from './pack3d.js?v=1798070563';
-import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798070563';
-import { previewTrack, previewing } from './music.js?v=1798070563';
-import { liveBg, photoUrl, PIN } from './homefx.js?v=1798070563';
-import { playIntro } from './intro.js?v=1798070563';
-import { canGL, lowPower } from './gl.js?v=1798070563';
-import { previewPack } from './audio.js?v=1798070563';
-import { avatar } from './social.js?v=1798070563';
-import { rewardDialog } from './pass.js?v=1798070563';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798095535';
+import { rpc } from './sb.js?v=1798095535';
+import { S, apply, errText } from './store.js?v=1798095535';
+import { header } from './components.js?v=1798095535';
+import { EVENT_IDS } from './data.js?v=1798095535';
+import { ico } from './icons.js?v=1798095535';
+import { packStill } from './pack3d.js?v=1798095535';
+import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798095535';
+import { previewTrack, previewing } from './music.js?v=1798095535';
+import { liveBg, photoUrl, PIN } from './homefx.js?v=1798095535';
+import { playIntro } from './intro.js?v=1798095535';
+import { canGL, lowPower } from './gl.js?v=1798095535';
+import { previewPack } from './audio.js?v=1798095535';
+import { avatar } from './social.js?v=1798095535';
+import { rewardDialog } from './pass.js?v=1798095535';
 
 const CATS = [['alle', 'Entdecken'], ['intro', 'Intros'], ['music', 'Musik'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['arena', 'Arenen'], ['ball', 'Bälle'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = Object.fromEntries(CATS);
@@ -66,7 +66,7 @@ export function shopScreen(nav, opts = {}) {
   function card(it) {
     const [c] = it.id.split(':'), multi = c === 'item', mine = has(it.id), act = on(it.id), rich = (S.state.coins || 0) >= it.price;
     const buyB = h('button.btn.small' + (rich ? '.gold' : '.ghost'), { disabled: !rich, onclick: guard(() => buy(it)) }, it.price < it.full ? h('s', {}, String(it.full)) : null, ico('coin'), ` ${it.price}`);
-    const tryB = ['theme', 'homebg', 'cover', 'effect'].includes(c) ? h('button.btn.ghost.small', { onclick: () => tryOut(it, nav) }, 'Testen') : ['arena', 'ball'].includes(c) ? h('button.btn.ghost.small', { onclick: guard(async () => { if (!canGL() || lowPower()) return toast('Dafür braucht es 3D.'); const m = await import('./games3d.js?v=1798070563'); await m.showroom(it.id, it.name); }) }, 'In 3D') : null;
+    const tryB = ['theme', 'homebg', 'cover', 'effect'].includes(c) ? h('button.btn.ghost.small', { onclick: () => tryOut(it, nav) }, 'Testen') : ['arena', 'ball'].includes(c) ? h('button.btn.ghost.small', { onclick: guard(async () => { if (!canGL() || lowPower()) return toast('Dafür braucht es 3D.'); const m = await import('./games3d.js?v=1798095535'); await m.showroom(it.id, it.name); }) }, 'In 3D') : null;
     return h('div.panel.shop-item' + (act ? '.on' : mine ? '.has' : ''), { 'data-item': it.id }, preview(it),
       h('div.shop-name', {}, h('div', {}, h('b', {}, it.name), h('div.small.muted', {}, CAT_NAME[c])), act ? h('span.chip.lime', {}, 'AKTIV') : mine && !multi ? h('span.chip', {}, 'DEINS') : null),
       h('div.shop-act', {}, mine && !multi ? h('button.btn.small' + (act ? '.ghost' : ''), { onclick: guard(() => equip(c, act ? '' : it.id)) }, act ? 'Ausschalten' : 'Einschalten') : [tryB, buyB]));
