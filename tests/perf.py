@@ -12,7 +12,7 @@ OUTD = sys.argv[3]; os.makedirs(OUTD, exist_ok=True)
 def q(sql): return subprocess.run(PSQL, input=sql, capture_output=True, text=True).stdout.strip()
 V = "new URL(document.querySelector('script[type=module]').src).searchParams.get('v')"
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None))
     res = {}
     for name, vw, vh in [("ipad", 1180, 820)]:
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)

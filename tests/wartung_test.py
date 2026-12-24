@@ -27,7 +27,7 @@ chk("Mitglied: Einstellungen nicht lesbar", "permission denied" in as_(K, "aal1"
 serve(); seed_images()
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None))
     for name, w, hh in [("handy", 844, 390), ("hoch", 390, 844), ("ipad", 1180, 820)]:
         c = b.new_context(viewport={"width": w, "height": hh}); c.route(SUPA + "/**", handle); pg = c.new_page()
         pg.goto("http://127.0.0.1:8765/"); pg.wait_for_timeout(2500)

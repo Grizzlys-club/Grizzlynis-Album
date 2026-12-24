@@ -36,7 +36,7 @@ CHECK = """() => {
 
 report = {}
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    browser = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None))
     for name, w, hgt, touch in SIZES:
         c = browser.new_context(viewport={"width": w, "height": hgt}, has_touch=touch, is_mobile=False)
         c.route(SUPA + "/**", handle)

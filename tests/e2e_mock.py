@@ -148,7 +148,7 @@ def handle(route, request):
         if not ok or out.strip() != "1":
             return J({"statusCode": "404", "error": "not_found", "message": "Object not found"}, 400)
         folder, file = name.split("/", 1)
-        PRIV = "/home/claude/private"
+        PRIV = os.environ.get("GRZ_PRIV", "private")
         if folder == "cut": src = os.path.join(PRIV, "cut3", file)
         elif folder in ("rc", "rc2", "rc3", "start"): src = os.path.join(PRIV, folder, file)
         elif folder == "camp": src = os.path.join(PRIV, "camp", "camp_bg.jpg" if file == "bg.jpg" else "camp_%02d.jpg" % (int(file[:3]) - 259))
@@ -180,12 +180,12 @@ def seed_images():
     names += [f"spreads/{n}.jpg" for n in ["cover", "back", "hall"] + [f"spread{i}" for i in range(13)]]
     names += [f"specials/{n}.jpg" for n in ["fizzy_bg", "fizzy_jarin", "fizzy_levin", "fizzy_joris"]]
     names += [f"specials/fizzy_{n}_cut.png" for n in ["jarin", "levin", "joris"]]
-    names += [f"cut/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/cut3/*.webp")]
+    names += [f"cut/{os.path.basename(f)}" for f in glob.glob(os.environ.get("GRZ_PRIV", "private") + "/cut3/*.webp")]
     names += [f"camp/{i}.jpg" for i in range(260, 272)] + ["camp/bg.jpg", "spreads/camp.jpg"]
-    names += [f"rc/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/rc/*.jpg")]
-    names += [f"rc2/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/rc2/*.jpg")]
-    names += [f"rc3/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/rc3/*.jpg")]
-    names += [f"start/{os.path.basename(f)}" for f in glob.glob("/home/claude/private/start/*.jpg")]
+    names += [f"rc/{os.path.basename(f)}" for f in glob.glob(os.environ.get("GRZ_PRIV", "private") + "/rc/*.jpg")]
+    names += [f"rc2/{os.path.basename(f)}" for f in glob.glob(os.environ.get("GRZ_PRIV", "private") + "/rc2/*.jpg")]
+    names += [f"rc3/{os.path.basename(f)}" for f in glob.glob(os.environ.get("GRZ_PRIV", "private") + "/rc3/*.jpg")]
+    names += [f"start/{os.path.basename(f)}" for f in glob.glob(os.environ.get("GRZ_PRIV", "private") + "/start/*.jpg")]
     sql("delete from storage.objects; insert into storage.objects(bucket_id, name) values " + ",".join(f"('album','{n}')" for n in names) + ";")
 
 
@@ -193,7 +193,7 @@ serve()
 seed_images()
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--autoplay-policy=no-user-gesture-required"])
+    browser = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None), args=["--autoplay-policy=no-user-gesture-required"])
 
     pages = []
 

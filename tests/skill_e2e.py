@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 OUTD = sys.argv[3]; os.makedirs(OUTD, exist_ok=True)
 def q(sql): return subprocess.run(PSQL, input=sql, capture_output=True, text=True).stdout.strip()
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-video-capture=/tmp/fake.y4m", "--enable-unsafe-swiftshader"])
+    b = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None), args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-video-capture=/tmp/fake.y4m", "--enable-unsafe-swiftshader"])
     c = b.new_context(viewport={"width": 1180, "height": 820}, permissions=["camera"])
     c.route(SUPA + "/**", handle)
     c.add_init_script("localStorage.setItem('grz.seen.v21','1')")

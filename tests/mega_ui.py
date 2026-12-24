@@ -13,7 +13,7 @@ def q(sql): return subprocess.run(PSQL, input=sql, capture_output=True, text=Tru
 V = "new URL(document.querySelector('script[type=module]').src).searchParams.get('v')"
 problems = {}
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b = p.chromium.launch(executable_path=next((x for x in ('/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if os.path.exists(x)), None))
     for name, vw, vh in [("handy", 844, 390), ("ipad", 1180, 820)]:
         bad = problems.setdefault(name, [])
         c = b.new_context(viewport={"width": vw, "height": vh}, has_touch=True)
