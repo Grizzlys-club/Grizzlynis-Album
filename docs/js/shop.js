@@ -1,21 +1,21 @@
 // Grizzlys-Shop: über 160 Artikel für Grizzlys-Coins (Spielgeld, kein echtes Geld).
 // Artikel, Preise, Tagesangebote und Besitz kommen vom Server und werden dort geprüft.
-import { h, clear, toast, sfx, buzz, sparks, confirmBox, modal, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798144720';
-import { rpc } from './sb.js?v=1798144720';
-import { S, apply, errText } from './store.js?v=1798144720';
-import { header } from './components.js?v=1798144720';
-import { jubel, jubelStill, pasteFx, pasteStill } from './fx2d.js?v=1798144720';
-import { EVENT_IDS, SPRUCH } from './data.js?v=1798144720';
-import { ico } from './icons.js?v=1798144720';
-import { packStill } from './pack3d.js?v=1798144720';
-import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798144720';
-import { previewTrack, previewing } from './music.js?v=1798144720';
-import { liveBg, photoUrl, PIN } from './homefx.js?v=1798144720';
-import { playIntro } from './intro.js?v=1798144720';
-import { canGL, lowPower } from './gl.js?v=1798144720';
-import { previewPack } from './audio.js?v=1798144720';
-import { avatar } from './social.js?v=1798144720';
-import { rewardDialog } from './pass.js?v=1798144720';
+import { h, clear, toast, sfx, buzz, sparks, confirmBox, modal, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798145466';
+import { rpc } from './sb.js?v=1798145466';
+import { S, apply, errText } from './store.js?v=1798145466';
+import { header } from './components.js?v=1798145466';
+import { jubel, jubelStill, pasteFx, pasteStill } from './fx2d.js?v=1798145466';
+import { EVENT_IDS, SPRUCH } from './data.js?v=1798145466';
+import { ico } from './icons.js?v=1798145466';
+import { packStill } from './pack3d.js?v=1798145466';
+import { playPackFx, packFxStill, effectStill, ballStill, effectAt, setTrial, trialId } from './looks.js?v=1798145466';
+import { previewTrack, previewing } from './music.js?v=1798145466';
+import { liveBg, photoUrl, PIN } from './homefx.js?v=1798145466';
+import { playIntro } from './intro.js?v=1798145466';
+import { canGL, lowPower } from './gl.js?v=1798145466';
+import { previewPack } from './audio.js?v=1798145466';
+import { avatar } from './social.js?v=1798145466';
+import { rewardDialog } from './pass.js?v=1798145466';
 
 const CATS = [['alle', 'Entdecken'], ['set', 'Sets'], ['baer', 'Bär anziehen'], ['jubel', 'Torjubel'], ['intro', 'Intros'], ['music', 'Musik'], ['theme', 'App-Designs'], ['homebg', 'Startseite'], ['cover', 'Album'], ['packfx', 'Aufreiss-Effekte'], ['wrap', 'Päckli-Folien'], ['frame2', 'Profilrahmen'], ['sound', 'Klänge'], ['effect', 'Fingereffekte'], ['pastefx', 'Einklebe-Effekte'], ['arena', 'Arenen'], ['ball', 'Bälle'], ['tor', 'Tore'], ['spruch', 'Duell-Sprüche'], ['item', 'Extras'], ['mein', 'Meine Sachen'], ['verlauf', 'Verlauf']];
 const CAT_NAME = { ...Object.fromEntries(CATS), helm: 'Kopf', brille: 'Brille', trikot: 'Trikot', umhang: 'Umhang', nummer: 'Rückennummer' };
@@ -73,7 +73,7 @@ export function shopScreen(nav, opts = {}) {
   function card(it) {
     const [c] = it.id.split(':'), isSet = c === 'set', multi = c === 'item', mine = isSet ? it.parts.every(has) : has(it.id), act = !isSet && c !== 'spruch' && on(it.id), rich = (S.state.coins || 0) >= it.price;
     const buyB = isSet && it.price === null ? h('small.muted.grow', {}, `Dir fehlt nur noch: ${nameOf(it.parts.find((p) => !has(p)))}`) : h('button.btn.small' + (rich ? '.gold' : '.ghost'), { disabled: !rich, onclick: guard(() => buy(it)) }, it.price < it.full ? h('s', {}, String(it.full)) : null, ico('coin'), ` ${it.price}`);
-    const tryB = ['theme', 'homebg', 'cover', 'effect', 'pastefx'].includes(c) ? h('button.btn.ghost.small', { onclick: () => tryOut(it, nav) }, 'Testen') : ['arena', 'ball', 'jubel', 'tor', ...BAER].includes(c) ? h('button.btn.ghost.small', { onclick: guard(async () => { if (!canGL() || lowPower()) return toast('Dafür braucht es 3D.'); const m = await import('./games3d.js?v=1798144720'); await m.showroom(it.id, it.name); }) }, 'In 3D') : null;
+    const tryB = ['theme', 'homebg', 'cover', 'effect', 'pastefx'].includes(c) ? h('button.btn.ghost.small', { onclick: () => tryOut(it, nav) }, 'Testen') : ['arena', 'ball', 'jubel', 'tor', ...BAER].includes(c) ? h('button.btn.ghost.small', { onclick: guard(async () => { if (!canGL() || lowPower()) return toast('Dafür braucht es 3D.'); const m = await import('./games3d.js?v=1798145466'); await m.showroom(it.id, it.name); }) }, 'In 3D') : null;
     const giftB = multi || isSet || !data.on ? null : h('button.shop-gift', { 'aria-label': `${it.name} verschenken`, title: 'Verschenken', onclick: guard(() => gift(it)) }, ico('gift'));
     const own1 = isSet ? h('button.btn.small', { onclick: guard(() => equipSet(it)) }, 'Alles einschalten') : c === 'spruch' ? h('small.muted.grow', {}, 'Im Duell mit dabei') : null, noB = act && c === 'nummer' ? h('button.btn.ghost.small', { onclick: numberBox }, `Nummer ${S.state.no || 10}`) : null;
     return h('div.panel.shop-item' + (act ? '.on' : mine ? '.has' : ''), { 'data-item': it.id }, preview(it),

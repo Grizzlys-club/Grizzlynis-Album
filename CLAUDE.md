@@ -22,12 +22,12 @@ Live: https://grizzlys-club.github.io/Grizzlynis-Album/ (GitHub Pages aus `docs/
 - Coins fair und nicht zu viele. Keine Trainer-Funktionen, kein Sticker der Woche.
 
 - Update-Modus: jedes Einschalten zählt die Version um eins hoch (2.1, 2.2 …). Neuigkeiten dazu in `whatsnew.js` unter `NEWS`.
-- Online-Penalty: ohne Pfosten, der Goalie hält nur auf der Seite, auf die er springt. Nur wer trifft, jubelt.
+- Online-Penalty: ohne Pfosten, der Goalie hält nur genau die Ecke, in die er springt. Nur wer trifft, jubelt.
 
 ## Aufbau
 - `docs/js`: Vanilla ES-Module ohne Build und ohne Bibliotheken ausser three.js, strenge CSP in `index.html`. Neue Importe als `./x.js?v=1` schreiben.
 - `docs/css/layout.css` wird zuletzt geladen: neue Styles dort unten anhängen.
-- `supabase/NNN_*.sql`: Migrationen, alle bis **036** sind live. Nächste = **037**, auch in `tools/dev/reihenfolge.txt` eintragen.
+- `supabase/NNN_*.sql`: Migrationen, alle bis **037** sind live. Nächste = **038**, auch in `tools/dev/reihenfolge.txt` eintragen.
 - Server-Funktionen: `security definer set search_path = ''`, zuerst `private.require_approved()`, Einstellungen über `private.num/flag` aus `private.app_settings`, Coins nur über `private.move_coins`. Bestehende Funktionen mit `private.patch(...)` ändern (am Anfang anlegen, am Ende löschen, Vorlage in 034). Danach Rechte wie am Ende von 034 setzen.
 - Cron live: grz_morning, grz_weekly, grz_matches, grz_tipps, grz_extra.
 

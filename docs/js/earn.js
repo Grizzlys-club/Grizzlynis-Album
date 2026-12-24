@@ -1,10 +1,10 @@
 // Coins verdienen: drei Tagesaufgaben, alle Wege zu Coins auf einen Blick und der Schnellverkauf an den Verein.
-import { h, clear, toast, sfx, buzz, sparks, guard } from './ui.js?v=1798144720';
-import { rpc } from './sb.js?v=1798144720';
-import { S, apply, meta, count, errText } from './store.js?v=1798144720';
-import { header, stickerThumb } from './components.js?v=1798144720';
-import { ONE_OF_ONE } from './data.js?v=1798144720';
-import { ico } from './icons.js?v=1798144720';
+import { h, clear, toast, sfx, buzz, sparks, guard } from './ui.js?v=1798145466';
+import { rpc } from './sb.js?v=1798145466';
+import { S, apply, meta, count, errText } from './store.js?v=1798145466';
+import { header, stickerThumb } from './components.js?v=1798145466';
+import { ONE_OF_ONE } from './data.js?v=1798145466';
+import { ico } from './icons.js?v=1798145466';
 
 const TASK = {
   pack: ['pack', 'Öffne ein Päckli', 'packs'], paste: ['book', 'Klebe 3 Sticker ein', 'album'], game: ['pad', 'Spiele 2 Coin-Spiele', 'games'], quiz: ['question', 'Mach das Quiz', 'quiz'], wheel: ['wheel', 'Dreh das Glücksrad', 'wheel'],

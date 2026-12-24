@@ -1,6 +1,6 @@
 // Bär anziehen: Kopf, Brille, Trikot, Umhang und Rückennummer für das Maskottchen in allen 3D-Spielen.
 // Alles sind einfache, selbst gebaute Körper. Keine fremden Marken oder Logos.
-import { S } from './store.js?v=1798144720';
+import { S } from './store.js?v=1798145466';
 
 export const TRIKOT = { schwarz: ['#17181d', 0], weiss: ['#ecebe6', 0], gruen: ['#1c9a47', 0], neon: ['#c4ff1c', 0], eis: ['#7fdcff', 0.25], gold: ['#f0b02a', 0.85], pink: ['#ff4fa3', 0], lila: ['#6a34e0', 0], tuerkis: ['#12b8ae', 0] };
 const TOR = { schwarz: ['#17181d', '#dfe3ea'], blau: ['#1657d8', '#dce8ff'], neon: ['#c4ff1c', '#46f0ff'], eis: ['#9be7ff', '#ffffff'], gold: ['#f2b52e', '#ffe7a0'], pink: ['#ff4fa3', '#ffe3f1'], lila: ['#6a34e0', '#d9c8ff'] };

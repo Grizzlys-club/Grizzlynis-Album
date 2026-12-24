@@ -41,3 +41,4 @@ supabase/033_preise.sql
 supabase/034_tipps.sql
 supabase/035_penalty.sql
 supabase/036_version.sql
+supabase/037_goalie.sql
