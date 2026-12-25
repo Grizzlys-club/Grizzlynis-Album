@@ -27,7 +27,7 @@ Live: https://grizzlys-club.github.io/Grizzlynis-Album/ (GitHub Pages aus `docs/
 ## Aufbau
 - `docs/js`: Vanilla ES-Module ohne Build und ohne Bibliotheken ausser three.js, strenge CSP in `index.html`. Neue Importe als `./x.js?v=1` schreiben.
 - `docs/css/layout.css` wird zuletzt geladen: neue Styles dort unten anhängen.
-- `supabase/NNN_*.sql`: Migrationen, alle bis **037** sind live, **038** (Päckli im Shop) ist bereit. Nächste = **039**, auch in `tools/dev/reihenfolge.txt` eintragen.
+- `supabase/NNN_*.sql`: Migrationen, alle bis **038** sind live. Nächste = **039**, auch in `tools/dev/reihenfolge.txt` eintragen.
 - Server-Funktionen: `security definer set search_path = ''`, zuerst `private.require_approved()`, Einstellungen über `private.num/flag` aus `private.app_settings`, Coins nur über `private.move_coins`. Bestehende Funktionen mit `private.patch(...)` ändern (am Anfang anlegen, am Ende löschen, Vorlage in 034). Danach Rechte wie am Ende von 034 setzen.
 - Cron live: grz_morning, grz_weekly, grz_matches, grz_tipps, grz_extra.
 
@@ -43,6 +43,6 @@ Lint: `tools/dev/eslint.config.mjs` mit `eslint` und `globals`; 0 Fehler, rund 5
 
 ## Veröffentlichen
 1. `bash tools/dev/bump.sh`, testen, committen (Namen prüfen, siehe oben).
-2. Bei einer Migration zuerst eine Sicherung: neues Schema `backup_vN` mit Kopien der Tabellen, Row Level Security an (v7 ist die letzte). Dann die Migration im Supabase-SQL-Editor ausführen. Der Besitzer meldet sich dort selbst an.
+2. Bei einer Migration zuerst eine Sicherung: neues Schema `backup_vN` mit Kopien der Tabellen, Row Level Security an (v9 ist die letzte). Dann die Migration im Supabase-SQL-Editor ausführen. Der Besitzer meldet sich dort selbst an.
 3. Zahlen vorher und nachher vergleichen (Sticker, Profile, Coins).
 4. Auf `main` pushen, rund eine Minute warten, live die Version und die Konsole prüfen.
