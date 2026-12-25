@@ -1,7 +1,7 @@
 // Update-Bildschirm: Während der Admin eine neue Version einbaut, sehen alle anderen diese Seite.
 // Die eigentliche Sperre sitzt auf dem Server (private.is_approved), das hier ist nur die Anzeige.
-import { h, clear } from './ui.js?v=1798145466';
-import * as sb from './sb.js?v=1798145466';
+import { h, clear } from './ui.js?v=1798199682';
+import * as sb from './sb.js?v=1798199682';
 
 let last = null, ver = '2.0';
 /** Nummer der laufenden Version, der Server zählt sie bei jedem Update-Modus hoch. */

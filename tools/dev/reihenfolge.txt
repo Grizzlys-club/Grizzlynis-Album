@@ -42,3 +42,4 @@ supabase/034_tipps.sql
 supabase/035_penalty.sql
 supabase/036_version.sql
 supabase/037_goalie.sql
+supabase/038_paeckli.sql

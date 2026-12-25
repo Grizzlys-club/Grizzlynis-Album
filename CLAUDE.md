@@ -17,7 +17,7 @@ Live: https://grizzlys-club.github.io/Grizzlynis-Album/ (GitHub Pages aus `docs/
 - Fertiges direkt live stellen. Am Schluss kurz sagen, was neu ist und was er selbst tun muss.
 - Realistisch, professionell, übersichtlich. Keine sichtbaren Emojis (Icons aus `icons.js`), nichts abgeschnitten, Text auf jedem Hintergrund lesbar.
 - Flüssig geht vor scharf, aber scharf, wann immer es geht (`tune()` in `gl.js`).
-- Shop: 30 bis 150 Coins, das Krasseste bis 300, Super-Spezial-Päckli 750. Keine normalen Päckli und keine Event-Päckli im Shop. Titel sind nie käuflich.
+- Shop: 30 bis 150 Coins, das Krasseste bis 300, Super-Spezial-Päckli 750. Normale Päckli im Shop: 1 für 100, 3 für 270, höchstens 5 pro Tag (`shop_packs_day`). Keine Event-Päckli im Shop. Titel sind nie käuflich.
 - Tipps: genau 50, Differenz 25, Sieger 10; drei Joker pro Monat (×2); Nachwuchs 5, höchstens 50 pro Spieltag.
 - Coins fair und nicht zu viele. Keine Trainer-Funktionen, kein Sticker der Woche.
 
@@ -27,7 +27,7 @@ Live: https://grizzlys-club.github.io/Grizzlynis-Album/ (GitHub Pages aus `docs/
 ## Aufbau
 - `docs/js`: Vanilla ES-Module ohne Build und ohne Bibliotheken ausser three.js, strenge CSP in `index.html`. Neue Importe als `./x.js?v=1` schreiben.
 - `docs/css/layout.css` wird zuletzt geladen: neue Styles dort unten anhängen.
-- `supabase/NNN_*.sql`: Migrationen, alle bis **037** sind live. Nächste = **038**, auch in `tools/dev/reihenfolge.txt` eintragen.
+- `supabase/NNN_*.sql`: Migrationen, alle bis **037** sind live, **038** (Päckli im Shop) ist bereit. Nächste = **039**, auch in `tools/dev/reihenfolge.txt` eintragen.
 - Server-Funktionen: `security definer set search_path = ''`, zuerst `private.require_approved()`, Einstellungen über `private.num/flag` aus `private.app_settings`, Coins nur über `private.move_coins`. Bestehende Funktionen mit `private.patch(...)` ändern (am Anfang anlegen, am Ende löschen, Vorlage in 034). Danach Rechte wie am Ende von 034 setzen.
 - Cron live: grz_morning, grz_weekly, grz_matches, grz_tipps, grz_extra.
 

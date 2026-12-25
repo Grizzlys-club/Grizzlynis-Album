@@ -1,8 +1,8 @@
 // 3D-Bühnen für das Penaltyduell (zwei Bären, ein Tor) und den Boss-Bär. Baut auf der Halle aus games3d.js auf.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798145466';
-import { hall, model, moods, pose, scorer } from './games3d.js?v=1798145466';
-import { bear, lookOf, myLook } from './outfit.js?v=1798145466';
-import { jubel } from './fx2d.js?v=1798145466';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798199682';
+import { hall, model, moods, pose, scorer } from './games3d.js?v=1798199682';
+import { bear, lookOf, myLook } from './outfit.js?v=1798199682';
+import { jubel } from './fx2d.js?v=1798199682';
 
 /** Bühne für das Duell. show() spielt eine Runde ab und löst auf, wenn sie fertig ist. */
 export async function duelStage(host, opLook = null, meLook = null) {
