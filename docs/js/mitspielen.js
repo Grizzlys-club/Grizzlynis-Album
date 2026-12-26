@@ -1,13 +1,13 @@
 // Mitspielen: Matchtag, Wochenend-Turnier, Team der Woche, Titel, Saison-Rückblick und volle Seiten. Gerechnet wird alles auf dem Server.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, flash } from './ui.js?v=1798199682';
-import { rpc } from './sb.js?v=1798199682';
-import { S, apply, errText, ownedIn } from './store.js?v=1798199682';
-import { SECTIONS, secIds } from './data.js?v=1798199682';
-import { header, firstTip } from './components.js?v=1798199682';
-import { avatar } from './social.js?v=1798199682';
-import { ico } from './icons.js?v=1798199682';
-import { canGL, lowPower } from './gl.js?v=1798199682';
-import { duck } from './music.js?v=1798199682';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, flash, inGame } from './ui.js?v=1798286819';
+import { rpc } from './sb.js?v=1798286819';
+import { S, apply, errText, ownedIn } from './store.js?v=1798286819';
+import { SECTIONS, secIds } from './data.js?v=1798286819';
+import { header, firstTip } from './components.js?v=1798286819';
+import { avatar } from './social.js?v=1798286819';
+import { ico } from './icons.js?v=1798286819';
+import { canGL, lowPower } from './gl.js?v=1798286819';
+import { duck } from './music.js?v=1798286819';
 
 const hm = (t) => new Date(t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
 const day = (t) => new Date(typeof t === 'string' && t.length === 10 ? t + 'T12:00:00' : t).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -81,11 +81,11 @@ async function replay(id) {
   const r = await rpc('tour_match', { p_match: id }).catch((e) => { toast(errText(e)); return null; }); if (!r) return; let stop = false, stage;
   const host = h('div.sd-host'), a = h('b.sd-n', {}, '0'), b = h('b.sd-n', {}, '0'), msg = h('div.display.sd-msg', {}, ''), big = h('div.pen-big'), da = h('div.sd-dots'), db = h('div.sd-dots'), who = (p) => (p.bot ? h('div.avatar.bot', {}, ico('bear')) : avatar(p.avatar, 38)), nm = r.mine ? 'Du' : r.me.name;
   const ov = h('div.g3.sd', {}, host, h('div.sd-top', {}, h('div.sd-side', {}, who(r.me), h('div', {}, h('span.ellip', {}, nm), da)), h('div.sd-score.display', {}, a, h('span', {}, ':'), b), h('div.sd-side.r', {}, h('div', {}, h('span.ellip', {}, r.op.name), db), who(r.op))), big, h('div.sd-say', {}, msg, h('div.sd-sub', {}, RN[r.round - 1])), h('div.sd-foot', {}, h('button.btn.ghost.small', { onclick: () => { stop = true; } }, 'Überspringen')), h('div.g3-load', {}, h('div.display', {}, 'Halle wird vorbereitet'))); document.body.append(ov); const unduck = duck();
-  const m3 = await import('./play3d.js?v=1798199682'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host, r.op.look || {}, r.mine ? null : r.me.look || {}) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready');
+  const m3 = await import('./play3d.js?v=1798286819'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host, r.op.look || {}, r.mine ? null : r.me.look || {}) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready'); inGame();
   const dots = (el, me, n) => { const L = r.log.slice(0, n).filter((x) => x.me === me).slice(-5); clear(el).append(...Array.from({ length: 5 }, (_, i) => h('i' + (L[i] ? (L[i].r === 'tor' ? '.ok' : '.no2') : '')))); }; dots(da, true, 0); dots(db, false, 0); let sa = 0, sb = 0;
   for (let i = 0; i < r.log.length && !stop; i++) { const x = r.log[i]; stage.keeper(!x.me); msg.textContent = x.me && r.mine ? 'Du schiesst' : `${x.me ? nm : r.op.name} schiesst`; setTimeout(() => { if (stop) return; big.textContent = { tor: 'TOOOR', halten: 'GEHALTEN' }[x.r]; big.className = 'pen-big ' + ((x.r === 'tor') === x.me ? 'good' : 'bad'); void big.offsetWidth; big.classList.add('on'); }, 540); await Promise.race([stage.show(x), new Promise((ok) => { const t = setInterval(() => { if (stop) { clearInterval(t); ok(); } }, 80); setTimeout(() => clearInterval(t), 4000); })]); if (x.r === 'tor') { if (x.me) sa++; else sb++; } a.textContent = sa; b.textContent = sb; dots(da, true, i + 1); dots(db, false, i + 1); }
   const g = (me) => r.log.filter((x) => x.me === me && x.r === 'tor').length; ov.classList.add('end'); if (r.won && r.mine) { sfx('win'); sparks(innerWidth / 2, innerHeight / 2, { count: 150, power: 14 }); }
-  await new Promise((ok) => ov.append(h('div.g3-start', {}, h('div.g3-card.sd-end', {}, h('div.display', { style: { fontSize: '34px' } }, r.mine ? (r.won ? (r.round === 3 ? 'TURNIERSIEG!' : 'WEITER!') : 'AUSGESCHIEDEN') : `${r.won ? r.me.name : r.op.name} gewinnt`), h('div.sd-fin.display', {}, `${g(true)} : ${g(false)}`), h('button.btn', { onclick: ok }, 'Weiter'))))); stage.dispose(); unduck(); ov.remove();
+  await new Promise((ok) => ov.append(h('div.g3-start', {}, h('div.g3-card.sd-end', {}, h('div.display', { style: { fontSize: '34px' } }, r.mine ? (r.won ? (r.round === 3 ? 'TURNIERSIEG!' : 'WEITER!') : 'AUSGESCHIEDEN') : `${r.won ? r.me.name : r.op.name} gewinnt`), h('div.sd-fin.display', {}, `${g(true)} : ${g(false)}`), h('button.btn', { onclick: ok }, 'Weiter'))))); stage.dispose(); unduck(); ov.remove(); inGame();
 }
 
 // ================================================================ Team der Woche (Reiter in der Rangliste)

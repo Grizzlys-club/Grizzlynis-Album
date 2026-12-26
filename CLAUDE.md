@@ -25,6 +25,7 @@ Live: https://grizzlys-club.github.io/Grizzlynis-Album/ (GitHub Pages aus `docs/
 - Online-Penalty: ohne Pfosten, der Goalie hält nur genau die Ecke, in die er springt. Nur wer trifft, jubelt.
 
 ## Aufbau
+- 3D-Spiele: Kamera immer über `st.lens(...)` setzen (keine gezogenen Ränder, passt auf jedes Format), Finger über `st.ray/ndc/px`, Schüsse über `flick()` in `games3d.js`. Nie `innerWidth/innerHeight` zum Zielen.
 - `docs/js`: Vanilla ES-Module ohne Build und ohne Bibliotheken ausser three.js, strenge CSP in `index.html`. Neue Importe als `./x.js?v=1` schreiben.
 - `docs/css/layout.css` wird zuletzt geladen: neue Styles dort unten anhängen.
 - `supabase/NNN_*.sql`: Migrationen, alle bis **038** sind live. Nächste = **039**, auch in `tools/dev/reihenfolge.txt` eintragen.

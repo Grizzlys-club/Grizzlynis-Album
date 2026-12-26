@@ -1,11 +1,11 @@
 // Sticker-Fusion: 5 doppelte Sticker -> 1 neuer Sticker (zuerst einer, der dir fehlt; mit Glück Gold) + 10 Coins.
 // Von jedem Sticker bleibt immer mindestens einer übrig – das prüft auch der Server.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798199682';
-import { rpc } from './sb.js?v=1798199682';
-import { S, apply, duplicates, errText, meta } from './store.js?v=1798199682';
-import { header, stickerThumb } from './components.js?v=1798199682';
-import { walkout } from './packs.js?v=1798199682';
-import { isShiny } from './data.js?v=1798199682';
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard } from './ui.js?v=1798286819';
+import { rpc } from './sb.js?v=1798286819';
+import { S, apply, duplicates, errText, meta } from './store.js?v=1798286819';
+import { header, stickerThumb } from './components.js?v=1798286819';
+import { walkout } from './packs.js?v=1798286819';
+import { isShiny } from './data.js?v=1798286819';
 
 export function fusionScreen(nav) {
   const root = h('div.screen.with-tabs');

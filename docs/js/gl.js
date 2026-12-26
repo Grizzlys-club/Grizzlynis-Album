@@ -41,11 +41,12 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 120);
   scene.environment = studio(THREE, renderer);
   const cv = renderer.domElement; cv.className = 'gl-canvas'; host.append(cv);
-  const size = () => { const w = host.clientWidth || innerWidth, hh = host.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix(); if (api.onresize) api.onresize(w, hh); };
+  let sw = 0, sh = 0;
+  const size = () => { const w = sw = host.clientWidth || innerWidth, hh = sh = host.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix(); if (api.onresize) api.onresize(w, hh); };
   let raf = 0, last = 0, alive = true;
   // Flüssig geht vor scharf, und scharf, wann immer es geht: ruckelt es, sinkt die Auflösung stufenweise. Läuft es wieder rund, steigt sie zurück.
   // Hilft eine Stufe nicht (z. B. zeigt das iPhone im Stromsparmodus fest 30 Bilder), bleibt es scharf.
-  const floor = Math.min(most, 0.85); let top = Math.min(most, learned); let sum = 0, n = 0, before = 0, back = 0, cap = 0, best = 1, good = 0, rose = false, fc = 0;
+  const floor = Math.min(most, 0.85); let top = Math.min(most, learned); let sum = 0, n = 0, before = 0, back = 0, cap = 0, best = 1, good = 0, rose = false, fc = 0, oops = false;
   const need = 8, set = (r) => { ratio = r; size(); };
   function tune(dt) {
     sum += dt; if (++n < 40) return; const avg = sum / n; sum = n = 0;
@@ -61,8 +62,10 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
       const loop = (t) => {
         if (!alive) return;
         const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+        if (host.clientWidth && (host.clientWidth !== sw || host.clientHeight !== sh)) size();   // nach dem Drehen kennt das Handy die neue Grösse erst später: sonst wäre das Bild verzerrt
         if (!document.hidden) {
-          step(dt, t / 1000); if (!alive) return; renderer.shadowMap.needsUpdate = !(fc++ & 1); renderer.render(scene, camera);   // Schatten nur bei jedem zweiten Bild: spart viel und fällt nicht auf
+          try { step(dt, t / 1000); } catch (e) { if (!oops) console.error(e); oops = true; }   // ein einzelner Fehler darf das Spiel nie einfrieren
+          if (!alive) return; renderer.shadowMap.needsUpdate = !(fc++ & 1); renderer.render(scene, camera);   // Schatten nur bei jedem zweiten Bild: spart viel und fällt nicht auf
           if (dt > 0) tune(dt);
         }
         raf = requestAnimationFrame(loop);
@@ -70,6 +73,17 @@ export async function stage3d(host, { fov = 32, shadows = true, alpha = true, bg
       raf = requestAnimationFrame(loop);
     },
     size,
+    /** Finger oder Maus in Bühnenkoordinaten (-1 … 1), unabhängig von Zoom und Rändern */
+    ndc(x, y) { const b = cv.getBoundingClientRect(); return [((x - b.left) / b.width) * 2 - 1, 1 - ((y - b.top) / b.height) * 2]; },
+    /** Punkt unter dem Finger auf der Ebene z */
+    ray(x, y, z) { const [a, b] = api.ndc(x, y), v = new THREE.Vector3(a, b, 0.5).unproject(camera).sub(camera.position), k = (z - camera.position.z) / (v.z || -1e-6); return new THREE.Vector3(camera.position.x + v.x * k, camera.position.y + v.y * k, z); },
+    /** Punkt der Szene auf dem Bildschirm */
+    px(v) { const b = cv.getBoundingClientRect(), p = v.clone().project(camera); return [b.left + (p.x * 0.5 + 0.5) * b.width, b.top + (0.5 - p.y * 0.5) * b.height]; },
+    /** Kamera für jedes Format: breite Handys bekommen eine längere Brennweite (sonst sind die Ränder gezogen), schmale Bilder mehr Abstand, damit «need» links und rechts Platz hat */
+    lens(pos, look, fov, need, focus = look) {
+      const a = camera.aspect, V = (q) => new THREE.Vector3(...q), P = V(pos), dir = V(look).sub(P), F = V(focus), dist = F.clone().sub(P).dot(dir) / dir.length(), tv = Math.tan(fov * Math.PI / 360), t = Math.min(tv, 0.62 / a), k = (tv / t) * Math.max(1, need / (dist * tv * a));
+      camera.fov = Math.atan(t) * 360 / Math.PI; camera.position.copy(F).add(P.sub(F).multiplyScalar(k)); camera.lookAt(camera.position.clone().add(dir)); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    },
     /** Shader und Texturen vor dem ersten Bild laden, damit mitten im Spiel nichts hängen bleibt */
     async warm() { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); try { await renderer.compileAsync(scene, camera); renderer.shadowMap.needsUpdate = true; if (alive) renderer.render(scene, camera); } catch { /* dann eben beim ersten Bild */ } for (const o of hid) o.visible = false; },
     dispose() {

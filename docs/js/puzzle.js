@@ -1,9 +1,9 @@
 // Spieler-Puzzle: vier Spieler nebeneinander in 32 Teilen, jedes Mal eine andere Mischung. Tippen oder ziehen, um Teile zu tauschen.
-import { h, sfx, buzz, sparks, sleep, toast } from './ui.js?v=1798199682';
-import { ALBUM_IDS } from './data.js?v=1798199682';
-import { count, meta } from './store.js?v=1798199682';
-import { stickerUrl } from './images.js?v=1798199682';
-import { ico } from './icons.js?v=1798199682';
+import { h, sfx, buzz, sparks, sleep, toast } from './ui.js?v=1798286819';
+import { ALBUM_IDS } from './data.js?v=1798286819';
+import { count, meta } from './store.js?v=1798286819';
+import { stickerUrl } from './images.js?v=1798286819';
+import { ico } from './icons.js?v=1798286819';
 
 const KEY = 'grz.puzzle.last', N = 4, SC = 2, RO = 4, CO = N * SC, ALL = CO * RO;
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

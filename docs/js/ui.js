@@ -1,6 +1,6 @@
 // Kleine DOM-Helfer. Alle Texte gehen ueber textContent -> kein HTML aus Daten, kein XSS.
-import { play as playSynth, unlockAudio } from './audio.js?v=1798199682';
-import { EMOJI_ICON, ico } from './icons.js?v=1798199682';
+import { play as playSynth, unlockAudio } from './audio.js?v=1798286819';
+import { EMOJI_ICON, ico } from './icons.js?v=1798286819';
 
 // Emojis im Text werden als eigene Symbole gezeichnet (einheitlich auf allen Geräten)
 const EMO_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s?', 'u');
@@ -165,3 +165,10 @@ export function guard(fn) {
 
 // Ton auf dem iPhone freischalten (erste Beruehrung)
 for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, unlockAudio, { once: true, capture: true, passive: true });
+
+/** Solange ein 3D-Spiel offen ist, steht die App dahinter still und wird nicht gezeichnet. Verschwindet das Spiel, egal wie, ist sie sofort wieder da. */
+let gameEye = null;
+export function inGame() {
+  const on = !!document.querySelector('.g3.ready:not(.out)'); document.documentElement.classList.toggle('ingame', on);
+  if (on && !gameEye) { gameEye = new MutationObserver(inGame); gameEye.observe(document.body, { childList: true }); } else if (!on && gameEye) { gameEye.disconnect(); gameEye = null; }
+}

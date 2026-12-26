@@ -1,8 +1,8 @@
 // 3D-Bühnen für das Penaltyduell (zwei Bären, ein Tor) und den Boss-Bär. Baut auf der Halle aus games3d.js auf.
-import { h, sfx, buzz, sleep } from './ui.js?v=1798199682';
-import { hall, model, moods, pose, scorer } from './games3d.js?v=1798199682';
-import { bear, lookOf, myLook } from './outfit.js?v=1798199682';
-import { jubel } from './fx2d.js?v=1798199682';
+import { h, sfx, buzz, sleep } from './ui.js?v=1798286819';
+import { hall, model, moods, pose, scorer } from './games3d.js?v=1798286819';
+import { bear, lookOf, myLook } from './outfit.js?v=1798286819';
+import { jubel } from './fx2d.js?v=1798286819';
 
 /** Bühne für das Duell. show() spielt eine Runde ab und löst auf, wenn sie fertig ist. */
 export async function duelStage(host, opLook = null, meLook = null) {
@@ -10,7 +10,7 @@ export async function duelStage(host, opLook = null, meLook = null) {
   goal.scale.setScalar(1.25); goal.position.z = -0.6; scene.add(goal); for (const g of [me, op]) { g.scale.setScalar(0.72); g.position.set(0, 0, 0.1); g.visible = false; scene.add(g); } ball.scale.setScalar(0.17); stick.scale.setScalar(0.4); scene.add(ball, stick);
   const party = { me: scorer(me), op: scorer(op) }, mood = moods(); let cel = null;
   const B0 = new THREE.Vector3(0, 0.17, 5), zones = h('div.sd-zones'); host.append(zones); let g = op, act = null, t0 = 0, dive = 0, up = 0, roll = 0, rise = 0, last = 0;
-  const fit = (w, hh) => { const n = w / hh < 0.9; camera.position.set(0, n ? 2.7 : 1.95, n ? 13 : 9.6); camera.fov = n ? 56 : 36; camera.lookAt(0, n ? 0.95 : 1.12, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); const P = (x, y) => { const v = new THREE.Vector3(x, y, -0.3).project(camera); return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * hh]; }, a = P(-1.86, 2.03), b = P(1.86, 0.02); Object.assign(zones.style, { left: a[0] + 'px', top: a[1] + 'px', width: b[0] - a[0] + 'px', height: b[1] - a[1] + 'px' }); }; st.onresize = fit; st.size();
+  const fit = (w, hh) => { st.lens([0, 1.95, 9.6], [0, 1.12, 0], 36, 2.5); const P = (x, y) => { const v = new THREE.Vector3(x, y, -0.3).project(camera); return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * hh]; }, a = P(-1.86, 2.03), b = P(1.86, 0.02); Object.assign(zones.style, { left: a[0] + 'px', top: a[1] + 'px', width: b[0] - a[0] + 'px', height: b[1] - a[1] + 'px' }); }; st.onresize = fit; st.size();
   const at = (z) => [((z % 3) - 1) * 1.28, z < 3 ? 1.58 : 0.45];
   st.run((dt, t) => {
     const now = performance.now(), ease = 1 - Math.exp(-Math.min(0.5, (now - last) / 1000) * 12); last = now;   // auch bei Rucklern ist der Goalie rechtzeitig dort
