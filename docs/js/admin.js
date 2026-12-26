@@ -1,19 +1,19 @@
 // Admin-Bereich: nur mit Zwei-Faktor-Anmeldung. Die Datenbank prueft das bei JEDEM Aufruf selbst.
-import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798286819';
-import { rpc, uploadImage, listImages } from './sb.js?v=1798286819';
-import { errText } from './store.js?v=1798286819';
-import { header } from './components.js?v=1798286819';
-import { clearImages } from './images.js?v=1798286819';
-import { statsPanel, eventsPanel } from './social.js?v=1798286819';
-import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798286819';
-import { ico } from './icons.js?v=1798286819';
-import { giftsPanel, overviewPanel } from './admingifts.js?v=1798286819';
+import { h, clear, toast, confirmBox, modal, sfx, guard } from './ui.js?v=1798326152';
+import { rpc, uploadImage, listImages } from './sb.js?v=1798326152';
+import { errText } from './store.js?v=1798326152';
+import { header } from './components.js?v=1798326152';
+import { clearImages } from './images.js?v=1798326152';
+import { statsPanel, eventsPanel } from './social.js?v=1798326152';
+import { economyPanel, shopPanel, coinsPanel, marketPanel, auditPanel } from './admin2.js?v=1798326152';
+import { ico } from './icons.js?v=1798326152';
+import { giftsPanel, overviewPanel } from './admingifts.js?v=1798326152';
 
-const P2 = { play: (b) => import('./admin3.js?v=1798286819').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
+const P2 = { play: (b) => import('./admin3.js?v=1798326152').then((m) => m.playPanel(b)), economy: economyPanel, shop: shopPanel, coins: coinsPanel, market: marketPanel, audit: auditPanel };
 const REL = { spieler: 'Spieler/in', eltern: 'Elternteil', trainer: 'Trainer/in', andere: 'Andere', '': '–' };
 const fmt = (d) => d ? new Date(d).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) : '–';
 
-export function adminScreen(nav) {
+export function adminScreen(nav, opts = {}) {
   const root = h('div.screen');
   let tab = 'requests';
   const seg = h('nav.adm-nav', { 'aria-label': 'Admin-Bereiche' });
@@ -26,6 +26,7 @@ export function adminScreen(nav) {
     ['Spiel', [['economy', 'gear', 'Steuerung'], ['events', 'calendar', 'Events'], ['play', 'scoreboard', 'Matches & Boss'], ['images', 'image', 'Bilder']]],
     ['Coins', [['shop', 'shop', 'Shop'], ['coins', 'coin', 'Coins'], ['market', 'scale', 'Marktplatz']]],
     ['Einblick', [['overview', 'eye', 'Übersicht'], ['stats', 'trophy', 'Statistik'], ['audit', 'shield', 'Sicherheit'], ['log', 'scroll', 'Protokoll']]]];
+  if (tabs.some(([, L]) => L.some(([k]) => k === opts.tab))) tab = opts.tab;
   function renderTabs() {
     const pending = users.filter((u) => u.status === 'pending').length + changes.length, x = seg.scrollLeft, y = seg.scrollTop;
     clear(seg).append(...tabs.map(([g, L]) => h('div.adm-g', {}, h('small', {}, g), L.map(([k, i, l]) => h('button' + (tab === k ? '.on' : ''), { 'data-tab': k, 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; body.scrollTop = 0; render(); } }, ico(i), h('span', {}, l), k === 'requests' && pending ? h('b.adm-n', {}, String(pending)) : null)))));

@@ -1,12 +1,12 @@
 // 3D-Spiele in der Grizzlys-Halle: Penalty, Goalie-Training, Slalom-Lauf, Torwand.
 // Modelle (Maskottchen-Goalie, Ball, Stock, Tor) sind eigene Modelle aus Blender, liegen in models/*.bin.
-import { h, sfx, buzz, sleep, toast, inGame } from './ui.js?v=1798286819';
-import { stage3d, canvasTex } from './gl.js?v=1798286819';
-import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798286819';
-import { stickColors } from './sticks.js?v=1798286819';
-import { bear, goalCol, myLook } from './outfit.js?v=1798286819';
-import { jubel } from './fx2d.js?v=1798286819';
-import { duck } from './music.js?v=1798286819';
+import { h, sfx, buzz, sleep, toast, inGame } from './ui.js?v=1798326152';
+import { stage3d, canvasTex } from './gl.js?v=1798326152';
+import { BALL_COL, BALL_TRAIL, setTrial } from './looks.js?v=1798326152';
+import { stickColors } from './sticks.js?v=1798326152';
+import { bear, goalCol, myLook } from './outfit.js?v=1798326152';
+import { jubel } from './fx2d.js?v=1798326152';
+import { duck } from './music.js?v=1798326152';
 
 // ---------------------------------------------------------------- Modelle laden
 const files = new Map();
