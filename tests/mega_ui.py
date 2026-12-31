@@ -43,13 +43,14 @@ with sync_playwright() as p:
         closeall()
         # --- Musik-Knopf vorhanden, Musik-Datei erreichbar
         shot("00_home")
-        if not pg.locator(".music-chip").count(): bad.append("kein Musik-Knopf")
+        MB = pg.locator("button", has_text="Musik:"); pg.evaluate("window.__nav('more')"); pg.wait_for_timeout(900); closeall()   # der Musik-Knopf ist unter «Mehr»
+        if not MB.count(): bad.append("kein Musik-Knopf")
         st = pg.evaluate(f"(async () => (await import('/js/music.js?v=' + {V})).musicState())()")
         print(name, "Musik:", st)
         if not st.get("started"): bad.append("Musik startet nicht nach Beruehrung")
-        pg.locator(".music-chip").click(timeout=5000); pg.wait_for_timeout(300)
+        MB.first.click(timeout=5000); pg.wait_for_timeout(300)
         if pg.evaluate("localStorage.getItem('grz.music')") != "0": bad.append("Musik aus wird nicht gespeichert")
-        pg.wait_for_timeout(1500); closeall(); pg.locator(".music-chip").click(); pg.wait_for_timeout(200)
+        pg.wait_for_timeout(1500); closeall(); MB.first.click(); pg.wait_for_timeout(200)
         # --- Challenges: XP statt Päckli
         pg.evaluate("window.__nav('challenges')"); pg.wait_for_timeout(900); closeall(); shot("01_challenges")
         rw = " ".join(pg.locator(".goal .ft").all_inner_texts())
@@ -117,7 +118,7 @@ with sync_playwright() as p:
         if pg.locator(".intro").count(): pg.locator(".intro").click()
         pg.wait_for_timeout(1200); closeall()
         pg.evaluate("window.__nav('eventcards')"); pg.wait_for_timeout(1500); shot("11_eventkarten")
-        if pg.locator(".ec-sec").count() != 9: bad.append("Eventkarten-Abschnitte: %d" % pg.locator(".ec-sec").count())
+        if pg.locator(".ec-sec").count() != 2: bad.append("Eventkarten-Abschnitte: %d" % pg.locator(".ec-sec").count())
         tray = pg.evaluate(f"(async () => (await import('/js/store.js?v=' + {V})).trayIds().filter((i) => i === 180 || i === 210).length)()")
         pct = pg.evaluate(f"(async () => (await import('/js/data.js?v=' + {V})).FIELD_TOTAL)()")
         print(name, "Felder:", pct)

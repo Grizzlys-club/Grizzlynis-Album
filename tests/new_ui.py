@@ -77,7 +77,7 @@ with sync_playwright() as p:
         pg.evaluate("window.__nav('home')"); pg.wait_for_timeout(1200); shot("07_home")
         for _ in range(3):
             if pg.locator(".reward-box").count(): pg.locator(".reward-box button.reward-close").click(); pg.wait_for_timeout(500)
-        pg.locator(".chip.lucky").click(); pg.wait_for_timeout(1200); shot("08_glueckssticker"); pg.locator(".modal button", has_text="Alles klar").click()
+        pg.evaluate("window.__nav('more')"); pg.wait_for_timeout(900); pg.locator("button", has_text="Glückssticker").first.click(); pg.wait_for_timeout(1200); shot("08_glueckssticker"); pg.locator(".modal button", has_text="Alles klar").click()
         # Pass: hohe XP -> Belohnungen
         q(f"update public.user_state set bonus_xp = bonus_xp + 30000, level_claimed = 0 where user_id = '{uid}';")
         pg.reload(); pg.wait_for_timeout(900)
