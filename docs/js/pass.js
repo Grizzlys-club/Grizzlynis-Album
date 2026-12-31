@@ -1,16 +1,16 @@
-import { pushReward } from './rewardq.js?v=1798722646';
+import { pushReward } from './rewardq.js?v=1798722752';
 // Grizzly-Pass: 50 Stufen, jede Stufe bringt eine Belohnung (kommt automatisch beim Level-Up).
 // Wunsch-Sticker: nur normale Album-Sticker und Camp-Sticker (Raphael, Legenden usw. sind gesperrt – auch auf dem Server).
-import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798722646';
-import { rpc } from './sb.js?v=1798722646';
-import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798722646';
-import { ico } from './icons.js?v=1798722646';
-import { header, stickerThumb, firstTip } from './components.js?v=1798722646';
-import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798722646';
+import { h, clear, toast, sfx, buzz, sparks, modal, guard, confirmBox } from './ui.js?v=1798722752';
+import { rpc } from './sb.js?v=1798722752';
+import { S, apply, meta, count, level, xp, xpNeeded, errText, passLevel, BONUS_STEP } from './store.js?v=1798722752';
+import { ico } from './icons.js?v=1798722752';
+import { header, stickerThumb, firstTip } from './components.js?v=1798722752';
+import { ALBUM_IDS, CAMP_IDS, GOLDV_IDS, SECTIONS, sectionOf } from './data.js?v=1798722752';
 
 export const PLAN_INFO = {
   pack1: ['📦', '1 Päckli'], pack2: ['📦', '2 Päckli'], pack3: ['📦', '3 Päckli'], gold3: ['⭐', '3 Gold-Sticker'], gold1: ['⭐', 'Gold-Sticker'], gold2: ['⭐', '2 Gold-Sticker'],
-  sticker: ['🎴', 'Sticker'], sticker2: ['🎴', '2 Sticker'], event1: ['🎴', 'Eventkarte'], event2: ['🎴', 'Eventkarte + Sticker'], ev3: ['🎴', '3 Event-Sticker'], xp60: ['✨', '+60 XP'], legend: ['🔥', 'Legende'], special: ['👑', 'Spezial-Päckli'],
+  sticker: ['🎴', 'Sticker'], sticker2: ['🎴', '2 Sticker'], event1: ['🎴', 'Eventkarte'], event2: ['🎴', 'Eventkarte + Sticker'], ev3: ['🎴', '3 Event-Sticker'], ev4: ['🎴', '4 Event-Sticker'], xp60: ['✨', '+60 XP'], legend: ['🔥', 'Legende'], special: ['👑', 'Spezial-Päckli'],
   holo: ['🌈', 'Holo-Teamfoto'], camp: ['⛰️', 'Camp-Sticker'], wheel: ['🎡', 'Extra-Glücksrad'], wish: ['🎯', 'Wunsch-Sticker'],
   goldwish: ['🌟', 'Gold nach Wahl'], mega: ['💥', 'Mega-Päckli'], booster: ['💎', 'Raphael-Booster'], king: ['👑', 'Grizzly-König: 2 Legenden, 3 Spezial-Päckli, 5 Päckli, Gold nach Wahl'],
   bonus: ['🎁', 'Bonus-Päckli'], bonusspecial: ['👑', 'Bonus-Spezial-Päckli'],
@@ -28,7 +28,7 @@ async function track() {
 const CHAP = [['Jungbär', '#d98a4a', '#3d1d09'], ['Jäger', '#b9c8da', '#1e2834'], ['Grizzly', '#ffc93d', '#3f2a02'], ['Alpha', '#ff5a1e', '#450c02'], ['König', '#c78bff', '#2a0f4d']];
 const chapOf = (l) => Math.min(4, Math.floor((l - 1) / 10));
 const PACK = { pack1: 'normal', pack2: 'normal', pack3: 'normal', gold3: 'gold', gold1: 'gold', gold2: 'gold', legend: 'legend', special: 'special', holo: 'holo', camp: 'camp', booster: 'ultra', mega: 'special', king: 'ultra', goldwish: 'gold', bonus: 'normal' };
-const ICON = { sticker: 'card', sticker2: 'card', wheel: 'wheel', wish: 'target', event1: 'card', event2: 'card', ev3: 'card', xp60: 'sparkle' };
+const ICON = { sticker: 'card', sticker2: 'card', wheel: 'wheel', wish: 'target', event1: 'card', event2: 'card', ev3: 'card', ev4: 'card', xp60: 'sparkle' };
 /** Bild einer Belohnung: echtes Päckli, Rahmen oder Symbol */
 function prize(p, big) {
   if (PACK[p]) { const n = +(p.match(/^(?:pack|gold)([23])$/) || [])[1] || 1, im = () => h('img', { alt: '', src: `icons/packs/${PACK[p]}.webp`, loading: big ? 'eager' : 'lazy' }); return h('div.bp-img' + (n > 1 ? '.two' : ''), {}, n === 3 ? im() : null, n > 1 ? im() : null, im()); }

@@ -1,8 +1,8 @@
 // Beim ersten Öffnen nach dem Update: grosser Bildschirm mit den Neuigkeiten.
-import { h, sfx } from './ui.js?v=1798722646';
-import { ico } from './icons.js?v=1798722646';
-import { version } from './update.js?v=1798722646';
-import { packStill } from './pack3d.js?v=1798722646';
+import { h, sfx } from './ui.js?v=1798722752';
+import { ico } from './icons.js?v=1798722752';
+import { version } from './update.js?v=1798722752';
+import { packStill } from './pack3d.js?v=1798722752';
 const FIX = [['shield', 'Fehler behoben', 'Vieles läuft jetzt so, wie es soll', null], ['bolt', 'Flüssiger', 'Spiele und Menüs ruckeln weniger', null], ['gift', 'Kleine Extras', 'Schau dich um, es gibt Neues', 'shop']];
 // Neuigkeiten je Version. Fehlt eine Nummer, gilt FIX.
 const NEWS = { '2.2': [['star', 'Übersichtlicher', 'Aufgeräumte Startseite, alle Spiele an einem Ort', null], ['gift', 'Event-Seiten', 'Bessere Chancen, und die Seite erscheint erst zum Event', 'eventcards'], ['target', 'Schiessen', 'Der Ball fliegt genau dorthin, wohin du wischst oder tippst', null], ['pack', 'Päckli im Shop', 'Kaufe 1 oder 3 Päckli mit deinen Coins', 'shop'], ...FIX.slice(0, 2)], '2.1': [['target', 'Penalty', 'Der Goalie hält nur dort, wo er hinspringt. Kein Pfosten mehr online', 'shootout'], ['trophy', 'Jubel', 'Wer trifft, jubelt. Der andere Goalie lässt den Kopf hängen', 'shootout'], ['bolt', 'Weniger Lags', 'Spiele laufen flüssiger und starten ohne Ruckeln', null], ['shop', 'Neu im Shop', '26 neue Sachen: Hüte, Trikots, Bälle, Jubel und Sprüche', 'shop'], ['shield', 'Fehler behoben', 'Online-Duelle zeigen immer den richtigen Schuss', null]] };
