@@ -1,12 +1,12 @@
 // Mini-Spiele (Penalty, Memory, Wer ist das?) und Glückssticker des Tages.
 // XP gibt es je Spiel 1x pro Tag – der Server begrenzt die Punkte (Penalty max. 100, Memory max. 100).
-import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798326152';
-import { rpc } from './sb.js?v=1798326152';
-import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798326152';
-import { header, stickerThumb, firstTip } from './components.js?v=1798326152';
-import { stickPicker } from './sticks.js?v=1798326152';
-import { canGL, lowPower } from './gl.js?v=1798326152';
-import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798326152';
+import { h, clear, toast, sfx, buzz, sparks, modal, sleep } from './ui.js?v=1798722646';
+import { rpc } from './sb.js?v=1798722646';
+import { S, apply, meta, count, errText, level, xp, xpNeeded } from './store.js?v=1798722646';
+import { header, stickerThumb, firstTip } from './components.js?v=1798722646';
+import { stickPicker } from './sticks.js?v=1798722646';
+import { canGL, lowPower } from './gl.js?v=1798722646';
+import { ALBUM_IDS, SECTIONS, sectionOf, dispNo } from './data.js?v=1798722646';
 
 // ------------------------------------------------------------------ Glückssticker
 export function luckyDialog() {
@@ -31,7 +31,7 @@ export function luckyDialog() {
 export function gamesScreen(nav) {
   const root = h('div.screen.with-tabs');
   const body = h('div.page.games-page');
-  root.append(header('Mini-Spiele'), body);
+  root.append(header('Spiele'), body);
   firstTip('games', '🎮', 'Mini-Spiele', [
     'Penalty kannst du 3× pro Tag spielen, die anderen Coin-Spiele je 5×.',
     'Coins gibt es für Penalty, Goalie, Slalom, Torwand und Puzzle.',
@@ -40,7 +40,7 @@ export function gamesScreen(nav) {
   const three = canGL() && !lowPower();
   const loadArc = () => rpc('arcade_state').then((r) => { arc = r; if (root.isConnected) render(); }).catch(() => {});
   async function play3d(name) {
-    const m = await import('./games3d.js?v=1798326152');
+    const m = await import('./games3d.js?v=1798722646');
     return m[name]();
   }
   async function penaltyStart() {
@@ -74,20 +74,24 @@ export function gamesScreen(nav) {
     clear(body).append(
       h('div.panel.xp-info', {}, h('b', {}, `Stufe ${lv}`), h('small.muted', {}, lv < 50 ? ` · noch ${xpNeeded(lv + 1) - xp()} XP bis zur nächsten Pass-Belohnung` : ' · Höchste Stufe!'),
         h('button.btn.ghost.small', { onclick: () => nav('earn'), style: { marginLeft: 'auto' } }, `🪙 ${S.state.coins || 0}`), h('button.btn.ghost.small', { onclick: () => nav('pass') }, 'Zum Pass ›')),
-      h('div.label.g-sec', {}, 'GEMEINSAM · MIT DEM GANZEN VEREIN'),
+      h('div.label.g-sec', {}, 'JEDEN TAG'),
+      h('div.games-grid', {},
+        card('wheel', '🎡', 'Glücksrad', 'Einmal am Tag gratis drehen.', S.state.wheelDone ? 'Morgen wieder' : 'Jetzt drehen', S.state.wheelDone, () => nav('wheel')),
+        card('quiz', '❓', 'Quiz', 'Fünf Fragen, ein Päckli.', S.state.quizDone ? 'Heute erledigt' : '+1 Päckli', S.state.quizDone, () => nav('quiz')),
+        card('skill', '🏑', 'Skill-Challenge', 'Mit Stock, Ball und Kamera.', S.state.skillDone ? 'Heute erledigt' : '+1 Päckli', S.state.skillDone, () => nav('skill'))),
+      h('div.label.g-sec', {}, 'MIT ANDEREN'),
       h('div.games-grid', {},
         card('shoot', '🥅', 'Penaltyduell', 'Live gegen andere Mitglieder: schiessen und halten.', S.state.invites ? 'Jemand wartet auf dich!' : 'Schneller Gegner oder einladen', false, () => nav('shootout')),
         card('boss', '👹', 'Boss-Bär', S.state.boss ? `${S.state.boss.name}: Besiegt ihn zusammen!` : 'Alle zwei Wochen ein neuer Boss.', S.state.boss ? (S.state.boss.hp ? (S.state.boss.claim ? 'Belohnung abholen!' : S.state.boss.left ? 'Dein Kampf heute wartet' : `Noch ${Math.max(1, Math.round((S.state.boss.hp / S.state.boss.max) * 100))} % Leben`) : 'Besiegt!') : '', !!S.state.boss && !S.state.boss.hp, () => nav('boss')),
         card('tour', '🏆', 'Wochenend-Turnier', 'Acht spielen, einer holt den Pokal. Viertelfinal, Halbfinal, Final.', tr.pick ? 'Deine Partie wartet!' : tr.signed ? 'Du bist angemeldet' : 'Jetzt anmelden', false, () => nav('tour')),
-        card('team', '👥', 'Team gegen Team', 'Sammelt diese Woche zusammen Punkte.', S.state.crown ? 'Ihr tragt die Krone!' : 'Das Siegerteam bekommt ein Päckli', false, () => nav('leader', { tab: 'woche' })),
-        card('tips', '📊', 'Matchtag-Tipps', 'Tippe die Resultate der Grizzlys-Matches.', S.state.tipsOpen ? `${S.state.tipsOpen} offen zum Tippen` : 'Alles getippt', false, () => nav('tips'))),
+        card('duel', '⚔️', 'Quiz-Duell', 'Fordere jemanden im Quiz heraus.', S.state.duelTurn ? `${S.state.duelTurn} wartet auf dich` : 'Jetzt herausfordern', false, () => nav('duel'))),
       h('div.label.g-sec', {}, 'FÜR COINS'),
       h('div.games-grid', {},
         C('penalty', '🎯', 'Penalty', '5 Schüsse gegen den Grizzly-Goalie.', penaltyStart),
         three ? C('goalie', '🧤', 'Goalie-Training', 'Halte 20 Schüsse, die immer schneller kommen.', () => play3d('goalie3d'), 'Punkte') : null,
         three ? C('slalom', '🏃', 'Slalom-Lauf', 'Mit dem Ball durch die Hütchen, Münzen sammeln.', () => play3d('slalom3d'), 'Punkte') : null,
         three ? C('torwand', '🥅', 'Torwand', 'Triff das wandernde Loch.', () => play3d('torwand3d'), 'Punkte') : null,
-        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798326152').then((m) => m.puzzle()), 'Punkte')),
+        C('puzzle', '🧩', 'Spieler-Puzzle', 'Vier Spieler, 32 Teile, jedes Mal andere.', () => import('./puzzle.js?v=1798722646').then((m) => m.puzzle()), 'Punkte')),
       h('div.label.g-sec', {}, 'FÜR XP · EINMAL PRO TAG'),
       h('div.games-grid', {},
         card('memory', '🧠', 'Sticker-Memory', 'Finde die Paare in wenigen Zügen. Bis +100 XP.', xpS('memory', '★'.repeat(g.memory || 0)), g.memory != null, () => memory(render)),

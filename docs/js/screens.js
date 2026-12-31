@@ -1,17 +1,17 @@
-import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798326152';
-import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798326152';
-import { motionOn, motionPossible, setMotion } from './holo.js?v=1798326152';
-import { rpc, signOut } from './sb.js?v=1798326152';
-import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798326152';
-import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798326152';
-import { setMusic, musicEnabled, duck } from './music.js?v=1798326152';
-import { ico, iconInner } from './icons.js?v=1798326152';
-import { pushReward } from './rewardq.js?v=1798326152';
-import { walkout } from './packs.js?v=1798326152';
-import { titleTag } from './mitspielen.js?v=1798326152';
-import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS, GOLDV_IDS, isGoldV } from './data.js?v=1798326152';
-import { spreadUrl, fill } from './images.js?v=1798326152';
-import { marketPanel } from './extras.js?v=1798326152';
+import { h, clear, toast, modal, sfx, buzz, sparks, sleep, confirmBox, setSound, soundEnabled, guard } from './ui.js?v=1798722646';
+import { qualitySetting as getQuality, setQuality } from './gl.js?v=1798722646';
+import { motionOn, motionPossible, setMotion } from './holo.js?v=1798722646';
+import { rpc, signOut } from './sb.js?v=1798722646';
+import { S, apply, meta, count, isPasted, missing, duplicates, trayIds, pastedCount, fieldCount, FIELD_TOTAL, missingFields, goldMissing, ownedIn, errText, level, levelTitle, xp, xpNeeded, levelProgress } from './store.js?v=1798722646';
+import { stickerThumb, showSticker, header, levelRing } from './components.js?v=1798722646';
+import { setMusic, musicEnabled, duck } from './music.js?v=1798722646';
+import { ico, iconInner } from './icons.js?v=1798722646';
+import { pushReward } from './rewardq.js?v=1798722646';
+import { walkout } from './packs.js?v=1798722646';
+import { titleTag } from './mitspielen.js?v=1798722646';
+import { SECTIONS, SPREADS, CHALLENGES, WHEEL, DREAM_POSITIONS, TOTAL, MEGA_WHEEL, SPECIAL_IDS, HOLO_IDS, LEGEND_IDS, ONE_OF_ONE, ALL_EVENT_IDS, BONUS_IDS, secIds, CAMP_IDS, dispNo, isAlbum, TEAMS, GOLDV_IDS, isGoldV } from './data.js?v=1798722646';
+import { spreadUrl, fill } from './images.js?v=1798722646';
+import { marketPanel } from './extras.js?v=1798722646';
 
 // ================================================================ Meine Sticker
 export function stickersScreen(nav) {
@@ -594,11 +594,11 @@ export function moreScreen(nav) {
       lvl, musicBtn, soundBtn,
       qBtn, motionPossible() ? mBtn : null,
       h('button.btn.ghost.small', { onclick: async () => { if (await confirmBox('Abmelden?', 'Du kannst dich jederzeit wieder mit deiner E-Mail anmelden.', 'Abmelden')) { await signOut(); location.reload(); } } }, 'Abmelden')),
-    group('Meine Sammlung', item('▦', 'Alle Sticker', 'Übersicht, Doppelte und was fehlt', () => nav('stickers')), item('🎴', 'Event-Sticker', '9 Events mit je 13 Stickern', () => nav('eventcards')), item('🗄️', 'Vitrinen', 'Deine 6 besten Sticker hinter Glas', () => nav('showcase')), item('🛡️', 'Mein Team', 'Was dir bei deinem Team fehlt', () => nav('myteam')), item('⭐', 'Traumteam', '6 Spieler aufs Feld stellen', () => nav('dream')), item('🧬', 'Sticker-Fusion', '5 Doppelte ergeben 1 neuen', () => nav('fusion'))),
-    group('Erfolge', item('🎖️', 'Grizzly-Pass', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0 ? 'Ein Wunsch-Sticker wartet auf dich!' : 'Jede Stufe bringt eine Belohnung', () => nav('pass')), item('🏆', 'Challenges', 'Aufgaben mit Belohnung', () => nav('challenges')), item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')), item('≡', 'Rangliste', 'Wer hat am meisten eingeklebt?', () => nav('leader')), item('👑', 'Titel', S.state.title ? `Du trägst «${S.state.title}»` : 'Nur für die Besten, nicht käuflich', () => nav('titles')), item('👥', 'Team der Woche', 'Team gegen Team', () => nav('leader', { tab: 'woche' })), item('🖼', 'Saison-Rückblick', 'Deine Zahlen als Bild zum Teilen', () => nav('recap')), item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert'))),
-    group('Spielen', item('🎮', 'Mini-Spiele', 'Punkte und Coins verdienen', () => nav('games')), item('🥅', 'Penaltyduell', 'Live gegen andere Mitglieder', () => nav('shootout')), item('🏆', 'Wochenend-Turnier', (S.state.tour || {}).pick ? 'Deine Partie wartet!' : 'Acht spielen um den Pokal', () => nav('tour')), item('📅', 'Matchtag', 'Countdown und Siegprämie', () => nav('matchday')), item('👹', 'Boss-Bär', 'Der ganze Verein gegen einen Boss', () => nav('boss')), item('📊', 'Matchtag-Tipps', S.state.tipsOpen ? `${S.state.tipsOpen} offen zum Tippen` : 'Resultate tippen, Coins gewinnen', () => nav('tips')), item('❓', 'Quiz', '+1 Päckli am Tag', () => nav('quiz')), item('⚔️', 'Quiz-Duell', 'Fordere jemanden heraus', () => nav('duel')), item('🎡', 'Glücksrad', '1× am Tag gratis', () => nav('wheel')), item('🏑', 'Skill-Challenge', 'Mit Kamera, +1 Päckli am Tag', () => nav('skill'))),
+    group('Meine Sammlung', item('▦', 'Alle Sticker', 'Übersicht, Doppelte und was fehlt', () => nav('stickers')), item('🎴', 'Event-Sticker', 'Deine Seiten von Weihnachten bis Räbeliechtli', () => nav('eventcards')), item('🗄️', 'Vitrinen', 'Deine 6 besten Sticker hinter Glas', () => nav('showcase')), item('🛡️', 'Mein Team', 'Was dir bei deinem Team fehlt', () => nav('myteam')), item('⭐', 'Traumteam', '6 Spieler aufs Feld stellen', () => nav('dream')), item('🧬', 'Sticker-Fusion', '5 Doppelte ergeben 1 neuen', () => nav('fusion'))),
+    group('Erfolge', item('🎖️', 'Grizzly-Pass', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0 ? 'Ein Wunsch-Sticker wartet auf dich!' : 'Jede Stufe bringt eine Belohnung', () => nav('pass')), item('🏆', 'Challenges', 'Aufgaben mit Belohnung', () => nav('challenges')), item('🏅', 'Abzeichen', 'Deine Erfolge', () => nav('badges')), item('≡', 'Rangliste', 'Beste Sammler und Team der Woche', () => nav('leader')), item('👑', 'Titel', S.state.title ? `Du trägst «${S.state.title}»` : 'Nur für die Besten, nicht käuflich', () => nav('titles')), item('🖼', 'Saison-Rückblick', 'Deine Zahlen als Bild zum Teilen', () => nav('recap')), item('📜', 'Urkunde', 'Deine Sammler-Urkunde', () => nav('cert'))),
+    group('Spielen', item('🎮', 'Alle Spiele', 'Quiz, Rad, Penalty, Boss-Bär und mehr', () => nav('games')), item('📅', 'Matchtag', 'Nächste Spiele, Resultate und Siegprämie', () => nav('matchday')), S.state.lucky ? item('🍀', 'Glückssticker', S.state.luckyGot ? 'Heute schon gezogen' : `Heute Nr. ${dispNo(S.state.lucky)}: +150 XP`, () => import('./games.js?v=1798722646').then((m) => m.luckyDialog())) : null),
     group('Tauschen und kaufen', item('⇄', 'Tauschen', 'Sticker gegen Sticker', () => nav('trade')), item('🪙', 'Marktplatz', 'Doppelte verkaufen, mitbieten', () => nav('market')), item('💰', 'Coins verdienen', 'Tagesaufgaben und alle Wege zu Coins', () => nav('earn')), item('🛍️', 'Shop', 'Designs, Effekte und Klänge', () => nav('shop')), item('🎟️', 'Code einlösen', 'Extra-Päckli vom Verein', redeemDialog)),
-    group('Konto', item('✏️', 'Name und Team ändern', 'Der Admin gibt die Änderung frei', profileDialog), item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798326152').then((m) => m.settings())),
+    group('Konto', item('✏️', 'Name und Team ändern', 'Der Admin gibt die Änderung frei', profileDialog), item('🔔', 'Mitteilungen', 'Was dir gemeldet wird', () => import('./notify.js?v=1798722646').then((m) => m.settings())),
       item('🔒', 'Überall abmelden', 'Alle Geräte abmelden', async () => { if (await confirmBox('Überall abmelden?', 'Du wirst auf allen Geräten abgemeldet.', 'Abmelden')) { await signOut(true); location.reload(); } }),
       p.is_admin ? item('🧑‍✈️', 'Admin', 'Zugänge, Shop, Coins, Bilder', () => nav('admin')) : null)));
   return root;

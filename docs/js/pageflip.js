@@ -1,9 +1,9 @@
 // Realistisches Umblaettern: die Seite wird als Bild der Doppelseite gezeichnet (schnell) und in
 // schmale Streifen geteilt, die sich nacheinander drehen -> das Papier biegt sich wie im echten Heft.
-import { isGoldV, isHolo, REMOVED_IDS, GOLD_FREE, GOLDV_IDS, SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798326152';
-import { S, meta, isPasted, count, onGoldPage } from './store.js?v=1798326152';
-import { lowPower } from './gl.js?v=1798326152';
-import { loadEl, spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798326152';
+import { isGoldV, isHolo, REMOVED_IDS, GOLD_FREE, GOLDV_IDS, SPREADS, SPREAD_ASPECT, isShiny, isDrawnPage } from './data.js?v=1798722646';
+import { S, meta, isPasted, count, onGoldPage } from './store.js?v=1798722646';
+import { lowPower } from './gl.js?v=1798722646';
+import { loadEl, spreadUrl, stickerUrl, drawPageBg, drawPageEmpty, drawTeamPage, bgKey, teamBg, teamArtReady, fontsReady } from './images.js?v=1798722646';
 
 const cache = new Map();   // Schluessel -> Promise<{ bmp, url }>; bmp = fertig dekodiertes Bild für die Grafikkarte
 const KEEP = 5;
@@ -18,7 +18,7 @@ function slotsOf(i) {
   return L;
 }
 function keyOf(i) {
-  return i + ':' + slotsOf(i).map(([id]) => (isGoldV(id) ? id : '') + (isPasted(id) ? 'p' : count(id) > 0 ? 'w' : '-')).join('');
+  return SPREADS[i].n + ':' + slotsOf(i).map(([id]) => (isGoldV(id) ? id : '') + (isPasted(id) ? 'p' : count(id) > 0 ? 'w' : '-')).join('');
 }
 
 function rr(ctx, x, y, w, h, r) {
@@ -92,7 +92,7 @@ export function spreadBitmap(i, width) {
     if (!self.createImageBitmap) return { bmp: c }; const bmp = await createImageBitmap(c).catch(() => null); if (!bmp) return { bmp: c }; c.width = c.height = 0; return { bmp };
   })();
   cache.set(key, p);
-  for (const k of [...cache.keys()]) if (k !== key && ((k.startsWith(i + ':') && k.endsWith('@' + width)) || cache.size > KEEP)) { const o = cache.get(k); cache.delete(k); o.then((b) => { if (gl && gl.tex) { const t = gl.tex.get(b.bmp); if (t) { gl.g.deleteTexture(t); gl.tex.delete(b.bmp); } } if (b.bmp.close) b.bmp.close(); if (b.url) b.url.then((u) => URL.revokeObjectURL(u)); }).catch(() => 0); }
+  for (const k of [...cache.keys()]) if (k !== key && ((k.startsWith(SPREADS[i].n + ':') && k.endsWith('@' + width)) || cache.size > KEEP)) { const o = cache.get(k); cache.delete(k); o.then((b) => { if (gl && gl.tex) { const t = gl.tex.get(b.bmp); if (t) { gl.g.deleteTexture(t); gl.tex.delete(b.bmp); } } if (b.bmp.close) b.bmp.close(); if (b.url) b.url.then((u) => URL.revokeObjectURL(u)); }).catch(() => 0); }
   return p;
 }
 /** Bild-Adresse (nur für die einfache Variante ohne WebGL) */

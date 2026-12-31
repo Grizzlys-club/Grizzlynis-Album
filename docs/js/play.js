@@ -1,14 +1,14 @@
-// Gemeinsam spielen: Live-Penaltyduell, Matchtag-Tipps und Boss-Bär. Alles Wichtige rechnet der Server.
-import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox, inGame } from './ui.js?v=1798326152';
-import { rpc } from './sb.js?v=1798326152';
-import { S, apply, errText } from './store.js?v=1798326152';
-import { header, firstTip } from './components.js?v=1798326152';
-import { SPRUCH } from './data.js?v=1798326152';
-import { titleTag } from './mitspielen.js?v=1798326152';
-import { avatar } from './social.js?v=1798326152';
-import { ico } from './icons.js?v=1798326152';
-import { canGL, lowPower } from './gl.js?v=1798326152';
-import { duck } from './music.js?v=1798326152';
+// Gemeinsam spielen: Live-Penaltyduell und Boss-Bär. Alles Wichtige rechnet der Server.
+import { h, clear, toast, sfx, buzz, sparks, sleep, guard, modal, confirmBox, inGame } from './ui.js?v=1798722646';
+import { rpc } from './sb.js?v=1798722646';
+import { S, apply, errText } from './store.js?v=1798722646';
+import { header, firstTip } from './components.js?v=1798722646';
+import { SPRUCH } from './data.js?v=1798722646';
+import { titleTag } from './mitspielen.js?v=1798722646';
+import { avatar } from './social.js?v=1798722646';
+import { ico } from './icons.js?v=1798722646';
+import { canGL, lowPower } from './gl.js?v=1798722646';
+import { duck } from './music.js?v=1798722646';
 
 const nf = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
 const board = (rows, val, empty) => (rows.length ? h('div.pl-rank', {}, rows.map((r, i) => h('div' + (r.me ? '.me' : ''), {}, h('b.pl-pos', {}, String(i + 1)), avatar(r.avatar, 32), h('span.ellip', {}, r.name || 'Mitglied'), h('b', {}, val(r))))) : h('div.muted.small', { style: { padding: '8px 2px' } }, empty));
@@ -52,7 +52,7 @@ async function duel(id) {
   const sayB = h('button.btn.ghost.small.sd-sayb', { onclick: () => { if (menu) { menu.remove(); menu = null; return; } menu = h('div.sd-menu', {}, have.flatMap((p) => SPRUCH[p].map((t, i) => h('button', { onclick: () => { menu.remove(); menu = null; if (Date.now() < wait) return; wait = Date.now() + 3200; bub(p + (i + 1), false); rpc('shoot_say', { p_id: id, p_key: p + (i + 1) }).catch(() => 0); } }, t)))); ov.append(menu); } }, 'Spruch');
   const ov = h('div.g3.sd', {}, host, h('div.sd-top', {}, h('div.sd-side', {}, avatar(S.state.avatar, 38), h('div', {}, h('span', {}, 'Du'), S.state.title ? h('small.sd-title.ellip', {}, S.state.title) : null, dm)), h('div.sd-score.display', {}, me, h('span', {}, ':'), op), h('div.sd-side.r', {}, h('div', {}, h('span.ellip', {}, st.op.name || 'Gegner'), st.op.title ? h('small.sd-title.ellip', {}, st.op.title) : null, dop), avatar(st.op.avatar, 38))), big, h('div.sd-say', {}, msg, sub), h('div.sd-foot', {}, clock, quit, st.bot ? null : sayB), h('div.g3-load', {}, h('div.display', {}, 'Halle wird vorbereitet'))); document.body.append(ov); const unduck = duck();
   const word = (w, good) => { big.textContent = w; big.className = 'pen-big ' + (good ? 'good' : 'bad'); void big.offsetWidth; big.classList.add('on'); };
-  const m3 = await import('./play3d.js?v=1798326152'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host, st.op.look) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready'); inGame();
+  const m3 = await import('./play3d.js?v=1798722646'); try { stage = canGL() && !lowPower() ? await m3.duelStage(host, st.op.look) : m3.duelFlat(host); } catch { clear(host); stage = m3.duelFlat(host); } ov.classList.add('ready'); inGame();
   const btn = Array.from({ length: 6 }, (_, i) => h('button', { 'aria-label': ['links oben', 'Mitte oben', 'rechts oben', 'links unten', 'Mitte unten', 'rechts unten'][i], onclick: () => pick(i) })); stage.zones.append(...btn);
   const dots = (el, mine) => { const L = st.log.slice(0, shown).filter((x) => x.me === mine).slice(-5); clear(el).append(...Array.from({ length: 5 }, (_, i) => h('i' + (L[i] ? (L[i].r === 'tor' ? '.ok' : '.no2') : '')))); };
   const score = () => { const L = st.log.slice(0, shown); me.textContent = String(L.filter((x) => x.me && x.r === 'tor').length); op.textContent = String(L.filter((x) => !x.me && x.r === 'tor').length); dots(dm, true); dots(dop, false); };
@@ -69,80 +69,13 @@ async function duel(id) {
   stage.dispose(); unduck(); ov.remove(); inGame();
 }
 
-// ================================================================ Matchtag-Tipps
-// Matches und Resultate kommen von selbst: U18/Herren von swiss unihockey, Nachwuchs von der BESJ-Liga.
-const dayT = (t) => new Date(t).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }), hm = (t) => new Date(t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
-const until = (t) => { const m = Math.max(0, (new Date(t) - Date.now()) / 6e4); return m < 60 ? `noch ${Math.max(1, Math.round(m))} Min.` : m < 2880 ? `noch ${Math.round(m / 60)} Std.` : `noch ${Math.round(m / 1440)} Tage`; };
-const noLogo = new Set();
-export function tipsScreen(nav) {
-  const root = h('div.screen.with-tabs'), body = h('div.page.scroll.pl-page', {}, h('div.muted', {}, 'Lade …')); let d = null, tab = 'gross'; const val = new Map(), pend = new Set();
-  root.append(header('Matchtag-Tipps'), body);
-  firstTip('tips3', '📊', 'Matchtag-Tipps', ['U18 und Herren: Tippe das genaue Resultat. Dafür gibt es am meisten Coins.', 'Du hast drei Joker pro Monat. Ein Joker verdoppelt die Coins für diesen Tipp. Bis zum Anpfiff kannst du ihn noch verschieben.', 'Nachwuchs: Tippe nur, wer gewinnt. Ausgewertet wird alles von selbst.']);
-  const open = () => { S.state.tipsOpen = d.next.filter((x) => x.open && !x.tip).length; };
-  // Echte Vereinslogos: von der Grizzlys-Seite und der BESJ-Liga. Fehlt eines, steht der Anfangsbuchstabe da.
-  const own = (t) => /greifensee|^grizzlys/i.test(t || ''), badge = () => h('img.lg', { alt: '', src: 'icons/grizzlys-badge.png' }), letter = (m) => h('span.lg.tp-x', {}, (m.opponent || '?').replace(/^UHC /, '').trim().slice(0, 1).toUpperCase());
-  const logo = (m) => { if (own(m.opponent)) return badge(); if (!m.logo || noLogo.has(m.logo)) return letter(m); const i = h('img.lg.opp', { alt: '', src: m.logo, referrerpolicy: 'no-referrer', decoding: 'async' }); i.onerror = () => { noLogo.add(m.logo); i.replaceWith(letter(m)); }; return i; };
-  const side = (m, us) => h('div.tp-team', {}, us ? badge() : logo(m), h('b', {}, us ? 'Grizzlys ' + m.team : m.opponent));
-  const everyone = (m) => (m.all && m.all.length ? h('details.tp-all', {}, h('summary', {}, `Alle Tipps (${m.all.length})`), h('div', {}, m.all.map((t) => h('div' + (t.me ? '.me' : ''), {}, avatar(t.avatar, 26), h('span.ellip', {}, t.name || 'Mitglied'), h('b', {}, `${t.us}:${t.them}`), t.coins !== null ? h('small', {}, t.coins ? `+${t.coins}` : '0') : null)))) : null);
-  function match(m) {
-    const v = val.get(m.id) || (m.tip ? [m.tip.us, m.tip.them, m.tip.joker] : [0, 0, false]); val.set(m.id, v); const live = m.open && d.on;
-    const save = h('button.btn' + (m.tip ? '.ghost' : ''), { onclick: guard(async () => { try { d = await rpc('tip_set', { p_match: m.id, p_us: v[0], p_them: v[1], p_joker: v[2] }); val.clear(); sfx('win'); buzz(30); toast(v[2] ? 'Gespeichert – mit Joker!' : 'Dein Tipp ist gespeichert'); open(); render(); } catch (e) { toast(errText(e)); load(); } }) }, m.tip ? 'Gespeichert' : 'Tipp abgeben'), dirty = () => { save.classList.remove('ghost'); save.textContent = m.tip ? 'Tipp ändern' : 'Tipp abgeben'; };
-    const st = (i) => { const n = h('b.display', {}, String(v[i])), ch = (k) => { v[i] = Math.max(0, Math.min(40, v[i] + k)); n.textContent = String(v[i]); sfx('tick', 0.4); dirty(); }; return h('div.tp-step', {}, h('button', { 'aria-label': 'mehr', onclick: () => ch(1) }, '+'), n, h('button', { 'aria-label': 'weniger', onclick: () => ch(-1) }, '−')); };
-    const mo = new Date(m.kickoff).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }).slice(0, 7), left = Math.max(0, d.jokers - ((d.used || {})[mo] || 0)), has = !!(m.tip && m.tip.joker), jt = () => (v[2] ? 'zählt doppelt' : left || has ? `noch ${left + (has ? 1 : 0)} von ${d.jokers}` : 'keiner übrig');
-    const jl = h('small', {}, jt()), jk = h('button.tp-joker' + (v[2] ? '.on' : ''), { disabled: !v[2] && !left && !has, 'aria-pressed': String(!!v[2]), onclick: () => { v[2] = !v[2]; jk.classList.toggle('on', v[2]); jk.setAttribute('aria-pressed', String(v[2])); jl.textContent = jt(); sfx('pop', 0.6); dirty(); } }, ico('star'), h('span', {}, h('b', {}, 'Joker'), jl));
-    return h('article.panel.tp-match', {}, h('div.tp-meta', {}, h('b', {}, `${dayT(m.kickoff)}, ${hm(m.kickoff)}`), h('span', {}, m.home ? 'Heimspiel' : 'Auswärts'), m.place ? h('span', {}, m.place) : null, live ? h('span.tp-left', {}, until(m.kickoff)) : null),
-      h('div.tp-row', {}, side(m, true), live ? h('div.tp-in', {}, st(0), h('span.display', {}, ':'), st(1)) : h('div.tp-res.display', {}, m.tip ? `${m.tip.us} : ${m.tip.them}` : '– : –'), side(m, false)),
-      live ? h('div.tp-foot', {}, jk, save, h('small.muted', {}, `${m.n} ${m.n === 1 ? 'Tipp' : 'Tipps'}`)) : h('div.tp-my', {}, m.open ? 'Tippen ist gerade geschlossen.' : 'Der Match läuft oder ist gespielt. Das Resultat kommt von selbst.'), everyone(m));
-  }
-  const result = (m) => h('article.panel.tp-done', {}, logo(m), h('div.tp-dl', {}, h('b', {}, `${m.team} – ${m.opponent}`), h('small.muted', {}, new Date(m.kickoff).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' }))), h('div.display.tp-rs' + (m.us > m.them ? '.win' : ''), {}, `${m.us}:${m.them}`), h('div.tp-dt', {}, m.tip ? [h('span', {}, `Dein Tipp ${m.tip.us}:${m.tip.them}`), h('b' + (m.tip.coins ? '.plus' : ''), {}, m.tip.coins ? `+${m.tip.coins} Coins` : 'daneben'), m.tip.note ? h('small.muted', {}, m.tip.note) : null] : h('span.muted', {}, 'Nicht getippt')), everyone(m));
-  // Nachwuchs: ein Tipp auf den Sieger genügt
-  function youth(m) {
-    const pick = m.tip ? Math.sign(m.tip.us - m.tip.them) : null, res = m.us === null ? null : Math.sign(m.us - m.them), live = m.open && d.on;
-    const b = (k, t) => h('button' + (pick === k ? '.on' : '') + (res === k ? '.res' : ''), { disabled: !live, 'aria-pressed': String(pick === k), onclick: () => quick(m, k, row) }, k ? (k > 0 ? badge() : logo(m)) : null, h('span.ellip', {}, t)), row = h('div.yt' + (res !== null && pick !== null ? (res === pick ? '.ok' : '.no') : ''), { 'data-id': m.id }, h('small', {}, hm(m.kickoff)), b(1, m.team.replace(/^Grizzlys (?=U\d)/, '')), res === null ? b(0, 'X') : h('b.yt-r', {}, `${m.us}:${m.them}`), b(-1, m.opponent));
-    return row;
-  }
-  async function quick(m, k, row) {
-    if (pend.has(m.id)) return; pend.add(m.id); const old = m.tip; m.tip = { us: Math.max(k, 0), them: Math.max(-k, 0), coins: null }; row.replaceWith(youth(m)); sfx('pop', 0.6); buzz(12); count2();
-    try { await rpc('tip_quick', { p_match: m.id, p_pick: k }); } catch (e) { m.tip = old; const r = body.querySelector(`[data-id="${m.id}"]`); if (r) r.replaceWith(youth(m)); count2(); toast(errText(e)); } pend.delete(m.id);
-  }
-  // Rangliste: Punkte statt Coins, damit Joker und Tagesdeckel nichts verfälschen
-  let rank = null, rk = 'ever';
-  async function drawRank(box) {
-    if (!rank) { box.append(h('div.muted', {}, 'Lade …')); try { rank = await rpc('tips_rank'); } catch (e) { clear(box).append(h('div.error', {}, errText(e))); return; } }
-    const L = rank[rk], pod = L.filter((r) => r.pos <= 3).slice(0, 3);
-    clear(box).append(h('div.sd-h', {}, h('div.display', {}, 'Bester Tipper'), h('div.seg', {}, [['ever', 'Aller Zeiten'], ['month', 'Dieser Monat']].map(([k, t]) => h('button' + (k === rk ? '.on' : ''), { onclick: () => { rk = k; drawRank(box); } }, t)))),
-      L.length ? h('div.tr-pod', {}, pod.map((r) => h('div.tr-p.p' + r.pos + (r.me ? '.me' : ''), {}, avatar(r.avatar, 58), h('b.ellip', {}, r.name || 'Mitglied'), h('div.display', {}, nf(r.pts)), h('small', {}, `Punkte · ${r.exact}× genau`), h('span', {}, String(r.pos))))) : null,
-      h('div.panel.tr-list', {}, L.length ? L.map((r) => h('div' + (r.me ? '.me' : ''), {}, h('b.pl-pos', {}, String(r.pos)), avatar(r.avatar, 34), h('div.grow', {}, h('b.ellip', {}, r.name || 'Mitglied'), h('small', {}, `${r.ok} von ${r.n} richtig · ${r.exact}× genau`)), h('b.display', {}, nf(r.pts)))) : h('div.muted', { style: { padding: '14px' } }, 'Noch keine ausgewerteten Tipps. Der erste Platz ist frei!')),
-      h('small.muted', {}, 'Punkte: genau 10, richtige Differenz 6, richtiger Sieger 3, Nachwuchs 1.'));
-  }
-  const cnt = h('b'), count2 = () => { cnt.textContent = `${d.youth.filter((m) => m.tip).length} von ${d.youth.length} getippt`; };
-  const groups = (L) => { const G = new Map(); for (const m of L) { const k = m.stage || 'Nachwuchs'; if (!G.has(k)) G.set(k, []); G.get(k).push(m); } return [...G].sort((a, b) => (parseInt(a[0].slice(1), 10) || 99) - (parseInt(b[0].slice(1), 10) || 99)).map(([k, l]) => h('section.panel.yt-g', {}, h('div.display', {}, k), l.map(youth))); };
-  function render() {
-    const T = [['gross', 'U18 & Herren'], ['klein', 'Nachwuchs'], ['fertig', 'Resultate'], ['rang', 'Rangliste']], y = body.scrollTop;
-    const info = tab === 'klein' ? ['Wer gewinnt?', `Jeder richtige Tipp gibt ${d.besj} Coins, höchstens ${d.cap} pro Spieltag.`, [[d.besj, 'pro Treffer'], [d.cap, 'Maximum']]] : ['Tippe das Resultat', `Du hast ${d.jokers} Joker pro Monat. Ein Joker verdoppelt die Coins für diesen Match.`, [[d.exact, 'genau'], [d.diff, 'Differenz'], [d.trend, 'Sieger'], ['×2', 'Joker']]];
-    clear(body).append(h('div.seg.tp-tabs', {}, T.map(([k, l]) => h('button' + (k === tab ? '.on' : ''), { onclick: () => { tab = k; body.scrollTop = 0; render(); } }, l))));
-    if (tab === 'gross' || tab === 'klein') body.append(h('section.pl-hero.tp', {}, h('div.grow', {}, h('div.display.pl-t', {}, info[0]), h('p', {}, info[1])), h('div.pl-wld', {}, info[2].map(([n, t]) => h('div', {}, h('b', {}, String(n)), h('small', {}, t))))));
-    if (tab === 'gross') body.append(d.next.length ? h('div.tp-list', {}, d.next.map(match)) : h('div.panel.pl-info', {}, 'Gerade steht kein Match an. Sobald swiss unihockey neue Matches hat, erscheinen sie hier von selbst.'));
-    else if (tab === 'klein') { if (d.youth.length) { count2(); body.append(h('div.sd-h', {}, h('div.display', {}, dayT(d.youthDay + 'T12:00:00')), cnt), h('div.yt-grid', {}, groups(d.youth))); } else body.append(h('div.panel.pl-info', {}, 'Gerade ist kein Spieltag geplant. Neue Spieltage der BESJ-Liga erscheinen hier von selbst.')); }
-    else if (tab === 'fertig') { const got = d.youthDone.reduce((a, m) => a + ((m.tip && m.tip.coins) || 0), 0); body.append(h('div.sd-h', {}, h('div.display', {}, 'U18 & Herren')), d.done.length ? h('div.tp-dgrid', {}, d.done.map(result)) : h('div.panel.pl-info', {}, 'Noch keine Resultate.'), d.youthDone.length ? h('div.sd-h', { style: { marginTop: '8px' } }, h('div.display', {}, `Nachwuchs, ${dayT(d.lastDay + 'T12:00:00')}`), h('b', {}, got ? `+${got} Coins` : '')) : null, d.youthDone.length ? h('div.yt-grid', {}, groups(d.youthDone)) : null); }
-    else { const box = h('div'); body.append(box); drawRank(box); }
-    body.scrollTop = y;
-  }
-  async function load() { try { d = await rpc('tips_state'); if (!d.next.length && d.youth.length && tab === 'gross') tab = 'klein'; open(); render(); } catch (e) { clear(body).append(h('div.error', {}, errText(e))); } }
-  // Bleibt der Bildschirm offen, kommen neue Matches, Verschiebungen und Resultate von selbst dazu
-  const core = (x) => JSON.stringify([x.on, x.next, x.done, x.youth, x.youthDone].map((L) => (Array.isArray(L) ? L.map((m) => [m.id, m.opponent, m.kickoff, m.place, m.open, m.us, m.them, m.tip && m.tip.coins]) : L)));
-  let last = Date.now(); const fresh = async () => { if (!d || pend.size || document.hidden || Date.now() - last < 2e4) return; last = Date.now(); try { const n = await rpc('tips_state'); if (!root.isConnected || pend.size) return; if (core(n) !== core(d)) { d = n; rank = null; open(); render(); } } catch { /* beim nächsten Mal */ } };
-  const tm = setInterval(() => { if (!root.isConnected) { clearInterval(tm); document.removeEventListener('visibilitychange', fresh); } else fresh(); }, 6e4); document.addEventListener('visibilitychange', fresh);
-  load(); return root;
-}
-
 // ================================================================ Boss-Bär
 export function bossScreen(nav) {
   const root = h('div.screen.with-tabs'), body = h('div.page.scroll.pl-page.boss-page', {}, h('div.muted', {}, 'Lade …')); let d = null; root.append(header('Boss-Bär'), body);
   firstTip('boss2', '👹', 'Der Boss-Bär', ['Alle zwei Wochen fordert ein neuer Boss den ganzen Verein heraus.', 'Du kannst einmal pro Tag kämpfen. Alle Treffer zählen zusammen.', 'Unterwegs gibt es vier Belohnungen für alle, die mitgekämpft haben.']);
   const fight = guard(async () => {
     if (!canGL()) return toast('Dein Gerät kann diese 3D-Szene leider nicht zeigen.'); let r; try { r = await rpc('boss_start'); } catch (e) { toast(errText(e)); return load(); }
-    let dmg; try { const m = await import('./boss3d.js?v=1798326152'); dmg = await m.boss3d(d); } catch { return toast('Der Kampf konnte nicht geladen werden. Versuch es nochmals.'); } if (dmg === null || dmg === undefined) return toast('Abgebrochen. Du kannst heute nochmals starten.');
+    let dmg; try { const m = await import('./boss3d.js?v=1798722646'); dmg = await m.boss3d(d); } catch { return toast('Der Kampf konnte nicht geladen werden. Versuch es nochmals.'); } if (dmg === null || dmg === undefined) return toast('Abgebrochen. Du kannst heute nochmals starten.');
     const best = d.best; for (let i = 0; ; i++) try { const z = await rpc('boss_finish', { p_run: r.run, p_dmg: dmg }); apply(z); const before = d; d = z.boss; render(true); done(z, before, best); return; } catch (e) { if (i >= 2) { toast(errText(e)); return load(); } await sleep(1200); }
   });
   function done(z, before, best) {

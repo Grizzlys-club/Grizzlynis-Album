@@ -1,10 +1,10 @@
 // Coins verdienen: drei Tagesaufgaben, alle Wege zu Coins auf einen Blick und der Schnellverkauf an den Verein.
-import { h, clear, toast, sfx, buzz, sparks, guard } from './ui.js?v=1798326152';
-import { rpc } from './sb.js?v=1798326152';
-import { S, apply, meta, count, errText } from './store.js?v=1798326152';
-import { header, stickerThumb } from './components.js?v=1798326152';
-import { ONE_OF_ONE } from './data.js?v=1798326152';
-import { ico } from './icons.js?v=1798326152';
+import { h, clear, toast, sfx, buzz, sparks, guard } from './ui.js?v=1798722646';
+import { rpc } from './sb.js?v=1798722646';
+import { S, apply, meta, count, errText } from './store.js?v=1798722646';
+import { header, stickerThumb } from './components.js?v=1798722646';
+import { ONE_OF_ONE } from './data.js?v=1798722646';
+import { ico } from './icons.js?v=1798722646';
 
 const TASK = {
   pack: ['pack', 'Öffne ein Päckli', 'packs'], paste: ['book', 'Klebe 3 Sticker ein', 'album'], game: ['pad', 'Spiele 2 Coin-Spiele', 'games'], quiz: ['question', 'Mach das Quiz', 'quiz'], wheel: ['wheel', 'Dreh das Glücksrad', 'wheel'],
@@ -27,7 +27,6 @@ export function earnScreen(nav) {
       h('div.sd-h', {}, h('div.display', {}, 'Heute für dich'), h('span', {}, 'Morgen gibt es neue Aufgaben')), h('div.ea-tasks', {}, T.list.map(task), bonus),
       h('div.sd-h', {}, h('div.display', {}, 'Weitere Wege')), h('div.ea-ways', {},
         way('bear', 'Boss-Bär', 'Bis 120 Coins und zwei Päckli pro Boss', 'boss', b && b.claim ? 'Abholen!' : b && b.hp && b.left ? 'Bereit' : ''),
-        way('scoreboard', 'Matchtag-Tipps', 'U18 und Herren bringen am meisten', 'tips', S.state.tipsOpen ? `${S.state.tipsOpen} offen` : ''),
         way('goal', 'Penaltyduell', 'Live gegen andere, für jeden Sieg Coins', 'shootout', S.state.invites ? 'Einladung' : ''),
         way('pad', 'Mini-Spiele', 'Je besser du spielst, desto mehr', 'games'),
         way('recycle', 'Schnellverkauf', tot ? `Deine Doppelten sind ${tot} Coins wert` : 'Doppelte sofort an den Verein verkaufen', 'quick'),

@@ -1,7 +1,7 @@
 // Hintergrundmusik («Grizzlys-Theme»): startet nach der ersten Beruehrung (Browser verlangen das),
 // laeuft in Schleife, blendet weich ein und aus, pausiert im Hintergrund-Tab und wird beim Intro
 // und bei lauten Momenten (Päckli, Glücksrad) kurz leiser. An/Aus wird pro Geraet gespeichert.
-import { mediaGain } from './audio.js?v=1798326152';
+import { mediaGain } from './audio.js?v=1798722646';
 
 // Das Grizzlys-Theme ist gratis dabei; die anderen Stücke gibt es im Shop (selbst komponiert, siehe tools/musik).
 export const TRACKS = ['chill', 'arcade', 'neon', 'hymne', 'party', 'trap', 'vollgas', 'finale'];

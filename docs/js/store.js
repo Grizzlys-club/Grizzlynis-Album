@@ -1,7 +1,7 @@
 // Spielstand im Browser. Die Wahrheit liegt immer auf dem Server: jede Aenderung geht ueber eine
 // gepruefte Datenbank-Funktion, und der Server schickt den neuen Stand zurueck.
-import { rpc, select } from './sb.js?v=1798326152';
-import { ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798326152';
+import { rpc, select } from './sb.js?v=1798722646';
+import { showEvents, EVENT_ORDER, EVENT_IDS, ALL_EVENT_IDS, TOTAL, SPECIAL_IDS, BONUS_IDS, SECTIONS, ALBUM_IDS, isAlbum, GOLDV, GOLDV_IDS, FIELD_IDS, FIELD_TOTAL, GOLD_FREE, secIds } from './data.js?v=1798722646';
 
 export const S = {
   profile: null,
@@ -14,15 +14,19 @@ const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit() { [...listeners].forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); }
 
+/** Events, die schon begonnen haben oder von denen man etwas besitzt */
+export const eventsOpen = () => new Set(EVENT_ORDER.filter((e) => !S.state.eventsOn || S.state.eventsOn.includes(e) || EVENT_IDS[e].some((id) => (S.counts.get(id) || { c: 0 }).c > 0)));
+
 export function apply(st) {
   if (!st) return;
   const s = st.state || st;
   if (s.stickers) {
     S.counts = new Map(s.stickers.map(([id, c, p, g, t]) => [id, { c, p, g: !!g, t: t || 0 }]));
   }
-  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins', 'tasks', 'quickLeft', 'showcase', 'up', 'tipsOpen', 'invites', 'boss', 'md', 'tour', 'title', 'cups', 'crown', 'best', 'freeDay', 'no']) {
+  for (const k of ['packs', 'streak', 'opened', 'team', 'quizDone', 'wheelDone', 'bonusXP', 'dreamTeam', 'claimed', 'incoming', 'specialPacks', 'skillDone', 'event', 'oneOfOne', 'duelTurn', 'avatar', 'lucky', 'luckyGot', 'levelClaimed', 'games', 'wheelBonus', 'frame', 'wishes', 'goldWishes', 'coins', 'owned', 'equip', 'gifts', 'market', 'megaSpins', 'tasks', 'quickLeft', 'showcase', 'up', 'eventsOn', 'invites', 'boss', 'md', 'tour', 'title', 'cups', 'crown', 'best', 'freeDay', 'no']) {
     if (k in s) S.state[k] = s[k];
   }
+  if (S.state.eventsOn && !document.querySelector('.book')) showEvents(eventsOpen());
   emit();
 }
 

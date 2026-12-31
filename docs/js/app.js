@@ -1,53 +1,42 @@
 // Grizzlys Stickeralbum 2026/27 – Web-App
-import * as sb from './sb.js?v=1798326152';
-import { GOOGLE_LOGIN } from './config.js?v=1798326152';
-import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798326152';
-import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798326152';
-import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798326152';
-import { spreadUrl, fill, clearImages } from './images.js?v=1798326152';
-import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798326152';
-import { albumScreen, openAt } from './album.js?v=1798326152';
-import { packsScreen } from './packs.js?v=1798326152';
-import { playIntro } from './intro.js?v=1798326152';
-import * as screens from './screens.js?v=1798326152';
-import { adminScreen } from './admin.js?v=1798326152';
-import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798326152';
-import { skillScreen } from './skill.js?v=1798326152';
-import { tradeScreen } from './trade.js?v=1798326152';
-import { passScreen, rewardDialog } from './pass.js?v=1798326152';
-import { gamesScreen, luckyDialog } from './games.js?v=1798326152';
-import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798326152';
-import { eventCardsScreen } from './eventcards.js?v=1798326152';
-import * as social from './social.js?v=1798326152';
-import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798326152';
-import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798326152';
-import { rewardCount } from './rewardq.js?v=1798326152';
-import { checkGifts } from './gifts.js?v=1798326152';
-import { shopScreen, coinChip } from './shop.js?v=1798326152';
-import { liveBg, homePhoto } from './homefx.js?v=1798326152';
-import { applyLook } from './looks.js?v=1798326152';
-import { marketScreen } from './market.js?v=1798326152';
-import { matchdayScreen, tourScreen, titlesScreen, recapScreen, checkPages, count as cdown } from './mitspielen.js?v=1798326152';
-import { whatsNew } from './whatsnew.js?v=1798326152';
-import { earnScreen, quickScreen } from './earn.js?v=1798326152';
-import { showcaseScreen } from './collect.js?v=1798326152';
-import { shootScreen, tipsScreen, bossScreen } from './play.js?v=1798326152';
-import { fusionScreen } from './fusion.js?v=1798326152';
-import { PROTECTED } from './protect.js?v=1798326152';
+import * as sb from './sb.js?v=1798722646';
+import { GOOGLE_LOGIN } from './config.js?v=1798722646';
+import { h, clear, toast, sfx, buzz, sparks, guard, fmtCountdown, msToZurichMidnight } from './ui.js?v=1798722646';
+import { S, loadAll, apply, onChange, pastedCount, fieldCount, FIELD_TOTAL, missingFields, passLevel, collectedCount, trayIds, errText, level, levelProgress, duplicateTotal } from './store.js?v=1798722646';
+import { TOTAL, CHALLENGES, dispNo, TEAMS } from './data.js?v=1798722646';
+import { spreadUrl, fill, clearImages } from './images.js?v=1798722646';
+import { levelRing, tvBackground, tvTicker, liveDot, packArt, setNav } from './components.js?v=1798722646';
+import { albumScreen, openAt } from './album.js?v=1798722646';
+import { packsScreen } from './packs.js?v=1798722646';
+import { playIntro } from './intro.js?v=1798722646';
+import * as screens from './screens.js?v=1798722646';
+import { adminScreen } from './admin.js?v=1798722646';
+import { dailyReward, badgesScreen, badgeCount, BADGES } from './extras.js?v=1798722646';
+import { skillScreen } from './skill.js?v=1798722646';
+import { tradeScreen } from './trade.js?v=1798722646';
+import { passScreen, rewardDialog } from './pass.js?v=1798722646';
+import { gamesScreen } from './games.js?v=1798722646';
+import { calendarScreen, EVENT_LOOK } from './calendar.js?v=1798722646';
+import { eventCardsScreen } from './eventcards.js?v=1798722646';
+import * as social from './social.js?v=1798722646';
+import { bell, startWatching, setNotifyNav, waitingPush, pushSupported, pushError } from './notify.js?v=1798722646';
+import { musicEnabled, setMusic, onMusicChange } from './music.js?v=1798722646';
+import { rewardCount } from './rewardq.js?v=1798722646';
+import { checkGifts } from './gifts.js?v=1798722646';
+import { shopScreen, coinChip } from './shop.js?v=1798722646';
+import { liveBg, homePhoto } from './homefx.js?v=1798722646';
+import { applyLook } from './looks.js?v=1798722646';
+import { marketScreen } from './market.js?v=1798722646';
+import { matchdayScreen, tourScreen, titlesScreen, recapScreen, checkPages, count as cdown } from './mitspielen.js?v=1798722646';
+import { whatsNew } from './whatsnew.js?v=1798722646';
+import { earnScreen, quickScreen } from './earn.js?v=1798722646';
+import { showcaseScreen } from './collect.js?v=1798722646';
+import { shootScreen, bossScreen } from './play.js?v=1798722646';
+import { fusionScreen } from './fusion.js?v=1798722646';
+import { PROTECTED } from './protect.js?v=1798722646';
 void PROTECTED;
-import { maintenanceOn, updateScreen } from './update.js?v=1798326152';
-import { ico } from './icons.js?v=1798326152';
-
-/** Kleiner Musik-Knopf oben (an/aus). */
-function musicChip() {
-  const b = h('button.chip.music-chip', { 'aria-label': 'Musik an oder aus', title: 'Musik' });
-  const draw = (on) => { clear(b).append(ico(on ? 'music' : 'musicoff')); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
-  b.onclick = () => setMusic(!musicEnabled());
-  draw(musicEnabled());
-  const off = onMusicChange(draw);
-  new MutationObserver((_, mo) => { if (!b.isConnected && b.dataset.seen) { off(); mo.disconnect(); } else if (b.isConnected) b.dataset.seen = '1'; }).observe(document.body, { childList: true, subtree: true });
-  return b;
-}
+import { maintenanceOn, updateScreen } from './update.js?v=1798722646';
+import { ico } from './icons.js?v=1798722646';
 
 // Schutz gegen Einbetten in fremde Seiten (Clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -342,7 +331,7 @@ function nav(name, opts = {}) {
     challenges: screens.challengesScreen, more: screens.moreScreen, quiz: screens.quizScreen, wheel: screens.wheelScreen,
     leader: social.leaderScreen, duel: social.duelScreen, badges: badgesScreen, skill: skillScreen, dream: screens.dreamScreen, cert: screens.certScreen, myteam: screens.myTeamScreen,
     admin: adminScreen, eventcards: eventCardsScreen, shop: shopScreen, market: marketScreen, fusion: fusionScreen,
-    showcase: showcaseScreen, earn: earnScreen, quick: quickScreen, shootout: shootScreen, tips: tipsScreen, boss: bossScreen, matchday: matchdayScreen, tour: tourScreen, titles: titlesScreen, recap: recapScreen,
+    showcase: showcaseScreen, earn: earnScreen, quick: quickScreen, shootout: shootScreen, tips: matchdayScreen, boss: bossScreen, matchday: matchdayScreen, tour: tourScreen, titles: titlesScreen, recap: recapScreen,
   };
   if (name === 'album' && opts.spread !== undefined) openAt(opts.spread);
   current = (map[name] || homeScreen)(nav, opts);
@@ -377,12 +366,9 @@ function homeScreen(nav, opts = {}) {
       : rewardCount() ? `${rewardCount()} Belohnungs-Päckli warten auf dich`
       : !S.state.wheelDone ? 'Glücksrad dreht heute noch gratis' : 'Hol dir Päckli mit Quiz und Challenges';
   const oo = (S.state.oneOfOne || [])[0], tk = S.state.tour || {};
-  const ticker = [hint, S.state.streak > 1 ? `${S.state.streak} Tage in Folge dabei` : null, tk.pick ? 'Turnier: Deine Partie wartet auf dich!' : tk.signed ? null : 'Wochenend-Turnier: Jetzt anmelden und den Pokal holen',
-    S.state.event ? `${(EVENT_LOOK[S.state.event.id] || { name: 'Event-Kalender' }).name}: jeden Tag ein Türchen!` : null,
-    oo && oo.mine ? 'DU hast den ultra-seltenen Raphael Moor!' : 'Raphael Moor: nur in etwa 1 von 2000 Päckli',
-    S.state.lucky ? (S.state.luckyGot ? '🍀 Glückssticker heute schon gezogen – +150 XP!' : `🍀 Glückssticker heute: Nr. ${dispNo(S.state.lucky)} – wer ihn zieht, bekommt +150 XP`) : null,
-    S.state.tipsOpen ? `${S.state.tipsOpen} ${S.state.tipsOpen === 1 ? 'Match wartet' : 'Matches warten'} auf deinen Tipp` : null, S.state.boss && S.state.boss.hp ? `${S.state.boss.name} greift an – hilf mit!` : null,
-    `${badgeCount()}/${BADGES.length} Abzeichen`, 'Marktplatz: Verkaufe deine Doppelten für Coins', 'Grizzly-Pass: jede Stufe bringt eine Belohnung', 'Skill-Challenge bringt +1 Päckli', 'Quiz bringt +1 Päckli', 'Shop: jeden Tag drei Angebote', 'Spezial-Sticker: nur in ca. 1 von 25 Päckli', 'Doppelte mit Kollegen tauschen']
+  // Nur, was heute wirklich ansteht
+  const ticker = [hint, tk.pick ? 'Turnier: Deine Partie wartet auf dich!' : null, S.state.event ? `${(EVENT_LOOK[S.state.event.id] || { name: 'Event-Kalender' }).name}: jeden Tag ein Türchen!` : null,
+    S.state.lucky && !S.state.luckyGot ? `Glückssticker heute: Nr. ${dispNo(S.state.lucky)} bringt +150 XP` : null, S.state.boss && S.state.boss.hp && S.state.boss.left ? `${S.state.boss.name} greift an, hilf mit!` : null]
     .filter(Boolean).join('     ●     ');
 
   const top = h('div.topbar', {},
@@ -390,11 +376,7 @@ function homeScreen(nav, opts = {}) {
       h('div', {}, h('div.label', { style: { fontSize: '9px', color: 'var(--text2)' } }, 'STICKERALBUM'), h('div.label', { style: { fontSize: '11px' } }, 'SAISON 26/27'))),
     tvTicker(ticker),
     S.state.streak > 1 ? h('button.chip.hot', { onclick: () => dailyInfo(), 'aria-label': 'Deine Serie' }, '🔥 ', String(S.state.streak)) : null,
-    S.state.event ? h('button.chip.event.top-x', { onclick: () => nav('calendar'), 'aria-label': 'Event-Kalender' }, (EVENT_LOOK[S.state.event.id] || { icon: '🏆' }).icon, h('span.chip-t', {}, ' ' + S.state.event.title.toUpperCase())) : null,
-    S.state.lucky ? h('button.chip.lucky' + (S.state.luckyGot ? '.got' : ''), { onclick: luckyDialog, title: 'Glückssticker des Tages' }, '🍀', h('span.chip-t', {}, ' ' + (S.state.luckyGot ? '✓' : '#' + dispNo(S.state.lucky)))) : null,
-    h('button.chip.lime.top-x', { onclick: screens.redeemDialog }, '🎟 CODE'),
     coinChip(nav),
-    musicChip(),
     bell(),
     h('button', { onclick: () => nav('more'), 'aria-label': 'Profil' }, levelRing(level(), levelProgress())));
 
@@ -428,20 +410,22 @@ function homeScreen(nav, opts = {}) {
   // Matchtag: Countdown bis zum nächsten Anpfiff, nach einem Sieg wartet hier die Siegprämie
   const M = S.state.md || {}, md = M.n > 0 || M.bonus; let mdTile = null;
   if (md) { const sub = h('span', {}, ''), upd = () => { sub.textContent = M.bonus ? 'Siegprämie abholen!' : M.next && new Date(M.next) > Date.now() ? `${M.team} in ${cdown(new Date(M.next) - Date.now())}` : M.live ? 'Es wird gespielt!' : 'Resultate von heute'; }; upd(); mdT = setInterval(upd, 1000); mdTile = tile('Matchtag', sub, false, M.bonus ? 'var(--gold)' : 'var(--orange)', ico('scoreboard'), () => nav('matchday')); mdTile.classList.add('md-tile'); root.classList.add('md-day'); }
+  // Kein Match heute: der nächste aus dem Spielplan
+  else if (M.soon) { const w = new Date(M.soon.kickoff); mdTile = tile('Nächstes Spiel', `${M.soon.team} · ${w.toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${w.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`, false, 'var(--orange)', ico('scoreboard'), () => nav('matchday')); mdTile.classList.add('md-soon'); mdTile.querySelector('.dot').remove(); }
   const tiles = h('div.tiles', {},
     tile('Glücksrad', S.state.wheelDone ? 'Morgen wieder' : '1× gratis drehen', S.state.wheelDone, 'var(--gold)', '🎡', () => nav('wheel')),
     tile('Quiz', S.state.quizDone ? 'Erledigt' : '+1 Päckli', S.state.quizDone, 'var(--cyan)', '❓', () => nav('quiz')),
     tile('Skill', S.state.skillDone ? 'Morgen wieder' : '+1 Päckli', S.state.skillDone, 'var(--lime)', '🏑', () => nav('skill')),
-    md && !S.state.invites ? mdTile : S.state.invites ? tile('Penaltyduell', 'Jemand wartet auf dich!', false, 'var(--orange)', '🥅', () => nav('shootout'))
-      : S.state.duelTurn ? tile('Quiz-Duell', `${S.state.duelTurn} wartet auf dich`, false, 'var(--orange)', '⚔️', () => nav('duel'))
-        : S.state.boss ? tile('Boss-Bär', S.state.boss.claim ? 'Belohnung abholen' : !S.state.boss.hp ? 'Besiegt!' : S.state.boss.left ? 'Jetzt kämpfen' : 'Morgen wieder', !S.state.boss.claim && (!S.state.boss.hp || !S.state.boss.left), 'var(--orange)', '👹', () => nav('boss')) : tile('Quiz-Duell', 'Fordere jemanden heraus', false, 'var(--orange)', '⚔️', () => nav('duel')));
+    S.state.invites ? tile('Penaltyduell', 'Jemand wartet auf dich!', false, 'var(--orange)', '🥅', () => nav('shootout')) : mdTile
+      || (S.state.duelTurn ? tile('Quiz-Duell', `${S.state.duelTurn} wartet auf dich`, false, 'var(--orange)', '⚔️', () => nav('duel')) : tile('Matchtag', 'Gerade kein Match geplant', true, 'var(--orange)', ico('scoreboard'), () => nav('matchday'))));
 
   const claimable = CHALLENGES.filter((c) => !S.state.claimed.includes(c.id) && screens.challengeReady(c)).length;
   const tab = (title, icon, route, dot) => h('button.htab', { onclick: () => { sfx('tick', 0.2); nav(route); } },
     h('i.i', {}, icon), h('span', {}, title), dot ? h('i.tdot') : null);
   const calTab = S.state.event ? tab(EVENT_LOOK[S.state.event.id] ? (S.state.event.id === 'weihnachten' ? 'Advent' : 'Kalender') : 'Kalender', (EVENT_LOOK[S.state.event.id] || { icon: '🎁' }).icon, 'calendar') : null;
-  const list = [calTab, tab('Sticker', '▦', 'stickers'), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Markt', '🪙', 'market'), tab('Shop', '🛍️', 'shop'),
-    tab('Spiele', '🎮', 'games', !!S.state.games && Object.keys(S.state.games).length < 3 || (S.state.tipsOpen || 0) + (S.state.invites || 0) > 0 || !!(S.state.tour || {}).pick), tab('Aufgaben', '🏆', 'challenges', claimable > 0), tab('Rang', '≡', 'leader'), tab('Mehr', '☰', 'more', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0)].filter(Boolean);
+  const bossOn = S.state.boss && (S.state.boss.claim || (S.state.boss.hp && S.state.boss.left));
+  const list = [calTab, tab('Sticker', '▦', 'stickers'), tab('Tauschen', '⇄', 'trade', S.state.incoming > 0), tab('Shop', '🛍️', 'shop'),
+    tab('Spiele', '🎮', 'games', !!(bossOn || S.state.invites || S.state.duelTurn || (S.state.tour || {}).pick)), tab('Aufgaben', '🏆', 'challenges', claimable > 0), tab('Mehr', '☰', 'more', (S.state.wishes || 0) + (S.state.goldWishes || 0) > 0)].filter(Boolean);
   const tabs = h('div.hometabs', { style: { gridTemplateColumns: `repeat(${list.length}, 1fr)` } }, list);
 
   const bg = tvBackground({ photo: true, embers: true }), hb = document.documentElement.dataset.homebg || ''; if (hb.startsWith('live-')) liveBg(bg, hb); else homePhoto(bg).catch(() => {});
@@ -477,7 +461,7 @@ document.addEventListener('visibilitychange', async () => {
   try {
     const st = await sb.rpc('get_state');
     apply(st);
-    if (st.message) import('./extras.js?v=1798326152').then((m) => m.dailyReward(nav));
+    if (st.message) import('./extras.js?v=1798722646').then((m) => m.dailyReward(nav));
   } catch (e) {
     if (/nicht_freigegeben/.test(String(e.message))) location.reload();
   }
@@ -537,4 +521,4 @@ boot().catch((e) => errorScreen(errText(e)));
   setTimeout(check, 15000);
 })();
 
-function dailyInfo() { import('./extras.js?v=1798326152').then((m) => m.dailyReward(nav, true)); }
+function dailyInfo() { import('./extras.js?v=1798722646').then((m) => m.dailyReward(nav, true)); }

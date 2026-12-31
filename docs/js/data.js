@@ -144,6 +144,13 @@ for (const sp of SPREADS) for (const t of [...sp.slots]) if (isAlbum(t[0]) && sp
   SPREADS.splice(at < 0 ? SPREADS.length - 1 : at + 1, 0, ...EVENT_ORDER.map((ev) => ({ image: 'ev_' + ev, title: EVENT_TITLES[ev], section: -1, kind: 'ev:' + ev, slots: eventSlots(ev) })));
 }
 
+/** Event-Seiten stehen erst im Album, wenn das Event begonnen hat (oder man schon einen Sticker davon besitzt). */
+const ALL_SPREADS = [...SPREADS]; ALL_SPREADS.forEach((s, i) => { s.n = i; });
+export function showEvents(open) {
+  const L = ALL_SPREADS.filter((s) => !String(s.kind).startsWith('ev:') || open.has(s.kind.slice(3)));
+  if (L.length !== SPREADS.length || L.some((s, i) => s !== SPREADS[i])) SPREADS.splice(0, SPREADS.length, ...L);
+}
+
 export function sectionOf(id) {
   return SECTIONS.findIndex((s) => id >= s.range[0] && id <= s.range[1]);
 }
